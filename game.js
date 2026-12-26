@@ -3,10 +3,11 @@ const $=s=>document.querySelector(s),KEY='bermuda-7',PI=Math.PI,rnd=n=>Math.floo
 const NAMES=['Red','Yellow','White','Black'],TINT=['#d8412f','#ffc928','#fffaf0','#36424f'];
 const ORDER=['you','cpu','off'],LABEL={you:'You',cpu:'Bot',off:'Off',pal:'Friend',open:'Open',away:'Away'};
 
-/* ---------- playing with friends: an invite is the page's own address with a six-letter code after a # ---------- */
-const INVITE=(/^#([A-HJ-KM-NP-Z2-9]{6})$/.exec(location.hash)||[])[1]||'',HOME=(document.querySelector('meta[name="bermuda-server"]').content||location.origin).replace(/\/$/,'');
+/* ---------- playing with friends: an invite is the page's own address with an eight-letter code after a # ---------- */
+const LETTERS='ABCDEFGHJKMNPQRSTUVWXYZ23456789',INVITE=(/^#([A-HJ-KM-NP-Z2-9]{8})$/.exec(location.hash)||[])[1]||'',MET=typeof RTCPeerConnection==='function'&&!!(window.crypto&&crypto.subtle)&&!window.claude;
+const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},write=(k,v)=>{try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 /* the secret that proves a seat is yours stays on this phone */
-const keys=()=>{try{return JSON.parse(localStorage.getItem('bermuda-seats'))||{}}catch(e){return{}}},keep=(code,key)=>{const k=keys();delete k[code];if(key)k[code]=key;const list=Object.entries(k).slice(-6);try{localStorage.setItem('bermuda-seats',JSON.stringify(Object.fromEntries(list)))}catch(e){}};
+const keys=()=>read('bermuda-seats')||{},keep=(code,key)=>{const k=keys();delete k[code];if(key)k[code]=key;write('bermuda-seats',Object.fromEntries(Object.entries(k).slice(-6)))};
 /* while a friends' game is on, net holds the line to the referee; at any other time it is null */
 let net=null;
 /* ---------- the map: three ports that supply goods, two markets that buy them, and the lanes between ---------- */
@@ -129,7 +130,7 @@ function drawPoster(){const u=grain(),wide=innerWidth>=innerHeight&&innerWidth>=
   k.globalCompositeOperation='destination-in';k.drawImage(torn(iw,ih,33),0,0);g.drawImage(p,7,7)}
 function drawCover(){const room=!!net&&net.phase==='lobby';$('#art').hidden=!!net;$('#room').hidden=!net;$('#who').hidden=!!net&&!room;drawTitle();if(net)drawRoom();else drawPoster();seats()}
 /* the waiting room: the code on a big scrap, and a button that sends it */
-function drawRoom(){const u=grain(),wide=innerWidth>=innerHeight&&innerWidth>=560,W=Math.min(262,Math.floor((wide?innerWidth*.440:innerWidth-40)/u)),[top,foot]=net.words(),open=net.phase==='lobby',c=$('#room canvas'),a=type(top,17,INK),b=open?type(INVITE.split('').join(' '),36,INK):null,d=foot?type(foot,14,'#7a4a24'):null,H=open?108:74;c.width=W+2;c.height=H+3;fit(c);const g=c.getContext('2d'),mid=(q,y)=>q&&g.drawImage(q,Math.round((W-q.width)/2),y);lie(g,torn(W,H,27),0,0);mid(a,open?9:foot?16:28);mid(b,30);mid(d,open?77:42);$('#room .say').textContent=top+(open?'. Code '+INVITE.split('').join(' '):'')+(foot?'. '+foot:'');
+function drawRoom(){const u=grain(),wide=innerWidth>=innerHeight&&innerWidth>=560,W=Math.min(262,Math.floor((wide?innerWidth*.440:innerWidth-40)/u)),[top,foot]=net.words(),open=net.phase==='lobby',c=$('#room canvas'),a=type(top,17,INK),b=open?type(INVITE.slice(0,4).split('').join(' ')+'   '+INVITE.slice(4).split('').join(' '),28,INK):null,d=foot?type(foot,14,'#7a4a24'):null,H=open?108:74;c.width=W+2;c.height=H+3;fit(c);const g=c.getContext('2d'),mid=(q,y)=>q&&g.drawImage(q,Math.round((W-q.width)/2),y);lie(g,torn(W,H,27),0,0);mid(a,open?9:foot?16:28);mid(b,34);mid(d,open?77:42);$('#room .say').textContent=top+(open?'. Code '+INVITE.split('').join(' '):'')+(foot?'. '+foot:'');
   const s=$('#share');s.hidden=!open;const t=type(net.sent||'Send invite',17,PALE),w=t.width+34,k=sheet(w+2,37);lie(k.getContext('2d'),torn(w,34,23,{tint:'#2253b8',all:1}),0,0);k.getContext('2d').drawImage(t,17,Math.round((34-t.height)/2)-1);s.replaceChildren(fit(k))}
 /* who is who: "You" when one person plays, colours when several do, and every computer player is a bot */
 const solo=()=>G.seats.filter(k=>k==='you').length===1,isBot=p=>G.seats[p]==='cpu',who=p=>isBot(p)?NAMES[p]+' bot':G.seats[p]==='pal'?NAMES[p]:solo()?'You':NAMES[p],whose=p=>G.seats[p]==='you'&&solo()?'Your turn':who(p)+'’s turn';
@@ -670,7 +671,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   else if(t.id==='play')start();else if(t.id==='q'){$('#snd').textContent=sound?'Sound on':'Sound off';$('#help').showModal();play('tap')}
   else if(t.id==='ok'){$('#help').close();play('tap')}else if(t.id==='snd'){mute(sound);t.textContent=sound?'Sound on':'Sound off';play('banana')}
   else if(t.id==='new'){$('#help').close();lobby()}
-  else if(t.id==='go'){if(phase==='over')lobby()}else if(t.id==='mates'){$('#said').textContent='';$('#friends').showModal();play('tap')}else if(t.id==='back')$('#friends').close();else if(t.id==='host')enrol('/api/room')});
+  else if(t.id==='go'){if(phase==='over')lobby()}else if(t.id==='mates'){$('#said').textContent='';$('#friends').showModal();play('tap')}else if(t.id==='back')$('#friends').close();else if(t.id==='host')open8()});
 const toss=()=>net?net.ask({t:'roll'}):go(roll);
 function halt(){dusk.value=0;bolt.value=0;token++;tweens=[];if(rolling){rolling=null;cubes.forEach(b=>world.remove(b))}if(net)net.want=null;nod.visible=guides.visible=false;clearGhosts();swell.value=1;aimers=null;bound=0;putAway();clearTrail();document.querySelectorAll('.pop,.slip').forEach(d=>d.remove())}
 /* a few ships in port and at sea, so the board looks lived in before the game starts */
@@ -685,19 +686,18 @@ function enter(){$('#cover').hidden=true;$('#top').hidden=$('#pay').hidden=false
 /* ---------- playing with friends ---------- */
 /* Every die, price, storm and coin comes from the referee as a list of things that happened. This phone acts them out in order,
    and at the start of each go it takes the referee's position as the truth, whatever it had itself */
-const SORRY={gone:'That game has finished.',started:'That game has already started.',full:'That game is full.',slow:'Too many tries. Wait a minute.'};
-async function call(path,how){try{const a=await fetch(HOME+path,{method:how,credentials:'omit',referrerPolicy:'no-referrer'});return await a.json()}catch(e){return{error:'line'}}}
-const away=code=>{history.replaceState(null,'',location.pathname+location.search+(code?'#'+code:''));location.reload()};
-/* start a game or get into one: the referee hands this phone a secret for its seat */
-async function enrol(path,code){const say=t=>$('#said').textContent=t;$('#host').disabled=$('#join').disabled=true;say('One moment');const a=await call(path,'POST');$('#host').disabled=$('#join').disabled=false;if(a.error||typeof a.key!=='string')return say(a.error==='gone'?'No game has that code.':SORRY[a.error]||'Cannot reach the game. Try again.');keep(a.code||code,a.key);away(a.code||code)}
-$('#knock').addEventListener('submit',e=>{e.preventDefault();const c=$('#code').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(!/^[A-HJ-KM-NP-Z2-9]{6}$/.test(c)){$('#said').textContent='A code is six letters or numbers.';return}enrol('/api/room/'+c+'/join',c)});
-addEventListener('hashchange',()=>{if(/^#[A-Z0-9]{6}$/.test(location.hash)&&location.hash!=='#'+INVITE)location.reload()});
-function friends(){let ws=null,tries=0,timer=0,beat=0,heard=0,trouble=0,state='invited',note='';
+const bring=src=>new Promise((yes,no)=>{const e=document.createElement('script');e.src=src;e.onload=yes;e.onerror=no;document.head.append(e)});
+const away=code=>{history.replaceState(null,'',location.pathname+location.search+(code?'#'+code:''));location.reload()},flag=(v)=>{try{const was=sessionStorage.getItem('bermuda-in');if(v)sessionStorage.setItem('bermuda-in',v);else sessionStorage.removeItem('bermuda-in');return was}catch(e){return null}};
+/* start a game: this phone makes the code and the key to its own seat, and will be the one that keeps the game */
+function open8(){const b=new Uint8Array(1);let code='';while(code.length<8){crypto.getRandomValues(b);if(b[0]<248)code+=LETTERS[b[0]%31]}const k=[...crypto.getRandomValues(new Uint8Array(24))].map(v=>v.toString(16).padStart(2,'0')).join('');keep(code,k);write('bermuda-hosting',{code,token:k.slice(0,20),r:null});away(code)}
+$('#knock').addEventListener('submit',e=>{e.preventDefault();const c=$('#code').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(!/^[A-HJ-KM-NP-Z2-9]{8}$/.test(c)){$('#said').textContent='A code is eight letters or numbers.';return}flag(c);away(c)});
+addEventListener('hashchange',()=>{if(/^#[A-Z0-9]{8}$/.test(location.hash)&&location.hash!=='#'+INVITE)location.reload()});
+function friends(){const kept=read('bermuda-hosting'),mine=!!kept&&kept.code===INVITE&&!!keys()[INVITE];let room=null,door=null,found=true,ws=null,tries=0,timer=0,beat=0,heard=0,trouble=0,state='invited',note='';
   const line={phase:'door',you:-1,host:-1,who:[],here:[],queue:[],want:null,count:0,sent:'',
     boss:()=>line.you===line.host,
     label:()=>state==='invited'?'Join':state!=='in'?state==='lost'?'OK':'Wait':line.boss()?'Play':'Waiting',
     ready:()=>state==='invited'||state==='lost'||state==='in'&&line.boss()&&G.seats.filter(k=>k!=='off'&&k!=='open').length>1,
-    words:()=>state==='invited'?['You are invited','to a game of Bermuda']:state==='lost'?[note,'']:state!=='in'?['Finding the game','']:line.boss()?['Game code','Tap a ship to change it']:['Game code',(NAMES[line.host]||'Your friend')+' starts the game'],
+    words:()=>state==='invited'?['You are invited','to a game of Bermuda']:state==='lost'?[note,'']:state!=='in'?found?['Finding the game','']:['Looking for your friend','Is the game open on their phone?']:line.boss()?['Game code',door&&door.open?'Tap a ship to change it':'Opening the game']:['Game code',(NAMES[line.host]||'Your friend')+' starts the game'],
     /* the next thing that happened, in order; peek looks without taking it */
     next(k,peek){return new Promise(done=>{line.want={k,peek,done};line.pump()})},
     pump(){const w=line.want,it=line.queue[0];if(!w||!it)return;if(it.k!==w.k){line.want=null;line.queue=[];trouble++;return line.tell({t:'sync'})}line.want=null;if(!w.peek)line.queue.shift();w.done(it)},
@@ -713,33 +713,43 @@ function friends(){let ws=null,tries=0,timer=0,beat=0,heard=0,trouble=0,state='i
     load(m){halt();speed=1;line.queue=trouble>2?[]:m.tape;line.adopt(m.snap);$('#friends').close();line.phase=m.phase;if(m.phase==='over'){G.over=m.snap.over}enter();if(trouble>2&&m.phase!=='over'){phase='busy';halt();go(()=>line.turn())}},
     show(){G.seats=line.phase==='lobby'?line.who.map((w,p)=>w==='human'?p===line.you?'you':line.here[p]?'pal':'away':w==='bot'?'cpu':w):line.seats();if(!$('#cover').hidden)drawCover();else{chips();if(phase==='over'&&G.over!==null)button(verdict(G.over))}},
     hear(m){
-      if(m.t==='state'){if(m.v!==1){let once;try{once=sessionStorage.getItem('bermuda-new');sessionStorage.setItem('bermuda-new','1')}catch(e){once=1}if(!once)return location.reload();return line.lose('Please reload the page')}
+      if(m.t==='seat'&&/^[0-9a-f]{48}$/.test(m.key))keep(INVITE,m.key);
+      else if(m.t==='state'){if(m.v!==1){let once;try{once=sessionStorage.getItem('bermuda-new');sessionStorage.setItem('bermuda-new','1')}catch(e){once=1}if(!once)return location.reload();return line.lose('Please reload the page')}
         state='in';tries=0;Object.assign(line,{you:m.you,host:m.host,who:m.who,here:m.on,count:m.i+m.tape.length});
         if(m.phase==='lobby'){line.phase='lobby';if($('#cover').hidden){halt();G=fresh();showcase()}return line.show()}line.load(m)}
       else if(m.t==='play'){if(m.i!==line.count)return line.tell({t:'sync'});line.count+=m.items.length;line.queue.push(...m.items);line.pump()}
       else if(m.t==='here'){Object.assign(line,{here:m.on,host:m.host,who:m.who});line.show()}
       else if(m.t==='stood'&&m.p===line.you){$('#card').hidden=true;note=''}},
     lose(why){state='lost';note=why;$('#mates').hidden=true;clearTimeout(timer);if(ws)ws.onclose=null,ws.close();ws=null;halt();G=fresh();line.phase='door';if($('#cover').hidden)showcase();else drawCover()},
-    connect(){clearTimeout(timer);const key=keys()[INVITE];if(!key){state='invited';return drawCover()}if(state!=='in')state='finding';drawCover();
-      const w=ws=new WebSocket(HOME.replace(/^http/,'ws')+'/api/room/'+INVITE,['bermuda',key]);heard=Date.now();
-      w.onmessage=e=>{if(w!==ws)return;heard=Date.now();if(e.data==='pong')return;let m;try{m=JSON.parse(e.data)}catch(x){return}line.hear(m)};
-      w.onclose=e=>{if(w!==ws)return;ws=null;if(e.code===4404){keep(INVITE);return line.lose(SORRY.gone)}if(e.code===4401||e.code===4403){keep(INVITE);return line.lose('You are no longer in it')}if(e.code===4409)return line.lose('Open on another screen');
-        if(!$('#cover').hidden)drawCover();else shout('Finding the game again');timer=setTimeout(line.connect,Math.min(8000,600*2**tries++))}},
+    async connect(join){clearTimeout(timer);const key=keys()[INVITE];if(!key&&join!==true){state='invited';return drawCover()}if(state!=='in')state='finding';drawCover();
+      try{if(!window.Referee){await bring('referee.js');await bring('peerjs.min.js')}}catch(e){timer=setTimeout(()=>line.connect(join),3000);return}
+      const {Room,Door}=window.Referee;let w;
+      if(mine){/* this phone keeps the game: one copy of the page at a time */
+        if(!room){if(navigator.locks&&!await new Promise(yes=>navigator.locks.request('bermuda-'+INVITE,{ifAvailable:true},l=>{yes(!!l);return l?new Promise(()=>{}):null})))return line.lose('Open on another screen');
+          room=new Room(kept.r||await Room.fresh(key),v=>write('bermuda-hosting',v?{...kept,r:v}:null));door={open:false};Door.host(INVITE,kept.token,room,ok=>{door.open=ok;if(!$('#cover').hidden)drawCover()}).then(d=>Object.assign(door,d))}
+        w=Door.home(room,key)}
+      else w=Door.dial(INVITE,JSON.stringify(key?{t:'hi',key}:{t:'join'}));
+      ws=w;heard=Date.now();
+      w.onmessage=e=>{if(w!==ws)return;heard=Date.now();found=true;if(e.data==='pong')return;let m;try{m=JSON.parse(e.data)}catch(x){return}line.hear(m)};
+      w.onclose=e=>{if(w!==ws)return;ws=null;const why={4404:'That game has finished.',4401:'You are no longer in it',4403:'You are no longer in it',4409:'Open on another screen',4410:'That game has already started.',4411:'That game is full.'}[e.code];
+        if(why){if(e.code!==4409)keep(INVITE);return line.lose(why)}
+        if(e.code===4040)found=false;if(!$('#cover').hidden)drawCover();else if(state==='in')shout('Finding '+(NAMES[line.host]||'the game')+' again');timer=setTimeout(()=>line.connect(join),Math.min(5000,600*2**tries++))}},
     async press(id,p){play('tap');
       if(p!==undefined){if(line.boss()&&+p!==line.you)line.tell({t:'seat',p:+p})}
-      else if(id==='play'){if(state==='lost')return away('');if(state==='in'){if(line.ready())line.tell({t:'start'});return}state='finding';drawCover();const a=await call('/api/room/'+INVITE+'/join','POST');if(a.error||typeof a.key!=='string')return a.error==='line'?(state='invited',drawCover()):line.lose(SORRY[a.error]||'Try again soon');keep(INVITE,a.key);line.connect()}
+      else if(id==='play'){if(state==='lost')return away('');if(state==='in'){if(line.ready())line.tell({t:'start'});return}tries=0;line.connect(true)}
       else if(id==='go'){if(phase==='over'&&line.boss())line.tell({t:'again'})}
       else if(id==='share'){const url=location.href;try{if(navigator.share)await navigator.share({title:'Bermuda',text:'Play Bermuda with me. Code '+INVITE,url});else{await navigator.clipboard.writeText(url);line.sent='Copied'}}catch(e){}drawCover()}
-      else{if(state==='in')line.tell({t:'leave'});if(ws){ws.onclose=null}keep(INVITE);setTimeout(()=>away(''),150)}}};
+      else{if(state==='in')line.tell({t:'leave'});if(ws){ws.onclose=null}keep(INVITE);if(mine)write('bermuda-hosting',null);setTimeout(()=>away(''),500)}}};
   /* a quiet line is checked now and then, and at once when the phone wakes */
-  beat=setInterval(()=>{if(!ws||ws.readyState!==1)return;if(Date.now()-heard>50000)return ws.close();ws.send('ping')},20000);
-  const wake=()=>{if(document.hidden||state==='lost'||state==='invited')return;if(!ws){tries=0;line.connect()}else if(ws.readyState===1){const was=heard;ws.send('ping');const w=ws;setTimeout(()=>{if(w===ws&&heard===was&&w.readyState===1){w.onclose({code:0});w.close()}},3500)}};
-  document.addEventListener('visibilitychange',wake);addEventListener('online',wake);return line}
-/* the button appears only where a referee answers */
-if(!INVITE&&!window.claude&&/^https?:/.test(HOME))call('/api/hello','GET').then(a=>{if(a.bermuda!==1)return;$('#mates').hidden=false;if(!$('#cover').hidden)drawCover()});
+  beat=setInterval(()=>{if(!ws||ws.readyState!==1)return;if(!mine&&Date.now()-heard>16000)return ws.close();ws.send('ping')},5000);
+  let lamp=null;const lit=async()=>{try{if(!document.hidden&&(!lamp||lamp.released))lamp=await navigator.wakeLock?.request('screen')}catch(e){}};
+  const wake=()=>{if(document.hidden||state==='lost'||state==='invited')return;/* keep the screen on while a friends' game is up */lit();door?.wake?.();if(mine)return;if(!ws){tries=0;line.connect()}else if(ws.readyState===1){const was=heard;ws.send('ping');const w=ws;setTimeout(()=>{if(w===ws&&heard===was&&w.readyState===1){w.onclose({code:0});w.close()}},3500)}};
+  document.addEventListener('visibilitychange',wake);addEventListener('online',wake);addEventListener('pointerup',()=>{if(!lamp||lamp.released)lit()});return line}
+/* the button appears only where phones can be linked */
+if(!INVITE&&MET&&/^https?:$/.test(location.protocol)){$('#mates').hidden=false}
 
 /* ---------- boot: carry on with a saved game if there is one ---------- */
-function boot(d){if(INVITE){G=fresh();net=friends();$('#mates').hidden=false;$('#new').textContent='Leave game';showcase();return net.connect()}let s=d&&d.game;if(!s)try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}G=s&&s.seats&&s.boats&&s.cash?s:fresh();G.first??=G.turn;G.boats.forEach(b=>{b.hold??=b.cargo?[b.cargo.k]:[];delete b.cargo});G.pirate=(G.pirate||0)%LOOP.length;G.stock??=[STORE,STORE,STORE];G.wet||=0;G.more||=[];if(G.boats.length&&G.over===null)enter();else{G.over=null;G.boats=[];showcase()}}
+function boot(d){if(INVITE){G=fresh();net=friends();$('#mates').hidden=false;$('#new').textContent=(read('bermuda-hosting')||{}).code===INVITE?'End game':'Leave game';showcase();return net.connect(flag('')===INVITE)}let s=d&&d.game;if(!s)try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}G=s&&s.seats&&s.boats&&s.cash?s:fresh();G.first??=G.turn;G.boats.forEach(b=>{b.hold??=b.cargo?[b.cargo.k]:[];delete b.cargo});G.pirate=(G.pirate||0)%LOOP.length;G.stock??=[STORE,STORE,STORE];G.wet||=0;G.more||=[];if(G.boats.length&&G.over===null)enter();else{G.over=null;G.boats=[];showcase()}}
 window.claude?.hot?.snapshot?.(()=>{try{return{game:JSON.parse(localStorage.getItem(KEY))}}catch(e){return{}}});
 if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else boot(window.claude?.hot?.data??{});
 }

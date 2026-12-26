@@ -2,13 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https: wss:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bermuda</title>
 <meta name="description" content="Bermuda is an original 3D board game for two to four players, people or bots, on one phone or online with friends. Tap the dice, then a ship: load oil, coffee or bananas, sell at a market, and steer clear of the storm and the pirates.">
 <meta name="claude:search" content="Bermuda is an original 3D board game for two to four players, people or bots, on one phone or online with friends. Tap the dice, then a ship: load oil, coffee or bananas, sell at a market, and steer clear of the storm and the pirates.">
-<meta name="bermuda-server" content="">
 <style>@font-face{font-family:"Abril Fatface";src:url(fonts/abril-fatface.woff2) format("woff2");font-display:swap}@font-face{font-family:"Jersey 10";src:url(fonts/jersey-10.woff2) format("woff2");font-display:swap}</style>
 <style>
 /* Plan: one full-screen painted sea rendered in fine pixels; four small score tiles above, dice resting on the water below. One fixed blue and yellow palette. */
@@ -31,10 +30,10 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #cover canvas{display:block;image-rendering:pixelated;flex:none}.seats{display:flex;flex:none}.seat,#play{line-height:0;flex:none}.seat+.seat{margin-left:-3px}.seat:active,#play:active,#mates:active,#share:active{transform:translateY(3px)}
 @media(min-aspect-ratio:1/1) and (min-width:560px){#cover{display:grid;grid-template:"a l" auto "a s" auto "a p" auto/auto auto;align-content:center;justify-content:center;justify-items:center;gap:16px 40px}#art{grid-area:a}#logo{grid-area:l}.seats{grid-area:s}#play{grid-area:p}#room{grid-area:a}#cover{grid-template:"a l" auto "a s" auto "a p" auto "a m" auto/auto auto}#mates{grid-area:m}}
 #mates,#share{line-height:0;flex:none}#room{display:grid;justify-items:center;gap:6px}#play:disabled{cursor:default}
-#knock{margin-top:14px;border-top:3px dashed #24150c66;padding-top:9px}#knock div{display:flex;gap:8px;margin-top:4px}#knock .big{width:104px;margin:0}#code{flex:1;width:0;font:400 34px/1 "Jersey 10",monospace;letter-spacing:5px;text-transform:uppercase;text-align:center;border:3px solid #24150c;border-radius:0;background:#fff6dc;color:#24150c;padding:4px;user-select:text;-webkit-user-select:text}#said{min-height:26px;margin:7px 0 0;color:#a3261a}
+#knock{margin-top:14px;border-top:3px dashed #24150c66;padding-top:9px}#knock div{display:flex;gap:8px;margin-top:4px}#knock .big{width:104px;margin:0}#code{flex:1;width:0;font:400 29px/1 "Jersey 10",monospace;letter-spacing:2px;text-transform:uppercase;text-align:center;border:3px solid #24150c;border-radius:0;background:#fff6dc;color:#24150c;padding:4px;user-select:text;-webkit-user-select:text}#said{min-height:26px;margin:7px 0 0;color:#a3261a}
 </style>
 <section id="cover" hidden><h1 class="say">Bermuda</h1><canvas id="logo" aria-hidden="true"></canvas><canvas id="art" role="img" aria-label="Poster: a black triangle with a red light at its heart, over swirling teal, blue and purple waves"></canvas><div id="room" hidden><canvas aria-hidden="true"></canvas><span class="say" role="status"></span><button id="share" aria-label="Send the invite"></button></div><div class="seats" id="who"></div><button id="play" aria-label="Play"></button><button id="mates" hidden></button></section>
-<dialog id="friends"><p>Play on your own phones. Only people with the code can get in.</p><button class="big" id="host">Start a game</button><form id="knock"><label for="code">Got a code?</label><div><input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go"><button class="big" id="join">Join</button></div></form><p id="said" role="status"></p><div class="two"><button id="back">Back</button></div></dialog>
+<dialog id="friends"><p>Play on your own phones. Only people with the code can get in. Whoever starts keeps the game open on their phone.</p><button class="big" id="host">Start a game</button><form id="knock"><label for="code">Got a code?</label><div><input id="code" maxlength="9" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go"><button class="big" id="join">Join</button></div></form><p id="said" role="status"></p><div class="two"><button id="back">Back</button></div></dialog>
 <style>
 #sea{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:manipulation;display:block}
 /* the score strip, the turn slip, the price tags and the cards are all painted as scraps of old torn paper */

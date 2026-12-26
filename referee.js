@@ -1,7 +1,8 @@
-/* The referee. Every die, price, storm and coin in an online game is decided here, on the server.
-   Phones only ever send "roll", "that ship, that way", "yes or no", or "storm over there"; anything else is ignored.
+/* The referee. Every die, price, storm and coin in a friends' game is decided here, on the phone that started it.
+   The other phones only ever send "roll", "that ship, that way", "yes or no", or "storm over there"; anything else is ignored.
    The map below must match the one in game.js, laid out at one fixed length (LONG). */
-
+(() => {
+'use strict';
 /* ---------- the map ---------- */
 const LONG = 1.2, TOP = -13.2 * LONG, END = 11.3 * LONG;
 const PORTS = [[4.2, -9.1, 0, -1, 'oil'], [-3.9, 5.65, 0, 1, 'banana'], [5.2, -3.3, -1, 0, 'coffee'], [-2.7, -1.5, -1, 0, 'market', 1], [4.3, 6.7, 0, 1, 'market', 2], [3.55, 2.9, 1, 0, 'yard']]
@@ -45,7 +46,7 @@ const DIST = PORTS.map(P => reach(P.at));
 /* the pirate ship's round: the steps in its own waters, then a short hop back to the start */
 const LOOP = STEP.map((q, i) => ({ ...q, i })).filter(q => q.bay && !PORTAT.has(q.i)).map(q => q.i);
 { const a = STEP[LOOP[LOOP.length - 1]], b = STEP[LOOP[0]], n = Math.round(Math.hypot(b.x - a.x, b.z - a.z) / 2.2); for (let k = 1; k < n; k++) LOOP.push(-1); }
-export const MAP = { STEP, NEXT, PORTS, MARK, LOOP, LONG };
+const MAP = { STEP, NEXT, PORTS, MARK, LOOP, LONG };
 
 /* ---------- fixed numbers ---------- */
 const CATCH = 2.05, GOAL = 30, ROOM = 3, FEE = 10, STORE = 5, LOST = 5, RANGE = { oil: [5, 10], banana: [3, 6], coffee: [1, 4] };
@@ -58,10 +59,10 @@ const legal = (x, z) => PORTS.every(P => Math.hypot(x - P.x - P.ox * 1.15, z - P
 /* ---------- chance: from the server's own secure source, never from a phone ---------- */
 const buf = new Uint32Array(1);
 const word = () => { crypto.getRandomValues(buf); return buf[0]; };
-export const dice = { rnd(n) { const top = 4294967296 - 4294967296 % n; let v; do v = word(); while (v >= top); return v % n; }, coin: () => word() / 4294967296 };
+const dice = { rnd(n) { const top = 4294967296 - 4294967296 % n; let v; do v = word(); while (v >= top); return v % n; }, coin: () => word() / 4294967296 };
 
 /* ---------- one game: G is everything on the board ---------- */
-export function newGame(seats, R = dice) {
+function newGame(seats, R = dice) {
   const G = { seats: [...seats], boats: [], cash: [0, 0, 0, 0], turn: 0, first: 0, tri: [0, 0], wet: 0, more: [], stock: [STORE, STORE, STORE], last: null, over: null, pirate: R.rnd(LOOP.length) };
   const open = []; for (let i = 0; i < 23; i++) for (let j = 0; j < 49; j++) { const x = -6.6 + i * .6, z = TOP + .6 + j * .6; if (z <= END && legal(x, z)) open.push([STEP.filter(q => Math.hypot(q.x - x, q.z - z) < CATCH).length + R.coin() * .9, x, z]); }
   open.sort((a, b) => a[0] - b[0]); G.tri = open[R.rnd(Math.min(6, open.length))].slice(1);
@@ -73,7 +74,7 @@ export function newGame(seats, R = dice) {
 
 /* One player's go. Everything that happens is written on a tape, in order: phones play the tape back, and the server
    can pick a half-finished go up again from the last full position and the tape. A question for a player is yielded. */
-export class Go {
+class Go {
   constructor(G, tape = [], R = dice) { this.G = structuredClone(G); this.tape = [...tape]; this.pos = 0; this.R = R; this.run = this.play(); this.need = this.run.next().value ?? null; }
   answer(a) { this.need = this.run.next(a).value ?? null; }
   /* the next thing on the tape, or a new one */
@@ -223,3 +224,184 @@ export class Go {
     }).sort((a, b) => b[0] - a[0])[0][1];
   }
 }
+
+/* ---------- one private game, kept on the phone that started it ----------
+   It holds the seats, checks who is speaking, and passes only sensible requests on to the rules above. Everyone else's phone,
+   and this phone's own screen, only ever hears what happened. A line is anything with say(message) and bye(code). */
+const DAY = 864e5, SLOW = 90e3, AWAY = 25e3, BACK = 40e3, QUIET = 17e3, PER_GO = 9e3, LONGEST = 200;
+const hex = b => [...new Uint8Array(b)].map(v => v.toString(16).padStart(2, '0')).join('');
+const digest = async key => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(key))));
+const newKey = () => hex(crypto.getRandomValues(new Uint8Array(24)));
+const same = (a, b) => { if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
+const whole = (v, most) => Number.isInteger(v) && v >= 0 && v <= most;
+
+class Room {
+  /* r is what gets saved: seats [{who:'human'|'bot'|'open'|'off', key}], phase, snap, tape, count, due, used */
+  constructor(r, save) { this.r = r; this.save = save; this.go = null; this.lines = new Map(); this.last = Date.now(); this.timer = setInterval(() => this.tick(), 1000); }
+  static async fresh(key) { return { phase: 'lobby', seats: [{ who: 'human', key: await digest(key) }, { who: 'open' }, { who: 'open' }, { who: 'off' }], snap: null, tape: [], count: 0, due: null, used: Date.now() }; }
+
+  /* ---- the door: a first message is either the key to a seat or a request to join ---- */
+  async admit(line, text) {
+    const m = this.read(text), r = this.r; if (!m || !r) return line.bye(4400);
+    if (m.t === 'hi') { const mark = await digest(m.key), seat = r.seats.findIndex(s => s.who === 'human' && same(s.key, mark)); return seat < 0 ? line.bye(4401) : this.sit(line, seat); }
+    if (m.t !== 'join') return line.bye(4400);
+    if (r.phase !== 'lobby') return line.bye(4410);
+    const seat = r.seats.findIndex(s => s.who === 'open'); if (seat < 0) return line.bye(4411);
+    const key = newKey(); r.seats[seat] = { who: 'human', key: '' }; r.seats[seat].key = await digest(key);
+    line.say({ t: 'seat', key }); this.sit(line, seat); this.tellLobby();
+  }
+  sit(line, seat) {
+    for (const [l, at] of this.lines) if (at.seat === seat) { this.lines.delete(l); l.bye(4409); }
+    const r = this.r, now = Date.now(); this.lines.set(line, { seat, heard: now, n: 10, t: now }); r.used = now;
+    if (r.phase === 'play' && !r.due) this.setDue(); if (r.phase === 'play' && this.need()?.p === seat) r.due = Math.max(r.due || 0, now + BACK);
+    line.say(this.view(seat)); this.keep(); this.here();
+  }
+  read(text) { if (typeof text !== 'string' || text.length > LONGEST) return null; let m; try { m = JSON.parse(text); } catch { return null; } return m && typeof m === 'object' && !Array.isArray(m) && typeof m.t === 'string' ? m : null; }
+
+  /* ---- messages from phones ---- */
+  hear(line, text) {
+    const at = this.lines.get(line), r = this.r; if (!at || !r) return line.bye(4401);
+    /* no more than ten messages at once, then four a second */
+    const now = Date.now(); at.heard = now; at.n = Math.min(10, at.n + (now - at.t) / 250); at.t = now; if (--at.n < 0) return this.cut(line, 4429);
+    if (text === 'ping') return line.say('pong');
+    const m = this.read(text), seat = at.seat; if (!m) return this.cut(line, 4400);
+    if (m.t === 'sync') return line.say(this.view(seat));
+    if (m.t === 'leave') return this.leave(line, seat);
+    if (r.phase === 'lobby') return this.lobby(seat, m);
+    if (r.phase === 'over') { if (m.t === 'again' && seat === 0) this.start(); return; }
+    /* a move counts only from the player being asked, for the question being asked, once */
+    const need = this.need(); if (!need || need.p !== seat || m.s !== r.count) return;
+    let a;
+    if (m.t === 'roll' && need.k === 'roll') a = {};
+    else if (m.t === 'sail' && need.k === 'sail' && whole(m.o, need.opts.length - 1)) a = { o: m.o };
+    else if (m.t === 'answer' && (need.k === 'yard' || need.k === 'offer') && whole(m.a, 1)) a = { a: m.a };
+    else if (m.t === 'steer' && need.k === 'aim' && Number.isFinite(m.x) && Number.isFinite(m.z) && Math.abs(m.x) < 40 && Math.abs(m.z) < 40) { const [x, z] = this.go.aimed(m.x, m.z); a = { x, z }; }
+    else return;
+    r.used = now; this.move(a);
+  }
+  lobby(seat, m) {
+    const r = this.r; if (seat !== 0) return;
+    if (m.t === 'seat' && whole(m.p, 3) && m.p !== 0) {
+      const was = r.seats[m.p].who; r.seats[m.p] = { who: { human: 'open', open: 'bot', bot: 'off', off: 'open' }[was] };
+      if (was === 'human') for (const [l, at] of [...this.lines]) if (at.seat === m.p) this.cut(l, 4403); this.keep(); return this.tellLobby();
+    }
+    if (m.t === 'start' && r.seats.filter(s => s.who === 'human' || s.who === 'bot').length > 1) this.start();
+  }
+  leave(line, seat) {
+    const r = this.r; if (seat === 0) return this.end();
+    r.seats[seat] = { who: r.phase === 'lobby' ? 'open' : 'bot' }; this.lines.delete(line); line.bye(4400);
+    if (r.phase === 'lobby') { this.keep(); return this.tellLobby(); }
+    if (r.phase === 'play') { r.snap.seats[seat] = 'bot'; const mine = this.need()?.p === seat, a = mine && this.stand(); this.go.G.seats[seat] = 'bot'; if (mine) this.move(a); else this.keep(); }
+    this.here();
+  }
+  cut(line, code) { this.lines.delete(line); line.bye(code); this.gone(); }
+  drop(line) { if (this.lines.delete(line)) this.gone(); }
+  gone() { const r = this.r; if (!r) return; this.here(); if (r.phase === 'play' && !this.present()[this.need()?.p]) r.due = Math.min(r.due || Infinity, Date.now() + AWAY); this.keep(); }
+
+  /* ---- playing ---- */
+  need() { if (this.r?.phase !== 'play') return null; this.go ??= new Go(this.r.snap, this.r.tape); return this.go.need; }
+  start() { const r = this.r; r.seats.forEach((s, p) => { if (s.who === 'open') r.seats[p] = { who: 'off' }; }); r.phase = 'play'; r.snap = newGame(r.seats.map(s => s.who)); r.tape = []; r.count = 0; this.go = null; this.cast(p => this.view(p, true)); this.on([], new Go(r.snap)); }
+  move(a) { const from = this.go.tape.length; this.go.answer(a); this.on(this.go.tape.slice(from), this.go); }
+  /* carry on until a person has to decide something, then save, then tell everyone */
+  on(items, go) {
+    const r = this.r, list = [...items]; let goes = 0; if (!items.length) list.push(...go.tape);
+    while (!go.need) {
+      goes++; if (go.G.over !== null) { r.phase = 'over'; r.snap = go.G; list.push({ k: 'over', G: go.G }); go = null; break; }
+      r.snap = go.G; list.push({ k: 'go', G: r.snap }); go = new Go(r.snap); list.push(...go.tape);
+    }
+    this.go = go; r.tape = go ? go.tape : []; const first = r.count; r.count += list.length; this.setDue(goes); this.keep();
+    this.cast(() => ({ t: 'play', i: first, items: list }));
+  }
+  setDue(goes = 0) { const p = this.need()?.p; this.r.due = p === undefined ? null : Date.now() + (this.present()[p] ? SLOW : AWAY) + goes * PER_GO; }
+  /* what a computer player would do, for someone who has gone quiet */
+  stand() { const n = this.need(); return n.k === 'roll' ? {} : this.go.auto(n); }
+  tick() {
+    const r = this.r, now = Date.now(); if (!r) return; const slept = now - this.last; this.last = now;
+    /* this phone was asleep: give everyone time to find it again */
+    if (slept > 8e3) { for (const at of this.lines.values()) at.heard = now; if (r.due) r.due = Math.max(r.due, now + BACK); return; }
+    if (now - r.used > DAY) return this.end();
+    for (const [l, at] of [...this.lines]) if (at.seat !== 0 && now - at.heard > QUIET) this.cut(l, 4408);
+    if (r.phase === 'play' && r.due && now >= r.due && this.need()) { const p = this.need().p; this.cast(() => ({ t: 'stood', p })); this.move(this.stand()); }
+  }
+  end() { clearInterval(this.timer); const all = [...this.lines.keys()]; this.lines.clear(); this.r = null; this.save(null); for (const l of all) l.bye(4404); }
+  keep() { if (this.r) this.save(this.r); }
+
+  /* ---- telling phones ---- */
+  present() { const on = [false, false, false, false]; for (const at of this.lines.values()) on[at.seat] = true; return on; }
+  view(seat, bare) { const r = this.r; return { t: 'state', v: 1, you: seat, host: 0, phase: r.phase, who: r.seats.map(s => s.who), on: this.present(), snap: r.snap, i: r.count - (bare ? 0 : r.tape.length), tape: bare ? [] : r.tape }; }
+  tellLobby() { this.cast(p => this.view(p)); }
+  here() { this.cast(() => ({ t: 'here', on: this.present(), host: 0, who: this.r.seats.map(s => s.who) })); }
+  cast(make) { for (const [l, at] of [...this.lines]) l.say(make(at.seat)); }
+}
+
+/* ---------- the line between two phones ----------
+   A free public service (PeerJS) introduces the phones, then they talk straight to each other. The service is not trusted:
+   the game's meeting place and its lock are both worked out from the code, so without the code nobody, the service included,
+   can find the game, read it, or put a word in. */
+const te = new TextEncoder(), td = new TextDecoder(), ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }, { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }] };
+async function secrets(code) {
+  const raw = await crypto.subtle.importKey('raw', te.encode(code), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: te.encode('bermuda friends 1'), iterations: 300000 }, raw, 384);
+  return { id: 'bermuda-' + hex(bits.slice(0, 16)), base: await crypto.subtle.importKey('raw', bits.slice(16), 'HKDF', false, ['deriveKey']) };
+}
+/* a fresh lock for every line, from the code and a random number from each side; every message is sealed, and counted so none can be repeated, dropped or moved */
+async function lock(base, fromGuest, fromHost, guest) {
+  const salt = new Uint8Array(32); salt.set(fromGuest); salt.set(fromHost, 16);
+  const key = (info, use) => crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt, info: te.encode(info) }, base, { name: 'AES-GCM', length: 256 }, false, [use]);
+  const out = await key(guest ? 'to host' : 'to guest', 'encrypt'), into = await key(guest ? 'to guest' : 'to host', 'decrypt'); let o = 0, i = 0;
+  const iv = n => { const b = new Uint8Array(12); new DataView(b.buffer).setUint32(8, n); return b; };
+  return { seal: s => crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv(o++) }, out, te.encode(s)), open: async b => td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv(i++) }, into, b)) };
+}
+/* wraps one connection: random numbers first, then nothing but sealed messages, strictly in order */
+function sealed(c, base, guest, most, { ready, hear, shut }) {
+  const mine = crypto.getRandomValues(new Uint8Array(16)); let box = null, dead = false, ins = Promise.resolve(), outs = Promise.resolve(), late = setTimeout(() => stop(0), 15000);
+  const stop = code => { if (dead) return; dead = true; clearTimeout(late); setTimeout(() => { try { c.close(); } catch { } }, 250); shut(code); };
+  const say = m => { if (!dead) outs = outs.then(async () => { const b = await box.seal(typeof m === 'string' ? m : JSON.stringify(m)); if (c.open) c.send(b); }).catch(() => stop(0)); };
+  c.on('open', () => { if (guest) c.send(mine.buffer.slice(0)); }); c.on('close', () => stop(0)); c.on('error', () => stop(0));
+  c.on('data', d => {
+    ins = ins.then(async () => {
+      if (dead) return; if (d instanceof Blob) d = await d.arrayBuffer(); if (ArrayBuffer.isView(d)) d = d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength);
+      if (!(d instanceof ArrayBuffer) || d.byteLength > most) return stop(4400);
+      if (!box) { if (d.byteLength !== 16) return stop(4400); const theirs = new Uint8Array(d); if (!guest) c.send(mine.buffer.slice(0)); box = await lock(base, guest ? mine : theirs, guest ? theirs : mine, guest); if (guest) { clearTimeout(late); ready(); } return; }
+      const text = await box.open(d); clearTimeout(late); if (text.startsWith('bye ')) return stop(+text.slice(4) || 0); hear(text);
+    }).catch(() => stop(4401));
+  });
+  return { say, bye(code) { say('bye ' + code); outs.then(() => stop(code)); } };
+}
+const Door = { most: 12,
+  /* the phone that started the game waits here for the others */
+  async host(code, token, room, tell) {
+    const { id, base } = await secrets(code); let peer = null, open = 0, over = false, again = 0;
+    const start = () => {
+      if (over) return; peer = new Peer(id, { token, debug: 0, config: ICE });
+      peer.on('open', () => tell(true)); peer.on('disconnected', () => { tell(false); retry(2000); });
+      peer.on('error', e => { if (e.type === 'peer-unavailable' || e.type === 'webrtc') return; tell(false); if (e.type === 'unavailable-id' || e.type === 'invalid-id') { peer.destroy(); peer = null; } retry(3500); });
+      peer.on('connection', c => {
+        if (open >= Door.most || c.serialization !== 'raw') return c.close(); open++; let known = false;
+        const line = sealed(c, base, false, 400, { ready() { }, hear(text) { if (known) room.hear(line, text); else { known = true; room.admit(line, text); } }, shut() { open--; room.drop(line); } });
+      });
+      peer.on('call', c => c.close());
+    };
+    const retry = ms => { clearTimeout(again); again = setTimeout(() => { if (over) return; if (!peer || peer.destroyed) start(); else if (peer.disconnected) peer.reconnect(); }, ms); };
+    start(); return { wake() { if (!peer || peer.destroyed || peer.disconnected) retry(50); }, close() { over = true; clearTimeout(again); peer?.destroy(); } };
+  },
+  /* everyone else finds that phone by the code; the result behaves like an ordinary connection */
+  dial(code, first) {
+    const w = { readyState: 0, onmessage: null, onclose: null, send() { }, close() { finish(0); } }; let over = false, peer = null, line = null;
+    const finish = c => { if (over) return; over = true; w.readyState = 3; clearTimeout(late); setTimeout(() => peer?.destroy(), 400); w.onclose?.({ code: c }); }, late = setTimeout(() => finish(0), 20000);
+    secrets(code).then(({ id, base }) => {
+      if (over) return; peer = new Peer(hex(crypto.getRandomValues(new Uint8Array(16))), { debug: 0, config: ICE });
+      peer.on('error', e => finish(e.type === 'peer-unavailable' ? 4040 : 0)); peer.on('connection', c => c.close()); peer.on('call', c => c.close());
+      peer.on('open', () => { if (line) return; line = sealed(peer.connect(id, { reliable: true, serialization: 'raw' }), base, true, 262144, { ready() { clearTimeout(late); w.readyState = 1; w.send = m => line.say(m); line.say(first); }, hear(text) { w.onmessage?.({ data: text }); }, shut: finish }); });
+    }).catch(() => finish(0));
+    return w;
+  },
+  /* the starting phone's own screen, joined to the game without leaving the phone */
+  home(room, key) {
+    const w = { readyState: 1, onmessage: null, onclose: null, send(m) { setTimeout(() => room.r && room.hear(line, m)); }, close() { w.readyState = 3; room.drop(line); } };
+    const line = { say(m) { const text = typeof m === 'string' ? m : JSON.stringify(m); setTimeout(() => w.onmessage?.({ data: text })); }, bye(code) { w.readyState = 3; setTimeout(() => w.onclose?.({ code })); } };
+    setTimeout(() => room.admit(line, JSON.stringify({ t: 'hi', key }))); return w;
+  },
+};
+window.Referee = { Room, Door, newKey };
+})();

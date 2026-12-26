@@ -18,32 +18,30 @@ There is nothing to install or build.
 
 ## Play with friends
 
-Tap **Play with friends**, start a game and send the invite. Each person plays on their own phone. The button only appears where the online server is running.
+Tap **Play with friends**, start a game and send the invite. Each person plays on their own phone. There is nothing to set up and no account to make.
 
-The server is the referee: it rolls the dice, sets the prices, moves the storm, keeps the money and checks every move. A phone can only ask for things like "roll" or "send that ship there", so changing the game on your own phone changes nothing for anyone else.
+The phone that starts the game also runs it, so keep the game open on that phone. If it closes, the others wait until it comes back.
 
-- No accounts, names, chat or adverts, and nothing personal is stored
-- Each game has a six-letter code, and nobody new can get in once it has started
-- Each seat has its own secret key, kept on that player's phone; the server keeps only a scrambled copy
-- Guessing codes, flooding and oversized messages are cut off
-- If someone disappears, a bot plays for them until they come back
-- Games are deleted a day after the last move
+How it is kept safe:
 
-### Putting the server online
+- No accounts, names, chat or adverts
+- Each game has an eight-letter code. A free public service, [PeerJS](https://peerjs.com), introduces the phones, and after that they talk to each other. Everything they say is locked with a key made from the code, so that service cannot read the game or get into it
+- Nobody new can get in once a game has started
+- Each seat has its own secret key, kept on that player's phone
+- The starting phone rolls the dice, keeps the money and checks every move. It accepts only requests like "roll" or "send that ship there", and cuts off anything else
+- The other phones link only to the starting phone. That phone and each friend's can see each other's internet address, as with most direct calls and games
+- If a friend disappears, a bot plays for them until they come back
 
-It runs on Cloudflare Workers, and the free plan is enough. In the Cloudflare dashboard choose **Workers & Pages**, **Create application**, **Import a repository**, pick this one, name it `bermuda`, then **Save and Deploy**. The address it gives you has the whole game on it, including online play.
-
-To try it on a computer: `npm install`, then `npm run dev`.
+Some strict office or school networks block direct links.
 
 ## Files
 
 - `index.html`, `game.js`: the game
-- `server/rules.js`: the referee
-- `server/room.js`, `server/worker.js`: private rooms, and the way in
+- `referee.js`: the rules, the private room and the locked line between phones
 - `cover.jpg`, `sea.jpg`, `isles.jpg`: artwork
-- `three.min.js` (three.js) and `cannon.min.js` (cannon.js): 3D drawing and dice physics, both MIT licensed
+- `three.min.js` (three.js), `cannon.min.js` (cannon.js) and `peerjs.min.js` (PeerJS): 3D drawing, dice physics and linking phones, all MIT licensed
 - `fonts/`: Abril Fatface and Jersey 10, with their licences
 
-The map is written down twice, in `game.js` and `server/rules.js`. If you change one, change the other.
+The map is written down twice, in `game.js` and `referee.js`. If you change one, change the other.
 
-Games on one phone are saved in that phone's browser.
+Games are saved in the browser of the phone they are played on.
