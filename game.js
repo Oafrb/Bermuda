@@ -34,7 +34,7 @@ const LEAD={'F>P3':'$','F>P0':'oil','J1>J5':'coffee','J1>P1':'banana','J5>P2':'c
 /* pirate waters lie across the only way in to the oil */
 const BAY={x:-3.300,z:-10.600,rx:4.400,rz:3.150};
 
-let G,phase='cover',token=0,speed=1,sound=true,OPTS=[],aimers=null;
+let G,phase='cover',token=0,speed=1,sound=true,OPTS=[],aimers=null,aiming=0;
 const fresh=()=>({seats:['you','cpu','cpu','off'],boats:[],cash:[0,0,0,0],turn:0,first:0,tri:[0,6.300],wet:0,more:[],die:null,stock:[STORE,STORE,STORE],last:null,dice:null,over:null,pirate:0});
 const save=()=>{if(!net)try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}};
 const seated=()=>[0,1,2,3].filter(p=>G.seats[p]!=='off'),mine=()=>G.seats[G.turn]==='you',fleet=p=>G.boats.filter(b=>b.p===p),afloat=p=>fleet(p).filter(b=>!b.gone);
@@ -78,11 +78,15 @@ const SOUNDS={
   cash(n=1){for(let i=0;i<n;i++){ding(1480,i*.150,.075,.4);ding(1976,i*.150+.055,.075,.5);puff(i*.150,.040,{f:7800,q:2,v:.050})}ding(2349,n*.150,.055,.8)},
   /* a ship lifted off the water, and put back */
   lift(){note(196,0,.460,{g:392,v:.110,type:'triangle',a:.050});puff(0,.460,{f:420,g:1500,q:1.200,v:.130,a:.140})},
+  rustle(){puff(0,1.900,{f:1500,g:700,q:1.300,v:.045,a:.700});puff(.500,1.500,{f:3600,g:2400,q:1.800,v:.014,a:.500})},
   drop(){puff(0,.300,{f:1500,g:360,q:.7,v:.200});note(175,0,.180,{g:98,v:.150,type:'triangle'})},
   /* the storm holding its breath: the wind is sucked away and two low notes grind together */
   dread(l=1.3){puff(0,l*1.050,{f:950,g:130,q:3,v:.120,a:l*.300});for(const [f,v] of [[110,.090],[116.500,.075],[233,.022]])note(f,0,l*1.100,{type:'sawtooth',cut:520,v,a:l*.700,wob:.008,rate:2.300})},
   /* the storm on the move: gusts that come as they please over a long groan */
   cloud(l=3){const n=3+Math.floor(l);for(let i=0;i<n;i++){const u=l/n*(1.300+Math.random()),f=260+Math.random()*520;puff(Math.max(0,i*l/n*.900+(Math.random()-.5)*.200),u,{f,g:f*(.500+Math.random()*1.200),q:4,v:.090+Math.random()*.080,a:u*.400})}puff(0,l,{type:'lowpass',f:260,g:110,q:.500,v:.240,a:l*.300});for(const [f,v] of [[116.500,.080],[110,.070],[165,.030]])note(f,0,l,{g:f*.790,type:'sawtooth',cut:600,v,a:l*.250,wob:.014,rate:2.900})},
+  /* a small dry snap of lightning, and the storm letting go of its breath */
+  crackle(k=1){for(let i=0;i<4;i++)puff(i*.022+Math.random()*.030,.030+Math.random()*.030,{f:2300+Math.random()*3200,q:.900,v:(.045+Math.random()*.050)*k});puff(.030,.380,{type:'lowpass',f:520,g:90,q:.400,v:.110*k,a:.020})},
+  settle(){puff(0,1.150,{f:620,g:140,q:1.600,v:.150,a:.060});note(110,0,1.000,{g:82,type:'triangle',v:.080,a:.060})},
   miss(){puff(0,.800,{f:520,g:150,q:2.500,v:.120,a:.120});note(98,0,.700,{g:73,v:.110,type:'triangle',a:.080})},
   caught(){note(1320,0,1.050,{g:165,v:.110,a:.030,wob:.035,rate:8});for(let i=0;i<9;i++){const f=280+Math.random()*420;note(f,.200+i*.095+Math.random()*.040,.080,{g:f*1.900,v:.080})}},
   raid(){for(const [t,f,v] of [[0,98,.300],[.170,98,.200],[.340,87,.340],[.700,98,.300],[.870,98,.200],[1.040,73,.360]])note(f,t,.300,{g:f*.700,v,type:'triangle'});[[0,220,.300],[.340,208,.300],[.700,220,.250],[1.040,165,.650]].forEach(([t,f,l])=>{note(f,t,l,{type:'sawtooth',v:.085,a:.030,cut:1100});note(f*1.189,t,l,{type:'sawtooth',v:.055,a:.030,cut:1100})})},
@@ -169,7 +173,7 @@ function type(t,size,color){const key=t+size+color;if(INKS.has(key))return INKS.
 function lie(g,c,x,y){const s=sheet(c.width,c.height),k=s.getContext('2d');k.drawImage(c,0,0);k.globalCompositeOperation='source-in';k.fillStyle='#07131f';k.fillRect(0,0,s.width,s.height);k.globalCompositeOperation='destination-out';for(let j=0;j<s.height;j++)for(let i=(j+x+y)&1;i<s.width;i+=2)k.fillRect(i,j,1,1);g.drawImage(s,x+2,y+3);g.drawImage(c,x,y)}
 function eddy(g,x,y,r,u=1){for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){const d=Math.hypot(i,j)/r;if(d>1.060)continue;const w=Math.sin(2*Math.atan2(j,i)+5.200*Math.log(d+.280));if(d>.720&&w<-.150)continue;g.fillStyle=d<.170?'#eaf4ff':w>.620?'#8fc4ff':w>.050?'#2f6fdc':w>-.500?'#143782':'#05060c';g.fillRect(x+i*u-u/2,y+j*u-u/2,u*1.030,u*1.030)}g.fillStyle='#ff4a38';for(const [i,j] of [[-.620,-.250],[.450,.550],[.300,-.700]])g.fillRect(x+Math.round(i*r)*u-u/2,y+Math.round(j*r)*u-u/2,u*1.030,u*1.030)}
 /* little pixel pictures for the other marked steps: a question mark, and a cloud with rain and lightning */
-const DOLLAR=['...k...','.kkkkk.','kk.k.kk','kk.k...','.kkkkk.','...k.kk','kk.k.kk','.kkkkk.','...k...'],DOUBLE=DOLLAR.map(l=>l+'.'+l),HAMMER=['.kkkkk...','kkkkkkkk.','kkkkkkkkk','.kkkkk.k.','...kk....','...kk....','...kk....','...kk....','...kk....'];
+const ANCHOR=['....kkk....','....k.k....','....kkk....','.....k.....','..kkkkkkk..','.....k.....','k....k....k','kk...k...kk','.kk..k..kk.','..kkkkkkk..','....kkk....'],DOLLAR=['...k...','.kkkkk.','kk.k.kk','kk.k...','.kkkkk.','...k.kk','kk.k.kk','.kkkkk.','...k...'],DOUBLE=DOLLAR.map(l=>l+'.'+l),HAMMER=['.kkkkk...','kkkkkkkk.','kkkkkkkkk','.kkkkk.k.','...kk....','...kk....','...kk....','...kk....','...kk....'];
 const QUERY=['.kkkk.','kk..kk','....kk','...kk.','..kk..','..kk..','......','..kk..'],SQUALL=['.....wwww.....','..wwwwwwwww...','.wwwwwwwwwwww.','wwwwwwwwwwwwww','gggggggggggggg','.ggggyyyyggg..','.b..yyyy..b..b','b..yyyyyy.b.b.','b....yyy.b..b.','.b..yyy..b.b..','...yyy..b.....','...yy.........','...y..........'],TONE={k:'#24150c',w:'#f2ecff',g:'#a99fd0',b:'#7fc0ff',y:'#ffd238'};
 function blocks(g,rows,u){rows.forEach((l,y)=>[...l].forEach((q,x)=>{if(q!=='.'){g.fillStyle=TONE[q];g.fillRect((x-l.length/2)*u,(y-rows.length/2)*u,u*1.040,u*1.040)}}))}
 /* a tiny ship side on, long and low if it is a tanker; a faint one is lost in the storm */
@@ -190,7 +194,6 @@ function tell(big,hint){const t=$('#turn'),v=document.createElement('span');v.cl
 let told=[''];function shout(big,hint,p){told=[big,hint,p];const t=$('#turn'),me=p!==undefined;t.hidden=!big;if(!big)return;const ink=me?onPaint(p):INK,a=type(big,me?19:15,ink),b=hint?type(hint,14,ink):null,dab=!me&&big.startsWith(NAMES[G.turn])?12:0,w=a.width+(b?b.width+4:0)+dab+(me?26:22),h=me?36:29,c=sheet(w+2,h+3),g=c.getContext('2d');lie(g,torn(w,h,big.length*3+(me?5:9),me?{tint:TINT[p],all:1}:{}),0,0);
   const y=Math.round((h-a.height)/2)-(me?0:1);if(dab){g.fillStyle=INK;g.fillRect(9,Math.round(h/2)-5,10,9);g.fillStyle=TINT[G.turn];g.fillRect(10,Math.round(h/2)-4,8,7)}g.drawImage(a,(me?13:11)+dab,y);if(b)g.drawImage(b,(me?17:15)+dab+a.width,y+Math.round(a.height*.760-b.height*.760));
   const v=document.createElement('span');v.className='say';v.textContent=big+(hint?'. '+hint:'');t.replaceChildren(fit(c),v);t.style.animation='none';t.offsetWidth;t.style.animation=''}
-function signBoard(){const a=type('Upgrade $'+FEE,16,PALE),w=a.width+16,h=25,c=sheet(w+2,h+3);lie(c.getContext('2d'),torn(w,h,93,{tint:'#2f6f9e',all:1}),0,0);c.getContext('2d').drawImage(a,8,3);c.setAttribute('role','img');c.setAttribute('aria-label','Shipyard');return fit(c)}
 document.documentElement.style.setProperty('--scrap',`url(${torn(168,206,4).toDataURL()})`);
 function button(t){const b=$('#go');$('#bot').hidden=!t;b.textContent=t;b.hidden=!t}
 
@@ -264,7 +267,7 @@ const BERTH=2.480,GAP=1.060;
   g.fillStyle='rgba(8,20,38,.200)';for(const k of [1.030,.950,.820,.640]){shore(k);g.fill()}g.strokeStyle='#d8412f';g.lineWidth=.085;g.setLineDash([.340,.200]);shore(1.030);g.stroke();
   g.setLineDash([]);g.lineCap='round';for(const [w,a] of [[2.050,.110],[1.300,.130]]){g.beginPath();for(const c of LANE)c.line.forEach((p,i)=>g[i?'lineTo':'moveTo'](p[0],p[1]));g.lineWidth=w;g.strokeStyle=`rgba(236,250,240,${a})`;g.stroke()}g.lineCap='butt';
   const boat=(L,B)=>{g.beginPath();hullPath(g,L,B)},plate=(L,B,fill)=>{g.setLineDash([]);boat(L+.200,B+.200);g.fillStyle=INK;g.fill();boat(L,B);g.fillStyle=fill;g.fill()};
-  const upright=()=>{if(SIDE)g.rotate(-PI/2)},sign=k=>k==='$'?blocks(g,DOLLAR,.084):k==='$$'?blocks(g,DOUBLE,.070):k==='yard'?blocks(g,HAMMER,.076):(g.scale(.058,.058),goods(g,k,-7,-7)),fly=(x,y,a,l,w)=>{g.save();g.translate(x,y);g.rotate(a);g.beginPath();g.moveTo(l,0);g.lineTo(-l*.550,-w);g.lineTo(-l*.550,w);g.closePath();g.restore()};
+  const upright=()=>{if(SIDE)g.rotate(-PI/2)},sign=k=>k==='anchor'?blocks(g,ANCHOR,.070):k==='$'?blocks(g,DOLLAR,.084):k==='$$'?blocks(g,DOUBLE,.070):k==='yard'?blocks(g,HAMMER,.076):(g.scale(.058,.058),goods(g,k,-7,-7)),fly=(x,y,a,l,w)=>{g.save();g.translate(x,y);g.rotate(a);g.beginPath();g.moveTo(l,0);g.lineTo(-l*.550,-w);g.lineTo(-l*.550,w);g.closePath();g.restore()};
   /* a harbour: a gold patch of water from the piers out to the lane, with the shape of a ship laid out in each of its three berths */
   PORTS.forEach(P=>{g.save();g.translate(P.x,P.z);g.rotate(-P.turn);g.beginPath();g.moveTo(1.700,-1.740);g.lineTo(3.200,-1.740);g.bezierCurveTo(3.900,-1.740,3.900,-1.180,4.520,-1.060);g.lineTo(4.520,1.060);g.bezierCurveTo(3.900,1.180,3.900,1.740,3.200,1.740);g.lineTo(1.700,1.740);g.closePath();g.fillStyle='rgba(255,204,51,.420)';g.fill();
     for(const k of [-1,0,1]){g.save();g.translate(BERTH+.060,k*GAP);g.rotate(PI);boat(1.600,.700);g.fillStyle='rgba(24,78,112,.300)';g.fill();g.setLineDash([]);g.lineWidth=.110;g.strokeStyle='#ffffff';g.stroke();g.restore()}g.restore()});
@@ -274,8 +277,8 @@ const BERTH=2.480,GAP=1.060;
       const turn=NEXT[i].map(n=>{const q=STEP[n],d=Math.atan2(q.z-s.z,q.x-s.x)+s.r;return Math.atan2(Math.sin(d),Math.cos(d))}).sort((p,q)=>p-q),mid=clamp((turn[0]+turn[1])/2,-.450,.450);
       for(const [f,w,l,h] of [[INK,.310,.330,.330],['#d1301f',.150,.235,.225]]){g.strokeStyle=g.fillStyle=f;g.lineWidth=w;g.lineCap='round';g.lineJoin='round';g.beginPath();g.moveTo(-.600,0);g.lineTo(-.300,0);g.stroke();for(const d of [-.800,.800]){const a=mid+d,x=-.300+.560*Math.cos(a),y=.560*Math.sin(a);g.beginPath();g.moveTo(-.300,0);g.lineTo(x,y);g.stroke();fly(x+.110*Math.cos(a),y+.110*Math.sin(a),a,l,h);g.fill()}}g.lineCap='butt';g.restore()}
     else if(lead){plate(1.560,1.020,lead==='$$'?'#f2bb30':'#fff6dc');g.restore();upright();sign(lead)}
-    /* the way into a port: a gold plate with a picture of what the port deals in */
-    else if(port!==undefined){const P=PORTS[port];plate(1.700,1.120,'#ffc21f');boat(1.380,.840);g.fillStyle='#fff6dc';g.fill();g.restore();upright();g.scale(.920,.920);sign(P.pays?P.pays>1?'$$':'$':P.kind)}
+    /* the way into a port: a gold plate with an anchor on it, or a hammer at the shipyard */
+    else if(port!==undefined){const P=PORTS[port];plate(1.700,1.120,'#ffc21f');boat(1.380,.840);g.fillStyle='#fff6dc';g.fill();g.restore();upright();g.scale(.920,.920);sign(P.kind==='yard'?'yard':'anchor')}
     else if(dot){plate(1.680,1.200,{s:'#0c1a3d',c:'#edc060',m:'#2b1a55'}[dot]);boat(1.520,1.040);g.lineWidth=.065;g.strokeStyle={s:'#69a2ff',c:'#fff6dc',m:'#b993ff'}[dot];g.stroke();g.restore();upright();
       /* steer the storm: a little galaxy with an arrow each way it can be sent */
       if(dot==='s'){eddy(g,0,0,6,.047);g.fillStyle='#fff6dc';for(let k=0;k<4;k++){const a=k*PI/2;fly(.430*Math.cos(a),.430*Math.sin(a),a,.085,.115);g.fill()}}
@@ -360,8 +363,8 @@ PORTS.forEach((P,n)=>{const A=44,Rg=10,pos=[],uv=[],idx=[],edge=a=>(1.300*1.620/
   /* goods stacked on the quay */
   const pile=new T3.Group(),K=1.300,shop=P.kind==='market';if(shop)for(const z of P.pays>1?[-1.120,0,1.120]:[-.620,.700]){const a=stall(P.pays>1);a.position.z=z;pile.add(a)}else if(P.kind==='yard')pile.add(works());else P.goods=[0,1,2,3,4].map(k=>{const u=new T3.Object3D();u.position.set([.030,-.040,.050,-.030,.020][k],0,(k-2)*.660);u.rotation.y=[.050,-.070,.040,.080,-.050][k];u.scale.setScalar(P.kind==='oil'?1.420:P.kind==='banana'?1.180:1.220);pile.add(u);return u});pile.position.set(1.180,DECK,0);o.add(pile);P.pile=pile;
   /* the island itself */
-  const sh=shed();sh.position.set(-.150,.150,-.700);sh.userData.color.set(P.kind==='yard'?0x5d6f7a:!shop?0x3c7ea6:P.pays>1?0xe3ab2f:0xb8482f);if(shop)sh.scale.setScalar(1.180);if(!shop)o.add(sh);
-  PALMS.push({P,x:-.560,z:.320,k:.860,ry:2.800},{P,x:.020,z:1.000,k:.760,ry:1.900});P.edge=edge;
+  const sh=shed();sh.position.set(-.150,.150,-.700);sh.userData.color.set(P.kind==='yard'?0x5d6f7a:!shop?0x3c7ea6:P.pays>1?0xe3ab2f:0xb8482f);if(shop)sh.scale.setScalar(1.180);if(P.goods)o.add(sh);
+  PALMS.push(...P.kind==="yard"?[{P,x:-1.000,z:.620,k:.700,ry:2.600},{P,x:-.050,z:1.080,k:.720,ry:1.700}]:[{P,x:-.560,z:.320,k:.860,ry:2.800},{P,x:.020,z:1.000,k:.760,ry:1.900}]);P.edge=edge;
   land.add(o);const at=(x,z)=>[P.x+x*Math.cos(P.turn)+z*Math.sin(P.turn),P.z-x*Math.sin(P.turn)+z*Math.cos(P.turn)];P.spot=at;
   P.berths=[-1,0,1].map(k=>{const q=at(BERTH,k*GAP);return{x:q[0],z:q[1],y:0,r:P.turn+PI}});
   P.mark=P.ox?V(P.x+P.ox*.400,.100,P.z+2.120):V(P.x,.100,P.z-.700)});
@@ -376,6 +379,9 @@ const BOARDS=PORTS.filter(P=>P.pays).map(P=>{const two=P.pays>1,W=two?1.560:1.12
   g.fillStyle='#3a2210';for(const x of [4,c.width-7])for(let i=0;i<4;i++)g.fillRect(x,i*H*12.500+4,3,3);g.save();g.translate(c.width/2,c.height/2+1);const u=3.500,rows=two?DOUBLE:DOLLAR,ink=(a,f)=>{g.fillStyle=f;rows.forEach((l,y)=>[...l].forEach((q,x)=>{if(q!=='.')g.fillRect((x-l.length/2)*u-a,(y-rows.length/2)*u-a,u+a*2,u+a*2)}))};ink(2,'#24150c');ink(0,two?'#ffd93f':'#ffffff');g.restore();
   const t=new T3.CanvasTexture(c);t.magFilter=T3.NearestFilter;const wood=lam(0x7a4c25),face=new T3.MeshLambertMaterial({map:t}),o=new T3.Group(),lean=new T3.Group(),b=lined(new T3.BoxGeometry(W,H,.070),[wood,wood,wood,wood,face,wood],1+.120/W,1+.120/H,1.500);lean.add(b);lean.rotation.x=-1.020;lean.position.y=.620;o.add(lean);for(const x of [-W*.360,W*.360]){const q=lined(new T3.CylinderGeometry(.045,.050,.620,6),wood,1.700,1.050,1.700);q.position.set(x,.300,-.120);o.add(q)}
   const [x,z]=two?[P.x+.420,P.z-.060]:[P.x+.250,P.z+.420];o.position.set(x,.080,z);scene.add(o);return o});
+{/* a claw hammer in chunky blocks, leaning so it can be read from above */const P=PORTS.find(P=>P.kind==='yard'),o=new T3.Group(),lean=new T3.Group(),h=new T3.Group(),add=(w,t,d,c,x,y)=>{const q=lined(new T3.BoxGeometry(w,t,d),lam(c),1+.110/w,1+.110/t,1+.110/d);q.position.set(x,y,0);h.add(q)};
+  add(.150,.300,.150,0x8a4f22,0,-.420);add(.150,.300,.150,0xb9793a,0,-.130);add(.200,.150,.200,0x5b3517,0,.080);add(.360,.260,.260,0x9fb0b8,0,.270);add(.150,.350,.350,0xc9d4d8,-.250,.270);add(.150,.200,.260,0x7d8f98,.250,.300);add(.130,.130,.260,0x7d8f98,.375,.215);
+  h.rotation.z=-.620;lean.add(h);lean.rotation.x=-1.000;lean.position.y=.560;o.add(lean);const [x,z]=P.spot(-.330,-.330);o.position.set(x,.080,z);o.scale.setScalar(1.120);scene.add(o);BOARDS.push(o)}
 /* palms: they nod in the breeze, and thrash when a storm is close or the monsoon is on */
 const WOODS=[[TRUNK,bark,1],[LEAFA,green[0],1],[LEAFB,green[1],1],[LEAFK,inkM,0]].map(([g,m,c])=>{const q=new T3.InstancedMesh(g,m,PALMS.length);q.castShadow=!!c;q.receiveShadow=!!c;q.frustumCulled=false;scene.add(q);return q}),
   M4=()=>new T3.Matrix4(),bend=M4(),stem=M4(),head=M4(),leaf=M4(),low=M4().makeTranslation(0,-.170,0),axis=V(0,0,0),nodding=new T3.Quaternion(),eul=new T3.Euler(),ONE=V(1,1,1);
@@ -414,6 +420,15 @@ function tanker0(tint,ghost){const o=new T3.Group(),mt=c=>ghost?new T3.MeshBasic
 function boat0(tint,ghost){const o=new T3.Group(),mt=c=>ghost?new T3.MeshBasicMaterial({color:c,transparent:true,opacity:.62,depthWrite:false}):lam(c),add=(g,m,a,b,c,...k)=>{const q=ghost?new T3.Mesh(g,m):lined(g,m,...k);q.position.set(a,b,c);o.add(q)};
   add(hullG,mt(tint),0,0,0,1.110,1.200,1.260);add(new T3.BoxGeometry(.300,.230,.330),mt(0xfff6dc),-.460,.420,0,1.200,1.120,1.240);add(new T3.CylinderGeometry(.085,.095,.300,8),mt(ghost?tint:NAVY),-.475,.670,0,1.250,1.080,1.250);
   return o}
+/* now and then a leaf or two goes tumbling across the whole screen on the wind, its shadow running over the sea beneath */
+const LEAVES=(()=>{const p=[],tone=[];let lit=1;const add=(...v)=>v.forEach(q=>{p.push(...q);tone.push(lit,lit,lit)}),rib=[[-.500,.020,0],[-.200,0,0],[.150,0,0],[.500,.060,0]];for(const k of [-1,1]){lit=k<0?1:.720;const side=[[-.500,.020,0],[-.220,.110,k*.200],[.120,.120,k*.215],[.500,.060,0]];for(let i=0;i<3;i++)add(rib[i],side[i],side[i+1],rib[i],side[i+1],rib[i+1])}lit=.450;add([-.480,.020,-.030],[-.480,.020,.030],[-.760,.070,0]);
+  const g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute(p,3));g.setAttribute('color',new T3.Float32BufferAttribute(tone,3));const q=new T3.InstancedMesh(g,new T3.MeshBasicMaterial({side:T3.DoubleSide,vertexColors:true}),4);q.castShadow=true;q.frustumCulled=false;q.visible=false;scene.add(q);return q})(),
+  TINTS=['#b4d458','#86b545','#f0bb48','#dd8a3a'].map(c=>new T3.Color(c)),blown=[];let nextLeaf=6;
+const shoreOf=(x,y,h)=>{const o=V(x,y,.5).unproject(cam).sub(cam.position);return cam.position.clone().addScaledVector(o,(h-cam.position.y)/o.y)};
+function gust(dt){if(clock>nextLeaf&&!blown.length){nextLeaf=clock+10+Math.random()*10;const y=-.550+Math.random()*1.200,n=1+rnd(3);for(let i=0;i<n;i++){const h=2.300+Math.random()*1.200,a=shoreOf(-1.150,y+(Math.random()-.5)*.300,h),b=shoreOf(1.150,y+(Math.random()-.5)*.900,h);LEAVES.setColorAt(i,TINTS[rnd(4)]);blown.push({i,a,b,t:-i*(.090+Math.random()*.120),v:.150+Math.random()*.050,p:Math.random()*6,k:.560+Math.random()*.150})}LEAVES.instanceColor.needsUpdate=true;if(board&&awake)play('rustle')}
+  if(!blown.length)return;LEAVES.visible=true;for(let i=0;i<4;i++){whiff.position.set(0,-9,0);whiff.scale.setScalar(.0001);whiff.updateMatrix();LEAVES.setMatrixAt(i,whiff.matrix)}
+  for(const l of blown){/* it hurries, hangs, dips and loops: never a straight line */l.t+=dt*l.v*(1+.550*Math.sin(l.t*13+l.p)+1.200*dusk.value);if(l.t<=0)continue;const t=l.t,w=t*15+l.p,o=.550*Math.sin(w*.700)+.320*Math.sin(w*1.700);whiff.position.lerpVectors(l.a,l.b,t);whiff.position.x+=Math.sin(yaw)*o+.220*Math.cos(w*1.300);whiff.position.z+=Math.cos(yaw)*o+.220*Math.sin(w*1.300);whiff.position.y+=.450*Math.sin(w*.900);whiff.rotation.set(.950*Math.sin(w*.900),w*.800+l.p,.800*Math.sin(w*1.100));whiff.scale.setScalar(l.k);whiff.updateMatrix();LEAVES.setMatrixAt(l.i,whiff.matrix)}
+  for(let i=blown.length;i--;)if(blown[i].t>=1)blown.splice(i,1);LEAVES.instanceMatrix.needsUpdate=true;if(!blown.length)LEAVES.visible=false}
 /* a wisp of smoke from every funnel: a few pale puffs that swell, drift off on the wind and are gone */
 const PUFFS=4,smokes=new T3.InstancedMesh(new T3.IcosahedronGeometry(1,0),new T3.MeshBasicMaterial({color:0xf6f1e4,transparent:true,opacity:.800,depthWrite:false}),12*PUFFS),puffs=[...Array(12*PUFFS)].map((_,i)=>({t:-(i%PUFFS)/PUFFS-(i>>2)*.137%1,x:0,y:0,z:0,k:.8+Math.random()*.4}));smokes.frustumCulled=false;scene.add(smokes);
 const STACK={'':[-.475,.860],t:[-.640,.880],f:[-.580,.590]},whiff=new T3.Object3D(),tip=V(0,0,0);
@@ -425,38 +440,53 @@ let models=[];const haloG=(()=>{const s=new T3.Shape();hullPath(s,1.890,1.160);r
 function stow(b){chips();const c=models[b.id].cargo;c.clear();const n=b.hold.length;b.hold.forEach((k,i)=>{const q=load2(k);if(b.tank){q.scale.setScalar(.640);q.position.set(n>2||n===2?Math.floor(i/2)*.480-(n>2?.220:0):0,0,n>1?i%2?.165:-.165:0)}else if(n>1){q.scale.setScalar(b.fast?.600:.700);q.position.set(i*(b.fast?.360:.420)-(b.fast?.190:.210),0,0)}else if(b.fast)q.scale.setScalar(.800);c.add(q)})}
 
 /* the cloud: a slow galaxy of black and blue pixels, drifting over the sea */
-const time={value:0},swell={value:1},size={value:1},zap={value:0},cloudM=(R,seed,shade,veil)=>new T3.ShaderMaterial({uniforms:{t:time,k:size,zap,thin:veil,R:{value:R},s:{value:seed},shade:{value:shade}},transparent:!!shade,depthWrite:!shade,side:T3.DoubleSide,vertexShader:'varying vec2 u;void main(){u=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:`varying vec2 u;uniform float t,k,R,s,shade,zap;
+const time={value:0},swell={value:1},size={value:1},zap={value:0},cloudM=(R,seed,shade,veil,hot)=>new T3.ShaderMaterial({uniforms:{t:time,k:size,zap,hot,thin:veil,R:{value:R},s:{value:seed},shade:{value:shade}},transparent:!!shade,depthWrite:!shade,side:T3.DoubleSide,vertexShader:'varying vec2 u;void main(){u=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:`varying vec2 u;uniform float t,k,R,s,shade,zap,hot;
   float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7))+s)*43758.5453);}
   float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
   float fb(vec2 p){return .5*n(p)+.28*n(p*2.1+3.)+.15*n(p*4.3+7.)+.07*n(p*8.7);}
   mat2 rt(float a){float c=cos(a),d=sin(a);return mat2(c,-d,d,c);}
   uniform float thin;void main(){vec2 px=mod(floor(gl_FragCoord.xy),2.);if(thin>.01&&(px.x==px.y?(px.x<.5?.02:.27):(px.x<.5?.77:.51))<thin)discard;vec2 p=(floor(u*15.)+.5)/15./k;float r=length(p),w=2.3*log(r+.22);
-    float a=fb(rt(w-t*.75)*p*1.5+s),b=fb(rt(w*.7-t*.42)*p*2.6+s*2.),arm=.5+.5*sin(2.*(atan(p.y,p.x)+w)-t*1.5);
-    float e=R*(.60+.62*a+.16*arm)-r;float hard=h(floor(u*15.)+floor(t*7.)*.13);if(e<hard*.42)discard;
+    float a=fb(rt(w-t*.75)*p*1.5+s),b=fb(rt(w*.7-t*.42)*p*2.6+s*2.),tw=2.*(atan(p.y,p.x)+w)-t*1.5,arm=.5+.5*sin(tw),lip=.5*sin(tw)-.5*sin(tw+.75);
+    float e=R*(.55+.58*a+.30*arm)-r;float hard=h(floor(u*15.)+floor(t*7.)*.13);if(e<hard*.42)discard;
     if(shade>0.){gl_FragColor=vec4(.02,.06,.14,shade);return;}
-    float v=.42*a+.30*b+.46*arm*smoothstep(.2,1.4,r)-.22*smoothstep(1.2,0.,r);
-    vec3 c=mix(vec3(.012,.016,.04),vec3(.03,.075,.22),smoothstep(.30,.52,v));c=mix(c,vec3(.10,.27,.70),smoothstep(.52,.72,v));c=mix(c,vec3(.42,.70,1.),smoothstep(.76,.92,v));
+    float v=.42*a+.30*b+.44*arm*smoothstep(.2,1.4,r)+.20*lip*smoothstep(.3,1.1,r)-.24*smoothstep(1.1,0.,r);
+    vec3 c=mix(vec3(.012,.016,.04),vec3(.03,.075,.22),smoothstep(.30,.52,v));c=mix(c,vec3(.10,.27,.70),smoothstep(.52,.72,v));c=mix(c,vec3(.42,.70,1.),smoothstep(.76,.92,v));c=mix(c,vec3(.17,.10,.34),.55*smoothstep(1.5,2.6,r)*smoothstep(.62,.40,v));
+    /* the charge: violet, then rose, then amber, creeping outward from the eye along the arms */
+    float on=smoothstep(0.,.60,hot*2.35-r*.80+.55*(v-.45));vec3 g=mix(vec3(.035,.015,.10),vec3(.23,.12,.56),smoothstep(.34,.56,v));g=mix(g,vec3(.62,.23,.44),smoothstep(.58,.74,v));g=mix(g,vec3(.97,.66,.27),smoothstep(.73,.90,v+.10*hot*smoothstep(1.7,.3,r)));c=mix(c,g,on*min(1.,hot*1.5)*(.90-.38*smoothstep(1.6,2.7,r)));
+    /* the lip of the eye: torn, lopsided, and only ever lit along the arms */
+    float lipr=.46+.34*(a-.5)+.16*(b-.5)+.07*sin(tw*.5+1.);float rim=smoothstep(.15,.02,abs(r-lipr))*smoothstep(.50,.92,arm)*step(.34,h(floor(u*9.)+floor(t*3.)));c=mix(c,mix(vec3(.46,.70,1.),vec3(1.,.86,.52),min(1.,hot*1.3)),rim*(.50+.45*hot));
     vec2 q=floor(rt(-t*.5)*u*12./k);float st=h(q+9.);if(st>.982)c=mix(c,vec3(.86,.94,1.),.45+.55*sin(t*3.+st*900.));
     float rd=h(q+41.);if(rd>.988&&sin(t*(5.+rd*3.)+rd*700.)>.1)c=vec3(1.,.13,.09);
     c+=zap*vec3(.34,.46,.66)*smoothstep(.20,.62,v)*(.55+.45*h(floor(u*5.)+floor(zap*9.)));
     gl_FragColor=vec4(c,1.);}`});
 /* one storm, with its own shape; the second and third only come out in the monsoon */
-const EYE=[0,1,2].map(id=>{const tri=new T3.Group(),veil={value:0};
+const EYE=[0,1,2].map(id=>{const tri=new T3.Group(),veil={value:0},hot={value:0};
 const layer=(m,y,x=0,z=0)=>{const q=new T3.Mesh(new T3.PlaneGeometry(7,7),m);q.rotation.x=-PI/2;q.position.set(x,y,z);tri.add(q);return q};
-const sheets=[layer(cloudM(2.550,1+id*20,.42,veil),.045,.420,.360),layer(cloudM(2.550,1+id*20,0,veil),.300),layer(cloudM(1.800,5+id*20,0,veil),.700),layer(cloudM(1.050,8+id*20,0,veil),1.100)].map((q,i)=>({q,x:q.position.x,z:q.position.z,pull:[-.070,-.110,.030,.130][i],i}));
+const sheets=[layer(cloudM(2.550,1+id*20,.42,veil,hot),.045,.420,.360),layer(cloudM(2.550,1+id*20,0,veil,hot),.300),layer(cloudM(1.850,5+id*20,0,veil,hot),.780),layer(cloudM(1.150,8+id*20,0,veil,hot),1.220)].map((q,i)=>({q,x:q.position.x,z:q.position.z,pull:[-.070,-.110,.030,.130][i],i}));
 /* loose pixels thrown round the edge, some of them small red lamps */
 const bits=(n,m,c)=>{const q=new T3.InstancedMesh(new T3.BoxGeometry(1,1,1),m,n);q.castShadow=true;q.frustumCulled=false;q.userData=[...Array(n)].map((_,i)=>({r:1.300+Math.random()*1.450,a:Math.random()*PI*2,y:.350+Math.random()*1.050,s:.070+Math.random()*.110,v:.500+Math.random()*.500,i}));if(c)q.userData.forEach(d=>q.setColorAt(d.i,new T3.Color(c[rnd(c.length)])));tri.add(q);return q};
-const dust=bits(130,new T3.MeshBasicMaterial(),['#05060c','#05060c','#0b1638','#12306f','#2a62c9','#7fb8ff']),lamps=bits(12,new T3.MeshBasicMaterial({color:0xff2a1c}));tri.visible=!id;scene.add(tri);tri.userData={veil,dust,lamps,sheets,id,x:0,z:0,vx:0,vz:0};return tri}),tri=EYE[0];
+const dust=bits(130,new T3.MeshBasicMaterial(),['#05060c','#05060c','#0b1638','#12306f','#2a62c9','#7fb8ff']),lamps=bits(12,new T3.MeshBasicMaterial({color:0xff2a1c})),motes=bits(26,new T3.MeshBasicMaterial(),['#5b3fb0','#8a5ad0','#c25a86','#e8a03c','#ffe2a0']);motes.castShadow=false;motes.visible=false;tri.visible=!id;scene.add(tri);tri.userData={veil,hot,want:0,dust,lamps,motes,sheets,id,x:0,z:0,vx:0,vz:0};return tri}),tri=EYE[0];
 /* its temper: how fast it turns, how hard its lights stare, and when it next flickers inside */
-const mood={spin:0,rate:.750,want:.750,stare:0,next:5,again:0};const calmed=()=>{mood.want=.750;mood.stare=0};
-const dot=new T3.Object3D();function whirl(dt){const g=mood;g.rate+=(g.want*(1+.320*Math.sin(clock*.370)+.240*Math.sin(clock*.910+2))-g.rate)*Math.min(1,dt*2.400);g.spin+=dt*g.rate;time.value=g.spin%2000;size.value=swell.value*(1+.034*Math.sin(clock*.830)+.022*Math.sin(clock*1.970+1));
-  zap.value*=Math.exp(-dt*8);if(clock>g.next){g.next=clock+(g.want>1?.500+Math.random()*1.100:3+Math.random()*7);if(!CALM){zap.value=.450+Math.random()*.450;g.again=Math.random()<.600?clock+.110+Math.random()*.120:0}}if(g.again&&clock>g.again){g.again=0;zap.value=.800}
-  for(const e of EYE)if(e.visible){const u=e.userData,step=Math.max(dt,.004),nx=(e.position.x-u.x)/step,nz=(e.position.z-u.z)/step,jump=Math.hypot(nx,nz)>40;u.x=e.position.x;u.z=e.position.z;const lag=Math.min(1,dt*3.200);u.vx+=((jump?0:nx)-u.vx)*lag;u.vz+=((jump?0:nz)-u.vz)*lag;
+const mood={spin:0,rate:.750,want:.750,stare:0,next:4,act:'',on:[0]};const calmed=()=>{mood.want=.750;mood.stare=0;mood.act='';for(const e of EYE)e.userData.want=0};
+/* forks of lightning: a jagged road from the cloud down to the sea with a branch or two, drawn as a coloured glow with a white core */
+const SEGS=40,FORKS=[...Array(8)].map(()=>{const g=new T3.Group(),ms=[.270,.092].map((w,i)=>{const b=new T3.BufferGeometry(),p=new Float32Array(SEGS*18),m=new T3.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,depthTest:false,side:T3.DoubleSide}),q=new T3.Mesh(b,m);b.setAttribute('position',new T3.BufferAttribute(p,3));q.frustumCulled=false;q.renderOrder=6+i;g.add(q);return{w,p,b,m}});g.visible=false;return{g,ms,life:0}}),COOL=new T3.Color(0x6f94ff),WARM=new T3.Color(0xf0a868);
+function strike(e,k=1){if(CALM)return;const f=FORKS.find(f=>f.life<=0);if(!f)return;const R=Math.random,a=R()*PI*2,r0=.500+R()*1.000,len=(1.650+R()*1.100)*(.700+.450*k),list=[];
+  const road=(x,z,y,a,len,n,w,low)=>{const pts=[[x,z,y]];let q=a;for(let i=1;i<=n;i++){q=a+(R()-.5)*1.700;const l=len/n*(.700+.600*R()),[u,v,h]=pts[i-1],to=[u+l*Math.cos(q),v+l*Math.sin(q),y+(low-y)*i/n];list.push([u,v,h,...to,w*(1-.550*i/n)]);pts.push(to)}return pts};
+  const main=road(r0*Math.cos(a),r0*Math.sin(a),1.150,a+(R()-.5)*.900,len,8,1,.080);for(let i=0,n=1+rnd(3);i<n;i++){const j=2+rnd(4),[x,z,y]=main[j];road(x,z,y,a+(R()<.5?-1:1)*(.550+R()*.700),len*(.300+R()*.250),3+rnd(2),.600,Math.max(.080,y-.450))}
+  for(const {w,p,b,m} of f.ms){let o=0;for(const [x,z,y,u,v,h,t] of list.slice(0,SEGS)){const l=Math.hypot(u-x,v-z)||1,nx=-(v-z)/l*w*t/2,nz=(u-x)/l*w*t/2,ex=(u-x)/l*w*.250,ez=(v-z)/l*w*.250,A=[x-ex+nx,y,z-ez+nz],B=[x-ex-nx,y,z-ez-nz],C=[u+ex+nx,h,v+ez+nz],D=[u+ex-nx,h,v+ez-nz];for(const q of [A,B,C,C,B,D]){p[o++]=q[0];p[o++]=q[1];p[o++]=q[2]}}b.setDrawRange(0,o/3);b.attributes.position.needsUpdate=true}
+  f.ms[0].m.color.copy(COOL).lerp(WARM,Math.min(1,e.userData.hot.value*1.200));e.add(f.g);f.life=.360;zap.value=Math.max(zap.value,.350+.350*k);if(board&&awake)play('crackle',k)}
+function crackling(dt){for(const f of FORKS)if(f.life>0){f.life-=dt;/* bright, a blink of dark, then a fainter echo */const t=.360-f.life,o=t<.110?1:t<.150?0:t<.240?.950:Math.max(0,1-(t-.240)/.120)*.650;f.g.visible=o>.02&&f.life>0;f.ms[0].m.opacity=o*.620;f.ms[1].m.opacity=o}}
+const dot=new T3.Object3D();function whirl(dt){const g=mood;g.rate+=(g.want*(1+.320*Math.sin(clock*.370)+.240*Math.sin(clock*.910+2))-g.rate)*Math.min(1,dt*2.400);g.spin+=dt*g.rate;time.value=g.spin%2000;size.value=swell.value*(1+.034*Math.sin(clock*.830)+.022*Math.sin(clock*1.970+1));crackling(dt);
+  /* lightning: now and then at rest, quicker as it charges, quickest on the move */
+  zap.value*=Math.exp(-dt*8);if(clock>g.next){const out=g.act?g.on:[0,1,2].filter(i=>EYE[i].visible),[a,b,k]={'':[2.600,5.200,.550],charge:[.360,.260,.450],go:[.420,.480,1]}[g.act];g.next=clock+a+Math.random()*b;strike(EYE[out[rnd(out.length)]],k*(.800+Math.random()*.500))}
+  for(const e of EYE)if(e.visible){const u=e.userData,step=Math.max(dt,.004),nx=(e.position.x-u.x)/step,nz=(e.position.z-u.z)/step,jump=Math.hypot(nx,nz)>40;u.x=e.position.x;u.z=e.position.z;u.hot.value+=(u.want-u.hot.value)*Math.min(1,dt*(u.want>u.hot.value?7:.900));const lag=Math.min(1,dt*3.200);u.vx+=((jump?0:nx)-u.vx)*lag;u.vz+=((jump?0:nz)-u.vz)*lag;
     /* the crown leans the way it is going and the skirts drag behind; at rest every sheet drifts on its own */
     const cs=Math.cos(e.rotation.y),sn=Math.sin(e.rotation.y),lx=u.vx*cs-u.vz*sn,lz=u.vx*sn+u.vz*cs;for(const c of u.sheets){const j=c.i*2.100+u.id*1.700,w=c.i>1?1:.5;c.q.position.x=c.x+lx*c.pull+w*(.120*Math.sin(clock*.530+j)+.070*Math.sin(clock*1.310+j*2));c.q.position.z=c.z+lz*c.pull+w*(.120*Math.sin(clock*.470+j+1)+.070*Math.sin(clock*1.190+j*3))}
-    for(const q of [u.dust,u.lamps]){const red=q===u.lamps;for(const d of q.userData){const a=d.a-g.spin*d.v*1.500/(.500+d.r*.500),r=(d.r+.170*Math.sin(clock*(.600+d.v)+d.i*1.900))*size.value,back=.055*d.r;dot.position.set(r*Math.cos(a)-lx*back,d.y+.110*Math.sin(clock*(.900+d.v)+d.i),r*Math.sin(a)-lz*back);dot.rotation.set(0,-a,0);dot.scale.setScalar(red?Math.sin(clock*(2.500+d.v*5)+d.i*2)>.1-1.300*g.stare?.120+.045*g.stare:.001:d.s);dot.updateMatrix();q.setMatrixAt(d.i,dot.matrix)}q.instanceMatrix.needsUpdate=true}}}
-const glow=new T3.PointLight(0xff4a3a,.7,5,1.500);glow.position.y=1;tri.add(glow);
+    for(const q of [u.dust,u.lamps]){const red=q===u.lamps;for(const d of q.userData){const a=d.a-g.spin*d.v*1.500/(.500+d.r*.500),r=(d.r+.170*Math.sin(clock*(.600+d.v)+d.i*1.900))*size.value,back=.055*d.r;dot.position.set(r*Math.cos(a)-lx*back,d.y+.110*Math.sin(clock*(.900+d.v)+d.i),r*Math.sin(a)-lz*back);dot.rotation.set(0,-a,0);dot.scale.setScalar(red?Math.sin(clock*(2.500+d.v*5)+d.i*2)>.1-1.300*g.stare?.120+.045*g.stare:.001:d.s);dot.updateMatrix();q.setMatrixAt(d.i,dot.matrix)}q.instanceMatrix.needsUpdate=true}
+    /* sparks of colour drawn in from the sea while it charges, spiralling faster as they near the eye */
+    const h=u.hot.value,m=u.motes;m.visible=h>.040;if(m.visible){for(const d of m.userData){const p=(clock*(.420+.300*d.v)+d.i*.137)%1,r=3.300*(1-p)**1.300+.300,a=d.a+5.500*p*p+clock*.300;dot.position.set(r*Math.cos(a),.200+1.250*p,r*Math.sin(a));dot.rotation.set(0,-a,0);dot.scale.setScalar(Math.max(.001,h*(.060+.055*d.v)*Math.min(1,p*5)*Math.min(1,(1-p)*6)));dot.updateMatrix();m.setMatrixAt(d.i,dot.matrix)}m.instanceMatrix.needsUpdate=true}}}
+const EMBER=new T3.Color(0xff4a3a),FLASH=new T3.Color(0xbcd2ff),glow=new T3.PointLight(0xff4a3a,.7,6,1.500);glow.position.y=1;tri.add(glow);
 
 /* pirates: a black-sailed schooner */
 const corsair=new T3.Group();let bound=0;{const wood=lam(0x4a2f1c),sail=new T3.MeshLambertMaterial({color:0x23262e,side:T3.DoubleSide}),add=(q,x,y,z)=>{q.position.set(x,y,z);corsair.add(q);return q};add(lined(hullG,wood,1.110,1.200,1.260),0,0,0);add(lined(new T3.BoxGeometry(.300,.170,.340),lam(0x6d431f),1.180,1.120,1.200),-.360,.390,0);
@@ -483,7 +513,7 @@ const RS=.940,dice=[0].map(()=>{const o=new T3.Group(),solid=new T3.Mesh(dieG,ne
 /* the bright patch glass throws beside its shadow */
 const spill=new T3.Mesh(new T3.PlaneGeometry(1,1),new T3.MeshBasicMaterial({map:paint(32,32,g=>{const q=g.createRadialGradient(16,16,1,16,16,16);q.addColorStop(0,'#a6dcff');q.addColorStop(.35,'#3f8fe6');q.addColorStop(1,'#000000');g.fillStyle=q;g.fillRect(0,0,32,32)}),blending:T3.AdditiveBlending,transparent:true,depthWrite:false}));spill.rotation.x=-PI/2;spill.renderOrder=1;above.add(spill);
 /* where the die lies: wherever it last stopped, kept off the very edge */
-const berthDie=(x,z)=>{x=clamp(x,-6.500,6.500);z=clamp(z,TOP+1.900,END-.300);for(const P of PORTS)if(P.kind==='yard'&&!yaw){const v=z-P.mark.z;if(Math.abs(x-P.mark.x)<2.500&&v>-1.300&&v<3.300)z=P.mark.z+(v>.300?3.300:-1.300)}return[x,z]},lies=()=>G.die||=berthDie((Math.random()-.5)*11,TOP+Math.random()*(END-TOP));
+const berthDie=(x,z)=>[clamp(x,-6.500,6.500),clamp(z,TOP+1.900,END-.300)],lies=()=>G.die||=berthDie((Math.random()-.5)*11,TOP+Math.random()*(END-TOP));
 const world=new CANNON.World();world.gravity.set(0,-38,0);world.allowSleep=false;world.solver.iterations=14;const cm=new CANNON.Material(),slip=new CANNON.ContactMaterial(cm,cm,{friction:.22,restitution:.42});world.addContactMaterial(slip);
 const wall=(q,x,y,z)=>{const b=new CANNON.Body({mass:0,material:cm});b.addShape(new CANNON.Plane());b.quaternion.setFromEuler(...q);b.position.set(x,y,z);world.addBody(b)};wall([-PI/2,0,0],0,0,0);wall([0,0,0],0,0,TOP-.200);wall([0,PI,0],0,0,END+.600);wall([0,PI/2,0],-7.300,0,0);wall([0,-PI/2,0],7.300,0,0);
 const cubes=dice.map(()=>{const b=new CANNON.Body({mass:1,material:cm,angularDamping:.18,linearDamping:.10});b.addShape(new CANNON.Box(new CANNON.Vec3(DS,DS,DS)));b.addEventListener('collide',e=>{const v=Math.abs(e.contact.getImpactVelocityAlongNormal());if(v>2&&rolling&&rolling.t-(rolling.hit||-1)>.060){rolling.hit=rolling.t;if(rolling.hush)rolling.loud=v;else play('knock',v)}});return b});
@@ -491,14 +521,18 @@ let rolling=null,yaw=0;
 const topOf=b=>{let best=0,up=-2;AX.forEach((a,i)=>{const v=b.quaternion.vmult(new CANNON.Vec3(...a));if(v.y>up){up=v.y;best=FACE[i]}});return[best,up]};
 const paper=fill=>{const a=['....kkkkk....','....kwwwk....','....kwwwk....','....kwwwk....','....kwwwk....','kkkkkwwwkkkkk','kwwwwwwwwwwwk','.kwwwwwwwwwk.','..kwwwwwwwk..','...kwwwwwk...','....kwwwk....','.....kwk.....','......k......'],c=sheet(13,13),g=c.getContext('2d');a.forEach((l,y)=>[...l].forEach((q,x)=>{if(q!=='.'){g.fillStyle=q==='k'?INK:fill;g.fillRect(x,y,1,1)}}));const t=new T3.CanvasTexture(c);t.magFilter=t.minFilter=T3.NearestFilter;t.generateMipmaps=false;return new T3.SpriteMaterial({map:t,alphaTest:.5,depthTest:false})},DOWN=paper(PALE),WARN=paper('#e2452f');
 function arrow(k,warn){const a=new T3.Sprite(warn?WARN:DOWN);a.center.set(.5,0);a.scale.set(k,k,1);a.renderOrder=9;return a}
-const nod=arrow(1.150);nod.visible=false;above.add(nod);
+const nod=arrow(1.150);nod.material=DOWN.clone();nod.visible=false;above.add(nod);
+let poise=null;const rock=new T3.Quaternion(),tilt=new T3.Euler(),GILT=new T3.Color(0xffc94d),CREAM=new T3.Color(0xffffff);
+function beckon(call){const d=dice[0];if(rolling){poise=null;return}if(!call){if(poise){d.quaternion.copy(poise);poise=null}if(phase==='pick'||phase==='aim')d.position.y=DS*RS;return}poise??=d.quaternion.clone();
+  const u=(clock*.600)%1,b=u<.420?Math.sin(u/.420*PI):0,on=.5+.5*Math.sin(clock*6.300);tilt.set(.090*b*Math.sin(clock*27),.120*b*Math.sin(clock*23+1),.140*b*Math.sin(clock*31));d.quaternion.copy(rock.setFromEuler(tilt)).multiply(poise);d.position.y=DS*RS+.300*b*Math.abs(Math.sin(clock*9.500));
+  nod.scale.setScalar(1.620+.180*on);nod.material.color.copy(GILT).lerp(CREAM,on>.450?1:0);nod.position.set(d.position.x,2.050+.420*(1-on),d.position.z-.800)}
 /* steering: a pale line across and one up and down through the storm, with an arrow each way it can go */
 const guides=new T3.Group(),wayPaint=new T3.MeshBasicMaterial({color:0xfff6dc,transparent:true,opacity:.260,depthWrite:false}),beams=[0,1].map(()=>{const m=new T3.Mesh(new T3.PlaneGeometry(1,1),wayPaint);m.rotation.x=-PI/2;m.position.y=.050;guides.add(m);return m}),ways=[[1,0],[-1,0],[0,1],[0,-1]].map(d=>{const m=DOWN.clone(),a=new T3.Sprite(m);a.scale.set(1.250,1.250,1);a.renderOrder=9;a.dir=d;guides.add(a);return a});guides.visible=false;scene.add(guides);
-function guide(){const [a,c]=G.tri,all=tracks(0,.500);beams[0].scale.set(15.400,1.100,1);beams[0].position.set(0,.050,c);beams[1].scale.set(1.100,END-TOP+.800,1);beams[1].position.set(a,.052,(TOP+END)/2);for(const w of ways){const [x,z]=w.dir;w.visible=all.some(q=>(q[0]-a)*x+(q[1]-c)*z>0);
+function guide(){const [a,c]=aiming?G.more[aiming-1]:G.tri,all=tracks(aiming,.500);beams[0].scale.set(15.400,1.100,1);beams[0].position.set(0,.050,c);beams[1].scale.set(1.100,END-TOP+.800,1);beams[1].position.set(a,.052,(TOP+END)/2);for(const w of ways){const [x,z]=w.dir;w.visible=all.some(q=>(q[0]-a)*x+(q[1]-c)*z>0);
   /* the drawn arrow points down; turn it to the way it goes on screen */w.material.rotation=yaw?x>0?0:x<0?PI:z>0?-PI/2:PI/2:x>0?PI/2:x<0?-PI/2:z>0?0:PI}}
 /* square a die up to the viewer without changing its top face, then set it back down */
 const square=q=>{const a=[V(1,0,0),V(0,1,0),V(0,0,1)].map(v=>v.applyQuaternion(q)).sort((a,b)=>Math.abs(a.y)-Math.abs(b.y))[0],h=Math.atan2(a.z,a.x),k=Math.round((h+yaw)/(PI/2))*(PI/2)-yaw;return new T3.Quaternion().setFromAxisAngle(V(0,1,0),h-k).multiply(q)};
-const seat=()=>dice.forEach((d,i)=>{const n=G.dice?G.dice[i]:[5,2][i];const [x,z]=lies();d.position.set(x,DS*RS,z);d.quaternion.copy(square(new T3.Quaternion().setFromUnitVectors(V(...AX[FACE.indexOf(n)]),V(0,1,0))));d.scale.setScalar(RS);d.visible=true});
+const seat=()=>dice.forEach((d,i)=>{poise=null;const n=G.dice?G.dice[i]:[5,2][i];const [x,z]=lies();d.position.set(x,DS*RS,z);d.quaternion.copy(square(new T3.Quaternion().setFromUnitVectors(V(...AX[FACE.indexOf(n)]),V(0,1,0))));d.scale.setScalar(RS);d.visible=true});
 const settle=()=>{G.die=berthDie(dice[0].position.x,dice[0].position.z);const from=dice.map(d=>[d.position.clone(),d.quaternion.clone(),square(d.quaternion)]);return tween(260,t=>dice.forEach((d,i)=>{const e=ease(t),[p,q,w]=from[i];d.position.set(p.x+(G.die[0]-p.x)*e,DS+(DS*RS-DS)*e,p.z+(G.die[1]-p.z)*e);d.quaternion.copy(q).slerp(w,e);d.scale.setScalar(1+(RS-1)*e)}))};
 function throwDice(n){return new Promise(done=>{/* thrown from where it lies, towards the emptier end of the board */
   const [x0,z0]=lies(),to=[(Math.random()-.5)*13,z0>(TOP+END)/2?TOP+Math.random()*(END-TOP)*.600:END-Math.random()*(END-TOP)*.600],aim=Math.atan2(to[1]-z0,to[0]-x0),push=15+Math.random()*9;cubes.forEach((b,i)=>{b.position.set(x0,1.500,z0);b.velocity.set(Math.cos(aim)*push,3.500,Math.sin(aim)*push);b.angularVelocity.set((Math.random()-.5)*34,(Math.random()-.5)*20,(Math.random()-.5)*34);b.quaternion.setFromEuler(Math.random()*6,Math.random()*6,Math.random()*6);world.addBody(b);dice[i].visible=true});
@@ -580,7 +614,7 @@ function begin(){if(G.over!==null)return;sky=false;fleet(G.turn).forEach(b=>dele
 /* on to the next player; once everyone has had a go, the cloud takes its turn */
 async function pass(steered){const s=seated();if(!s.includes(G.first))G.first=s[0];const n=s[(s.indexOf(G.turn)+1)%s.length];await creep();
   /* the monsoon lasts until everyone has had two goes, and every storm moves after each of them */
-  if(G.wet){G.wet--;if(!G.wet)await dawn();else if(G.wet<s.length*2){await wait(200);const list=[];for(const i of [0,1,2])if(i||!steered)list.push([i,...await drift(i)]);await fly(list)}}
+  if(G.wet){G.wet--;if(!G.wet)await dawn();else if(G.wet<s.length*2){if(steered!==2){await wait(200);const list=[];for(const i of [0,1,2])if(i||!steered)list.push([i,...await drift(i)]);await fly(list)}}}
   else if(n===G.first&&!steered){await wait(260);await fly([[0,...await drift()]])}await surface();if(spent())return finish('The cargo has run out');
   if(G.last==null){if(!G.stock.some(n=>n>0)){G.last=s.length*10;play('bell');shout('Ports empty: ten goes each');await wait(1900)}}else if(--G.last<=0)return finish('Time is up');else if(G.last===s.length){play('bell');shout('Last go each');await wait(1500)}
   if(net)return net.turn();G.turn=n;begin()}
@@ -599,7 +633,15 @@ async function fortune(b){phase='busy';const [n,title,text]=LUCK[net?(await net.
   const bill=n>0?`${name} gains $${n}.`:due?`${name} pays $${due}.`:`${name} has no money to pay.`;await deal(title,me?text+(n<0&&due<-n?due?` You only have $${due}.`:' You have no money, so they let you off.':''):bill,[n>0?`Take $${n}`:due?`Pay $${due}`:'Sail on'],0,luckArt);
   if(n>0)return earn(b,n,at);if(due){G.cash[b.p]-=due;play('fee');pop(at,'-$'+due);chips();await wait(600)}return false}
 /* a six, or a stop on a swirl: that player sends the storm where they like */
-async function steer(){play('double');if(mine()){phase='aim';aimers=1;guide();shout('Steer the storm','',G.turn);if(!net)return}else{shout(who(G.turn)+' steers the storm');await wait(800)}const q=net?await net.next('aim'):null;await fly([[0,...q?[q.x,q.z]:target4cpu()]],1);return pass(true)}
+const placed=(i,x,z)=>{if(i)G.more[i-1]=[x,z];else G.tri=[x,z]};
+/* where a storm has been told to go, while the others are still being pointed: a small galaxy turning on the water */
+const pins=[],unpin=()=>pins.splice(0).forEach(q=>{scene.remove(q);q.material.dispose()}),SWIRL=(()=>{const c=sheet(27,27);eddy(c.getContext('2d'),13.500,13.500,12);const t=new T3.CanvasTexture(c);t.magFilter=t.minFilter=T3.NearestFilter;t.generateMipmaps=false;return t})();
+const pin=(x,z)=>{const q=new T3.Mesh(new T3.PlaneGeometry(2.700,2.700),new T3.MeshBasicMaterial({map:SWIRL,transparent:true,depthWrite:false}));q.rotation.x=-PI/2;q.position.set(x,.070,z);q.renderOrder=3;scene.add(q);pins.push(q)};
+async function steer(swirl){play('double');const all=!!swirl&&G.wet>0,list=[],me=mine();if(!me){shout(who(G.turn)+(all?' steers all three':' steers the storm'));await wait(800)}
+  for(const i of all?[0,1,2]:[0]){let q;if(me){aiming=i;guide();shout(all?`Steer storm ${i+1} of 3`:'Steer the storm','',G.turn);phase='aim'}
+    if(net)q=await net.next('aim');else if(me)q=await new Promise(done=>aimers=done);else{const [x,z]=target4cpu(i);q={x,z}}
+    phase='busy';list.push([i,q.x,q.z]);placed(i,q.x,q.z);if(all&&me){pin(q.x,q.z);play('tap');if(i<2)await wait(160)}}
+  shout('');await fly(list,1);return pass(all?2:1)}
 
 /* somewhere new for storm i: along one line from where it is, or, for one just arriving, anywhere clear */
 function wander(i=0,far){const pick=a=>a[rnd(a.length)];if(far){for(let k=0;k<300;k++){const x=(Math.random()-.5)*14.400,z=TOP+.600+Math.random()*(END-TOP-.600);if(legal(x,z)&&[G.tri,...G.more].every(q=>Math.hypot(q[0]-x,q[1]-z)>4.400))return[x,z]}return[0,6.300*LONG]}
@@ -672,24 +714,28 @@ async function sail(o){phase='busy';if(mine())tell(whose(G.turn),'',G.turn);clea
   clearTrail();
   const mark=b.port==null&&MARK.get(b.at);
   if(mark==='c'){await wait(200);if(await fortune(b))return win(b.p)}else if(mark==='m'){await wait(200);await monsoon()}
-  if(G.dice[0]===6||mark==='s')return steer();
+  if(G.dice[0]===6||mark==='s')return steer(mark==='s');
   await pass()}
 /* open water only: slide a point off any dock it would cover */
 /* everywhere storm i could stop if it moves along one line only: clear of the docks and of the other storms */
 const legal=(x,z)=>PORTS.every(P=>Math.hypot(x-P.x-P.ox*1.150,z-P.z-P.oz*1.150)>=2.950),tracks=(i=0,least=2)=>{const [a,c]=i?G.more[i-1]:G.tri,rest=storms().filter((_,k)=>k!==i),out=[],ok=(x,z)=>legal(x,z)&&rest.every(q=>Math.hypot(q[0]-x,q[1]-z)>4.200);
   for(let x=-7.200;x<=7.201;x+=.200)if(Math.abs(x-a)>=least&&ok(x,c))out.push([x,c]);for(let z=TOP+.600;z<=END;z+=.200)if(Math.abs(z-c)>=least&&ok(a,z))out.push([a,z]);return out};
 /* a tap picks the line it is furthest along, then the nearest place on that line where the storm can stop */
-const aimed=(x,z)=>{const [a,c]=G.tri,all=tracks(0,.500),side=Math.abs(x-a)>=Math.abs(z-c),on=all.filter(q=>(q[1]===c)===side),near=(on.length?on:all).sort((p,q)=>Math.hypot(p[0]-x,p[1]-z)-Math.hypot(q[0]-x,q[1]-z));return near[0]||[a,c]};
+const aimed=(x,z,i=0)=>{const [a,c]=i?G.more[i-1]:G.tri,all=tracks(i,.500),side=Math.abs(x-a)>=Math.abs(z-c),on=all.filter(q=>(q[1]===c)===side),near=(on.length?on:all).sort((p,q)=>Math.hypot(p[0]-x,p[1]-z)-Math.hypot(q[0]-x,q[1]-z));return near[0]||[a,c]};
 const lit=(b,x,z)=>!b.gone&&b.port==null&&Math.hypot(STEP[b.at].x-x,STEP[b.at].z-z)<CATCH;
 /* one crossing: how far along at each moment, and how far off the straight. It creeps, lurches, and somewhere on the way almost stops */
 function journey(){const n=60,R=Math.random,a=[0,1,2].map(()=>[.800+R()*3.400,R()*6.300]),stall=.280+R()*.400,sum=[0];let s=0;for(let i=0;i<n;i++){const t=(i+.5)/n;let v=.260+a.reduce((x,[f,p])=>x+.360*Math.max(0,Math.sin(t*f*PI*2+p)),0);v*=1-.920*Math.exp(-(((t-stall)/.070)**2));v*=Math.min(1,t/.180)*Math.min(1,(1-t)/.240);sum.push(s+=Math.max(.006,v))}
   const w=[3+R()*3,7+R()*4],p=[R()*6.300,R()*6.300];return{along(t){const x=t*n,i=Math.min(n-1,Math.floor(x));return(sum[i]+(sum[i+1]-sum[i])*(x-i))/s},off:t=>Math.sin(t*PI)*(.300*Math.sin(t*w[0]+p[0])+.130*Math.sin(t*w[1]+p[1]))}}
-/* move one storm or several, then see which ships they came down on. First it holds its breath: it draws in, all but stops turning, and every red light comes on */
-async function fly(list,sent){phase='busy';aimers=null;sky=true;chips();tell(list.length>1?'The storms move':'The storm moves');const many=list.length>1,from=list.map(([i])=>[EYE[i].position.x,EYE[i].position.z]),d=Math.max(...list.map(([,x,z],k)=>Math.hypot(x-from[k][0],z-from[k][1]))),hold=many?800:sent?900:1350+Math.random()*350;
-  mood.want=.060;play('dread',hold/1000);await tween(hold,t=>{const e=ease(Math.min(1,t*1.500)),s=CALM?0:.060*t*t;mood.stare=e;swell.value=1-.180*e;list.forEach(([i],k)=>EYE[i].position.set(from[k][0]+s*Math.sin(clock*47+i*2),0,from[k][1]+s*Math.sin(clock*53+i*3)))});
-  const ms=(many?1300:1900)+d*(many?170:260)+Math.random()*(many?200:700),trips=list.map(journey);mood.want=1.500;mood.next=clock+.350;if(!CALM)zap.value=1;play('cloud',ms/1000);if(awake&&sea&&sound&&speed<4)thunder(.020);
-  await tween(ms,t=>{swell.value=.820+.300*ease(Math.min(1,t*6))-.120*ease(Math.max(0,(t-.700)/.300));mood.stare=1-ease(Math.max(0,(t-.550)/.450));list.forEach(([i,x,z],k)=>{const [a,c]=from[k],l=Math.hypot(x-a,z-c)||1,e=trips[k].along(t),o=trips[k].off(t)*Math.min(1,l/3);EYE[i].position.set(a+(x-a)*e-(z-c)/l*o,.120*Math.sin(t*PI),c+(z-c)*e+(x-a)/l*o)})});
-  list.forEach(([i,x,z])=>{EYE[i].position.set(x,0,z);if(i)G.more[i-1]=[x,z];else G.tri=[x,z]});calmed();await snatch(list);sky=false}
+/* the wash thrown out when a storm sets down */
+function wash(x,z){for(const k of [0,1]){const m=new T3.MeshBasicMaterial({map:RING,transparent:true,depthWrite:false}),q=flat(UNIT1,m,{x,z,r:0},.055);q.scale.setScalar(.01);tween(1100,t=>{const u=clamp(t*1.350-k*.300,0,1);q.scale.setScalar(.010+(2.600+5.200*(1-(1-u)**2))*(u>0?1:0));m.opacity=.700*(1-Math.round(u*8)/8)}).then(()=>{scene.remove(q);m.dispose()})}}
+/* move one storm or several, then see which ships they came down on. It charges: it draws in and all but stops, colour wells up from its heart and it winds itself up.
+   Then it goes, spitting lightning, and where it sets down it rocks, throws out a wash and slowly loses its colour */
+async function fly(list,sent){phase='busy';aimers=null;setTimeout(unpin,600/speed);sky=true;chips();tell(list.length>1?'The storms move':'The storm moves');const many=list.length>1,from=list.map(([i])=>[EYE[i].position.x,EYE[i].position.z]),d=Math.max(...list.map(([,x,z],k)=>Math.hypot(x-from[k][0],z-from[k][1]))),hold=many?1100:sent?1300:1900+Math.random()*400,heat=v=>list.forEach(([i])=>EYE[i].userData.want=v);
+  mood.act='charge';mood.on=list.map(([i])=>i);mood.next=clock+hold/1000*.350;play('dread',hold/1000);await tween(hold,t=>{const e=ease(Math.min(1,t*2)),s=CALM?0:.070*t**3;mood.want=t<.420?.060:.060+2.600*((t-.420)/.580)**2;mood.stare=e;heat(ease(Math.max(0,(t-.120)/.880)));swell.value=1-.200*e+.050*Math.max(0,t-.500)*Math.sin(clock*21);list.forEach(([i],k)=>EYE[i].position.set(from[k][0]+s*Math.sin(clock*47+i*2),0,from[k][1]+s*Math.sin(clock*53+i*3)))});
+  const ms=(many?1300:1900)+d*(many?170:260)+Math.random()*(many?200:700),trips=list.map(journey);mood.act='go';mood.want=1.700;mood.next=clock+.380;for(const [i] of list)strike(EYE[i],1.300);play('cloud',ms/1000);if(awake&&sea&&sound&&speed<4)thunder(.020);
+  await tween(ms,t=>{swell.value=.800+.340*ease(Math.min(1,t*6))-.060*ease(Math.max(0,(t-.700)/.300));mood.stare=1-ease(Math.max(0,(t-.550)/.450));list.forEach(([i,x,z],k)=>{const [a,c]=from[k],l=Math.hypot(x-a,z-c)||1,e=trips[k].along(t),o=trips[k].off(t)*Math.min(1,l/3);EYE[i].position.set(a+(x-a)*e-(z-c)/l*o,.120*Math.sin(t*PI),c+(z-c)*e+(x-a)/l*o)})});
+  list.forEach(([i,x,z])=>{EYE[i].position.set(x,0,z);wash(x,z);if(i)G.more[i-1]=[x,z];else G.tri=[x,z]});calmed();mood.next=clock+.500+Math.random()*.700;play('settle');
+  await tween(many?500:850,t=>swell.value=1+.130*Math.exp(-3.600*t)*Math.cos(t*12));await snatch(list);sky=false}
 async function snatch(list){const eye=b=>list.find(([,x,z])=>lit(b,x,z)),got=G.boats.filter(eye);if(!got.length)play('miss');await tween(260,t=>swell.value=1+.180*t);
   if(got.length){play('caught');const from=got.map(b=>{const q=pose(b),[,x,z]=eye(b);return{q,x,z,r:Math.hypot(q.x-x,q.z-z),a:Math.atan2(q.z-z,q.x-x)}});
     await tween(1150,t=>got.forEach((b,i)=>{const m=models[b.id],f=from[i],e=t*t,r=f.r*(1-e),n=f.a+e*7;m.position.set(f.x+r*Math.cos(n),.350*Math.sin(t*PI),f.z+r*Math.sin(n));m.rotation.set(.4*e,f.q.r-e*9,0);m.scale.setScalar(Math.max(.01,BS*(1-e)))}))}
@@ -710,14 +756,14 @@ function choose(){return OPTS.map(o=>{const b=o.b,w=worth(b),n=take(b),room=cap(
   if(P)v+=P.pays?w*P.pays*3+hope(0,cap(b),end,n):P.kind==='yard'?hope(w,room+1,end,2)+(wants(b)?5:-9):hope(w+PAY[P.kind]*Math.min(n,room,G.stock[o.port]),room-n,end,n);
   else{const loot=foe?haul(foe,Math.min(n,room)):[],x=loot.reduce((t,k)=>t+PAY[k],0);v+=hope(w+x,room-loot.length,end,n)-chance(end)*12-({s:-.800,m:.250}[MARK.get(end)]||0)+(foe?.200:0)}
   if(meets(o))v-=PAY[finest(b)]*1.100;if(P&&P.pays&&G.cash[b.p]+b.hold.reduce((t,k)=>t+MID(k),0)*P.pays>=GOAL)v+=50;return[v,o]}).sort((a,b)=>b[0]-a[0])[0][1]}
-function target4cpu(){let best=[-9,...G.tri];const all=tracks();for(let k=0;k<14&&all.length;k++){const [x,z]=all[rnd(all.length)],s=G.boats.reduce((t,b)=>t+(lit(b,x,z)?(b.p===G.turn?-3:1)*(1.500+worth(b)):0),Math.random());if(s>best[0])best=[s,x,z]}return[best[1],best[2]]}
+function target4cpu(i=0){let best=[-9,...i?G.more[i-1]:G.tri];const all=tracks(i);for(let k=0;k<14&&all.length;k++){const [x,z]=all[rnd(all.length)],s=G.boats.reduce((t,b)=>t+(lit(b,x,z)?(b.p===G.turn?-3:1)*(1.500+worth(b)):0),Math.random());if(s>best[0])best=[s,x,z]}return[best[1],best[2]]}
 
 /* ---------- framing ---------- */
 let px=1,coarse=0,lampK=.030;
 function frame(){const w=innerWidth,h=innerHeight,dpr=window.devicePixelRatio||1;if(!w||!h)return;px=((dpr>=1.750?2:1)+coarse)/dpr;const lw=Math.max(2,Math.round(w/px)),lh=Math.max(2,Math.round(h/px));gl.setPixelRatio(1);gl.setSize(lw,lh,false);target.setSize(lw,lh);
   yaw=w>h*1.050?PI/2:0;const top=!$('#cover').hidden?0:h<560?124:117,bot=8,use=h-top-bot,aspect=w/use;cam.clearViewOffset();cam.aspect=w/h;const tilt=.50,dir=V(Math.sin(yaw)*Math.sin(tilt),Math.cos(tilt),Math.cos(yaw)*Math.sin(tilt)),pts=[];for(const x of [-7.850,7.850])for(const z of [TOP-.650,END+.500])pts.push(V(x,0,z));
   let D=70,sh=0;const back=V(Math.sin(yaw),0,Math.cos(yaw));for(let k=0;k<40;k++){const c=back.clone().multiplyScalar(sh);cam.position.copy(c).addScaledVector(dir,D);cam.lookAt(c);cam.updateProjectionMatrix();cam.updateMatrixWorld();let mx=0,hi=-9,lo=9;for(const p of pts){const q=p.clone().project(cam);mx=Math.max(mx,Math.abs(q.x));hi=Math.max(hi,q.y);lo=Math.min(lo,q.y)}const k2=Math.max(mx/.985,(hi-lo)/2/(use/h));D*=1+(k2-1)*.8;sh-=(hi+lo)/2*D*.13}
-  cam.near=Math.max(1,D-24);cam.far=D+34;cam.setViewOffset(w,h,0,(bot-top)/2,w,h);cam.updateProjectionMatrix();cam.updateMatrixWorld();EYE.forEach(e=>e.rotation.y=yaw);BOARDS.forEach(b=>b.rotation.y=yaw);{const a=V(-5,0,0).project(cam),b=V(5,0,0).project(cam);lampK=Math.hypot((a.x-b.x)*lw/lh,a.y-b.y)/20}$('#pay').replaceChildren(...PORTS.filter(P=>P.kind==='yard').map(P=>{const q=(yaw?P.ox?V(P.x-P.ox*.950,.100,P.z):V(P.x+1.500,.100,P.z-.400):P.mark.clone()).project(cam),c=signBoard(P);c.style.left=(q.x+1)*50+'%';c.style.top=(1-q.y)*50+'%';return c}));chips()}
+  cam.near=Math.max(1,D-24);cam.far=D+34;cam.setViewOffset(w,h,0,(bot-top)/2,w,h);cam.updateProjectionMatrix();cam.updateMatrixWorld();EYE.forEach(e=>e.rotation.y=yaw);BOARDS.forEach(b=>b.rotation.y=yaw);{const a=V(-5,0,0).project(cam),b=V(5,0,0).project(cam);lampK=Math.hypot((a.x-b.x)*lw/lh,a.y-b.y)/20}chips()}
 new ResizeObserver(()=>{frame();if(!$('#cover').hidden&&models.length)drawCover()}).observe(document.documentElement);frame();
 
 /* in the monsoon: lamps on the quays and aboard the ships, the rain's clock, and now and then a flash */
@@ -732,10 +778,10 @@ const spot3=V(0,0,0),QUAYS=PORTS.map(P=>[...P.spot(-.100,-.200),...P.spot(2.200,
 /* ---------- each frame ---------- */
 const pace=[],SLOW=.034;let last=0,clock=0,nextGull=0,board=false;let beat=0;function tick(now){requestAnimationFrame(tick);const idle=!tweens.length&&!rolling&&phase!=='busy'&&!air.size;if(now-last<(idle?30:14))return;beat++;const dt=Math.min(.05,(now-last)/1000||0)*speed;last=now;clock+=dt;if(!idle&&$('#cover').hidden&&!document.hidden&&coarse<2){pace.push(dt/speed);if(pace.length>150){const mid=pace.slice().sort((a,b)=>a-b)[75];pace.length=0;if(mid>SLOW){coarse++;frame()}}}
   const list=tweens;tweens=[];const keep=[];for(const t of list){t.t+=dt*1000;const f=Math.min(1,t.t/t.ms);t.f(f);if(f<1)keep.push(t);else t.r()}tweens=keep.concat(tweens);
-  if(rolling)physics(dt);if(!G)return;const show=$('#cover').hidden;if(sea&&board!==show){board=show;lap(show)}if(!show){if(!models.length)return;const a=clock*.110;tri.position.set(5.900*Math.cos(a),0,9.300*Math.sin(a));whirl(dt);breeze(dt);prowl(dt,Math.floor(clock/1.500)%LOOP.length);nod.visible=false;models.forEach((m,i)=>m.position.y=i>8?.030*Math.sin(clock*2+i):0);gl.shadowMap.needsUpdate=beat%2===0;gl.setRenderTarget(target);gl.clear();gl.render(scene,cam);gl.setRenderTarget(null);gl.clear();gl.render(post,lens);return}if(stale)drawStrip();
+  if(rolling)physics(dt);if(!G)return;const show=$('#cover').hidden;if(sea&&board!==show){board=show;lap(show)}if(!show){if(!models.length)return;const a=clock*.110;tri.position.set(5.900*Math.cos(a),0,9.300*Math.sin(a));whirl(dt);breeze(dt);gust(dt);prowl(dt,Math.floor(clock/1.500)%LOOP.length);nod.visible=false;models.forEach((m,i)=>m.position.y=i>8?.030*Math.sin(clock*2+i):0);gl.shadowMap.needsUpdate=beat%2===0;gl.setRenderTarget(target);gl.clear();gl.render(scene,cam);gl.setRenderTarget(null);gl.clear();gl.render(post,lens);return}if(stale)drawStrip();
   if(phase!=='busy'||rolling)G.boats.forEach(b=>{const m=models[b.id];if(m&&b.port==null&&!ghosts.length){m.position.y=.03*Math.sin(clock*2+b.id);m.rotation.x=.05*Math.sin(clock*1.700+b.id*2)}});
-  glow.intensity=.450+.180*Math.sin(clock*1.700)+.120*Math.sin(clock*4.300+1)+1.300*mood.stare;if(phase==='aim')swell.value=1.050+.060*Math.sin(clock*2.600);whirl(dt);prowl(dt,G.pirate);if(awake&&sea)weather();if(awake&&clock>nextGull){if(nextGull)play('gull');nextGull=clock+10+Math.random()*16}const call=phase==='roll',me=mine();haloM.opacity=picked?.300:me?.600+.350*Math.sin(clock*4.500):.550;ringP.opacity=.800+.200*Math.sin(clock*5);models.forEach((m,i)=>m.halo.visible=phase!=='over'&&!sky&&G.boats[i].p===G.turn);nod.visible=call;guides.visible=phase==='aim';if(guides.visible){const d=3.300+.300*Math.sin(clock*6);for(const w of ways)w.position.set(tri.position.x+w.dir[0]*d,.900,tri.position.z+w.dir[1]*d)}if(!rolling&&(call||phase==='pick'||phase==='aim'))dice.forEach((d,i)=>{const h=call?Math.max(0,Math.sin(clock*4.500-i*.700)):0;d.position.y=DS*RS+h*.300});if(call)nod.position.set(dice[0].position.x,2.050+.450*Math.abs(Math.sin(clock*3.500)),dice[0].position.z-.750);;
-  breeze(dt);hover(dt);smoke(dt);full();ripple();ghosts.forEach(g=>{const s=.5+.5*Math.sin(clock*6);if(g.name==='a')g.position.y=1.050+.400*s+1.100*Math.max(0,1-(clock-nudged)*2.500);else g.children.forEach(c=>c.material.opacity=.6+.4*s)});
+  glow.intensity=.450+.180*Math.sin(clock*1.700)+.120*Math.sin(clock*4.300+1)+.900*mood.stare+1.100*tri.userData.hot.value+3.200*zap.value;glow.color.copy(EMBER).lerp(FLASH,Math.min(1,zap.value*1.600));if(phase==='aim'){swell.value=1.050+.060*Math.sin(clock*2.600);EYE.forEach((e,i)=>e.userData.want=i===aiming?.700:0)}for(const q of pins){q.rotation.z-=dt*1.400;q.material.opacity=.700+.200*Math.sin(clock*4)}whirl(dt);prowl(dt,G.pirate);if(awake&&sea)weather();if(awake&&clock>nextGull){if(nextGull)play('gull');nextGull=clock+10+Math.random()*16}const call=phase==='roll',me=mine();haloM.opacity=picked?.300:me?.600+.350*Math.sin(clock*4.500):.550;ringP.opacity=.800+.200*Math.sin(clock*5);models.forEach((m,i)=>m.halo.visible=phase!=='over'&&!sky&&G.boats[i].p===G.turn);nod.visible=call;guides.visible=phase==='aim';if(guides.visible){const d=3.300+.300*Math.sin(clock*6);for(const w of ways)w.position.set(EYE[aiming].position.x+w.dir[0]*d,.900,EYE[aiming].position.z+w.dir[1]*d)}beckon(call);;
+  breeze(dt);gust(dt);hover(dt);smoke(dt);full();ripple();ghosts.forEach(g=>{const s=.5+.5*Math.sin(clock*6);if(g.name==='a')g.position.y=1.050+.400*s+1.100*Math.max(0,1-(clock-nudged)*2.500);else g.children.forEach(c=>c.material.opacity=.6+.4*s)});
   night(dt);{const d=dice[0].position;thru.value+=clamp((phase==='pick'||phase==='aim'?.500:1)-thru.value,-.060,.060);spill.visible=dice[0].visible;spill.position.set(d.x+d.y*.950,.030,d.z+d.y*.860);spill.scale.setScalar(2.500+d.y*.300);spill.material.opacity=clamp(.620-d.y*.130,.120,.500)}gl.shadowMap.needsUpdate=beat%2===0;gl.setRenderTarget(target);gl.clear();gl.render(scene,cam);if(dice[0].visible){gl.shadowMap.needsUpdate=!!rolling||beat%2===1;gl.clearDepth();gl.render(above,cam)}gl.setRenderTarget(null);gl.clear();gl.render(post,lens)}
 document.fonts?.load('19px "Abril Fatface"').then(()=>{INKS.clear();DIGITS.clear();frame();if(told[0]&&!$('#turn').hidden)shout(...told);if(!$('#cover').hidden)drawCover()}).catch(()=>{});
 requestAnimationFrame(tick);$('#load').remove();
@@ -743,7 +789,7 @@ requestAnimationFrame(tick);$('#load').remove();
 /* ---------- touch ---------- */
 const ray=new T3.Raycaster(),ground=new T3.Plane(V(0,1,0),-.2);
 canvas.addEventListener('click',e=>{if(phase!=='pick'&&phase!=='aim'&&phase!=='roll')return;const r=canvas.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:1-(e.clientY-r.top)/r.height*2},cam);const p=ray.ray.intersectPlane(ground,V(0,0,0));if(!p)return;if(phase==='roll'){const d=dice[0].position,u=p.x-d.x,v=p.z-d.z;if(yaw?Math.abs(u+.500)<2&&Math.abs(v)<1.900:Math.abs(u)<1.900&&Math.abs(v+.500)<2)toss();return}
-  if(phase==='aim'&&net)return net.ask({t:'steer',x:p.x,z:p.z});if(phase==='aim')return go(async()=>{const to=aimed(p.x,p.z);await fly([[0,...to]],1);await pass(true)});
+  if(phase==='aim'&&net)return net.ask({t:'steer',x:p.x,z:p.z});if(phase==='aim'){if(aimers){const [x,z]=aimed(p.x,p.z,aiming),done=aimers;aimers=null;phase='busy';done({x,z})}return}
   /* a ship: pick it up. With one up: the end of its lit way sends it, another ship swaps, and anywhere else puts it back */
   const far=q=>Math.hypot(q.x-p.x,q.z-p.z),mineToo=afloat(G.turn).filter(b=>b!==picked&&OPTS.some(o=>o.b===b)).map(b=>[far(pose(b))+(picked?.250:0),()=>pickShip(b)]);
   const list=picked?[...mineToo,...OPTS.filter(o=>o.b===picked).map(o=>[Math.min(far(ends(o)),far(STEP[o.path[o.path.length-1]])),()=>sendOff(o)]),(q=>[far({x:q.x-Math.sin(yaw)*1.040,z:q.z-Math.cos(yaw)*1.040}),()=>offerShips()])(pose(picked))]:mineToo,hit=list.sort((a,b)=>a[0]-b[0])[0];
@@ -759,7 +805,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   else if(t.id==='new'){$('#help').close();lobby()}
   else if(t.id==='go'){if(phase==='over')lobby()}else if(t.id==='mates'){$('#said').textContent='';$('#friends').showModal();play('tap')}else if(t.id==='back')$('#friends').close();else if(t.id==='host')open8()});
 const toss=()=>net?net.ask({t:'roll'}):go(roll);
-function halt(){dusk.value=0;bolt.value=0;token++;tweens=[];if(rolling){rolling=null;cubes.forEach(b=>world.remove(b))}if(net)net.want=null;nod.visible=guides.visible=false;clearGhosts();picked=null;air.clear();calmed();swell.value=1;aimers=null;bound=0;putAway();clearTrail();document.querySelectorAll('.pop,.slip').forEach(d=>d.remove())}
+function halt(){dusk.value=0;bolt.value=0;token++;tweens=[];if(rolling){rolling=null;cubes.forEach(b=>world.remove(b))}if(net)net.want=null;nod.visible=guides.visible=false;clearGhosts();picked=null;air.clear();calmed();swell.value=1;aimers=null;aiming=0;unpin();bound=0;putAway();clearTrail();document.querySelectorAll('.pop,.slip').forEach(d=>d.remove())}
 /* a few ships in port and at sea, so the board looks lived in before the game starts */
 function showcase(){models.forEach(m=>scene.remove(m));const list=[];for(let p=0;p<4;p++)for(let n=0;n<3;n++)list.push({id:p*3+n,p,at:p<3?PORTS[n].at:[9,24,30][n]%N,port:p<3?n:null,slot:[1,0,2][p],hold:[PORTS[n].kind]});models=list.map(b=>{const m=makeBoat(TINT[b.p]);scene.add(m);return m});list.forEach(b=>{put(b,pose(b));stow(b)});shelves();EYE.forEach((e,i)=>e.visible=!i);$('#cover').hidden=false;$('#top').hidden=$('#bot').hidden=$('#turn').hidden=$('#pay').hidden=true;dice.forEach(d=>d.visible=false);frame();drawCover()}
 function lobby(){halt();const s=G.seats;G=fresh();G.seats=s;phase='cover';save();showcase()}
@@ -800,7 +846,7 @@ function friends(){const kept=read('bermuda-hosting-2'),mine=!!kept&&kept.code==
     show(){G.seats=line.phase==='lobby'?line.who.map((w,p)=>w==='human'?p===line.you?'you':line.here[p]?'pal':'away':w==='bot'?'cpu':w):line.seats();if(!$('#cover').hidden)drawCover();else{chips();if(phase==='over'&&G.over!==null)button(verdict(G.over))}},
     hear(m){
       if(m.t==='seat'&&/^[0-9a-f]{48}$/.test(m.key))keep(INVITE,m.key);
-      else if(m.t==='state'){if(m.v!==2){let once;try{once=sessionStorage.getItem('bermuda-new');sessionStorage.setItem('bermuda-new','1')}catch(e){once=1}if(!once)return location.reload();return line.lose('Please reload the page')}
+      else if(m.t==='state'){if(m.v!==3){let once;try{once=sessionStorage.getItem('bermuda-new');sessionStorage.setItem('bermuda-new','1')}catch(e){once=1}if(!once)return location.reload();return line.lose('Please reload the page')}
         state='in';tries=0;Object.assign(line,{you:m.you,host:m.host,who:m.who,here:m.on,count:m.i+m.tape.length});
         if(m.phase==='lobby'){line.phase='lobby';if($('#cover').hidden){halt();G=fresh();showcase()}return line.show()}line.load(m)}
       else if(m.t==='play'){if(m.i!==line.count)return line.tell({t:'sync'});line.count+=m.items.length;line.queue.push(...m.items);line.pump()}
