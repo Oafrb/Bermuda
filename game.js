@@ -1012,7 +1012,7 @@ for(const k of ['gesturestart','dblclick'])document.addEventListener(k,e=>e.prev
 /* in the monsoon: lamps on the quays and aboard the ships, the rain's clock, and now and then a flash */
 const CALM=matchMedia('(prefers-reduced-motion:reduce)').matches;let nextBolt=0,damp=false;
 afresh=()=>{board=damp=null};
-if(window.ART)document.documentElement.style.backgroundImage=`url(${ART['sea.jpg']})`;function tone(){const wet=!!damp&&$('#cover').hidden;document.documentElement.classList.toggle('wet',wet);$('meta[name=theme-color]').content=wet?'#1f3f8c':$('#cover').hidden?'#4a9fb4':'#6fbab8'}
+if(window.ART)document.documentElement.style.backgroundImage=`url(${window.ART['sea.jpg']})`;function tone(){const wet=!!damp&&$('#cover').hidden;document.documentElement.classList.toggle('wet',wet);$('meta[name=theme-color]').content=wet?'#1f3f8c':$('#cover').hidden?'#4a9fb4':'#6fbab8'}
 function night(dt){const on=dusk.value>.01;if(damp!==on){damp=on;document.body.classList.toggle('wet',on);tone();downpour(on);nextBolt=clock+.700}if(!on)return;hour.value=clock%600;bolt.value*=Math.exp(-dt*3.200);
   if(clock>nextBolt&&G.wet){nextBolt=clock+7+Math.random()*9;if(!CALM)bolt.value=.900;if(awake&&sea&&sound&&speed<5)thunder(.180)}
   const w=target.width,h=target.height,put=(i,x,y,z,r)=>{spot3.set(x,y,z).project(cam);LAMPS[i].set((spot3.x+1)/2*w,(spot3.y+1)/2*h,r*lampK*h)};
@@ -1129,7 +1129,7 @@ function enter(){$('#cover').hidden=true;$('#top').hidden=$('#pay').hidden=false
 /* Every die, price, storm and coin comes from the referee as a list of things that happened. This phone acts them out in order,
    and at the start of each go it takes the referee's position as the truth, whatever it had itself */
 /* the files of one release carry one stamp, so a phone never mixes old ones with new */
-const STAMP='?v=87ae489598';const bring=src=>new Promise((yes,no)=>{const e=document.createElement('script');e.src=src;e.onload=yes;e.onerror=no;document.head.append(e)});
+const STAMP='?v=42e8c69453';const bring=src=>new Promise((yes,no)=>{const e=document.createElement('script');e.src=src;e.onload=yes;e.onerror=no;document.head.append(e)});
 const away=code=>{history.replaceState(null,'',location.pathname+location.search+(code?'#'+code:''));location.reload()},flag=(v)=>{try{const was=sessionStorage.getItem('bermuda-in');if(v)sessionStorage.setItem('bermuda-in',v);else sessionStorage.removeItem('bermuda-in');return was}catch(e){return null}};
 /* start a game: this phone makes the code and the key to its own seat, and will be the one that keeps the game */
 function open8(){const b=new Uint8Array(1);let code='';while(code.length<8){crypto.getRandomValues(b);if(b[0]<248)code+=LETTERS[b[0]%31]}const k=[...crypto.getRandomValues(new Uint8Array(24))].map(v=>v.toString(16).padStart(2,'0')).join('');keep(code,k);write('bermuda-hosting-2',{code,token:k.slice(0,20),r:null});away(code)}
