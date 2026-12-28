@@ -1,6 +1,6 @@
 {
 const $=s=>document.querySelector(s),KEY='bermuda-8',PI=Math.PI,rnd=n=>Math.floor(Math.random()*n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const PAINTS=[['Red','#d8412f',.340,.060],['Yellow','#ffc928',.300,.040],['White','#fffaf0',0,0],['Black','#36424f',.360,.120],['Green','#4c9d49',.340,.060],['Purple','#8a55b8',.360,.080],['Orange','#ee7c20',.340,.050],['Pink','#ee8db0',.250,.040]];
+const PAINTS=[['Red','#d81e0c',.340,.060],['Yellow','#ffb700',.300,.040],['White','#ffffff',0,0],['Black','#1a202b',.420,.180],['Green','#138a2c',.360,.080],['Purple','#7527c4',.400,.120],['Orange','#fb6204',.340,.050],['Pink','#fb4f97',.320,.060]];
 const NAMES=[],TINT=[],HUE=[],hues=h=>Array.isArray(h)&&h.length===4&&h.every(k=>Number.isInteger(k)&&k>=0&&k<PAINTS.length)&&new Set(h).size===4,dye=h=>{(hues(h)?h:[0,1,2,3]).forEach((k,p)=>{HUE[p]=k;NAMES[p]=PAINTS[k][0];TINT[p]=PAINTS[k][1]})};
 let portrait=null;try{dye(JSON.parse(localStorage.getItem('bermuda-paints')))}catch(e){dye()}
 const ORDER=['you','cpu','off'],LABEL={you:'You',cpu:'Bot',off:'Off',pal:'Friend',open:'Open',away:'Away'};
@@ -31,8 +31,8 @@ const LANES=[['P3','J1',[]],['J1','J5',[[-5.200,2.050],[-3.000,2.150],[-.900,1.4
   ['P5','P4',[[7.450,5.500],[7.250,8.600],[6.250,10.550]],{4:'s'}],['P4','J3',[[2.050,10.450]],{},{in:[-.420,-.910]}],
   ['F','P0',[[-1.250,-7.750],[-3.400,-8.050],[-5.600,-8.500],[-7.000,-9.800],[-6.900,-11.600],[-5.300,-12.900],[-2.700,-13.200],[.800,-13.050]],{},{out:[-.800,-.600]}],
   ['P0','F',[[6.500,-12.400],[7.450,-10.600],[7.050,-8.200],[5.200,-6.800],[2.950,-6.500]],{3:'c'}]];
-/* what lies down each way at a crossroads */
-const LEAD={'F>P3':'$','F>P0':'oil','J1>J5':'coffee','J1>P1':'banana','J5>P2':'coffee','J5>P5':'$$'};
+
+
 /* pirate waters lie across the only way in to the oil */
 const BAY={x:-3.300,z:-10.600,rx:4.400,rz:3.150};
 
@@ -236,10 +236,10 @@ const course0=q=>{const C={},norm=v=>{const l=Math.hypot(v[0],v[1])||1;return[v[
     return{line,long,at(f){const d=f*long;let i=1;while(i<sum.length-1&&sum[i]<d)i++;const A=line[i-1],B=line[i],t=(d-sum[i-1])/(sum[i]-sum[i-1]||1);return{x:A[0]+(B[0]-A[0])*t,z:A[1]+(B[1]-A[1])*t,r:-Math.atan2(B[1]-A[1],B[0]-A[0])}}}})},LANE=course0(LONG),COUNT=course0(1.200).map(c=>Math.max(1,Math.round(c.long/2)));
 for(const k in CROSS)CROSS[k][1]*=LONG;
 /* every step on every lane, evenly spaced, and which steps touch */
-const toward=k=>-Math.atan2(HEAD[k][1],HEAD[k][0]),PLATE=new Map(),STEP=[],NEXT=[],ID={},PORTAT=new Map(),MARK=new Map(),node=(x,z,r,cross)=>{STEP.push({x,z,r,cross,bay:((x-BAY.x)/BAY.rx)**2+((z-BAY.z)/BAY.rz)**2<1});NEXT.push([]);return STEP.length-1},link=(a,b)=>NEXT[a].push(b);
+const toward=k=>-Math.atan2(HEAD[k][1],HEAD[k][0]),STEP=[],NEXT=[],ID={},PORTAT=new Map(),MARK=new Map(),node=(x,z,r,cross)=>{STEP.push({x,z,r,cross,bay:((x-BAY.x)/BAY.rx)**2+((z-BAY.z)/BAY.rz)**2<1});NEXT.push([]);return STEP.length-1},link=(a,b)=>NEXT[a].push(b);
 PORTS.forEach((P,i)=>{CROSS['P'+i]=[P.x+P.ox*3.900,P.z+P.oz*3.900];P.at=ID['P'+i]=node(...CROSS['P'+i],toward('P'+i),1);PORTAT.set(P.at,i)});
 for(const k of ['J1','J5','J3','F'])ID[k]=node(...CROSS[k],toward(k),1);
-LANES.forEach(([a,b,,marks={}],lane)=>{const c=LANE[lane],n=COUNT[lane];let last=ID[a];for(let k=1;k<n;k++){const p=c.at(k/n),q=node(p.x,p.z,p.r);if(k===1&&LEAD[a+'>'+b])PLATE.set(q,LEAD[a+'>'+b]);if(marks[k])MARK.set(q,marks[k]);link(last,q);last=q}link(last,ID[b])});
+LANES.forEach(([a,b,,marks={}],lane)=>{const c=LANE[lane],n=COUNT[lane];let last=ID[a];for(let k=1;k<n;k++){const p=c.at(k/n),q=node(p.x,p.z,p.r);if(marks[k])MARK.set(q,marks[k]);link(last,q);last=q}link(last,ID[b])});
 const N=STEP.length;
 const reach=at=>{const d=Array(N).fill(99),q=[at];d[at]=0;while(q.length){const a=q.shift();for(const x of NEXT[a])if(d[x]>d[a]+1){d[x]=d[a]+1;q.push(x)}}return d};
 const DIST=PORTS.map(P=>reach(P.at));
@@ -293,33 +293,51 @@ const water=mesh(new T3.PlaneGeometry(120,120),new T3.MeshLambertMaterial({map:t
 
 const hullPath=(c,L,B)=>{c.moveTo(-L*.5,-B*.36);c.lineTo(-L*.5,B*.36);c.quadraticCurveTo(-L*.46,B*.5,-L*.3,B*.5);c.lineTo(L*.06,B*.5);c.quadraticCurveTo(L*.24,B*.46,L*.5,0);c.quadraticCurveTo(L*.24,-B*.46,L*.06,-B*.5);c.lineTo(-L*.3,-B*.5);c.quadraticCurveTo(-L*.46,-B*.5,-L*.5,-B*.36)};
 const BERTH=2.480,GAP=1.060;
-/* the lanes: every step is a dashed white outline of a boat, and its bow shows the way the lane runs */
-{const LEN=Math.ceil(-TOP+2)*2,K=Math.min(72,4000/LEN),c=document.createElement('canvas');c.width=17*K;c.height=LEN*K;const g=c.getContext('2d');g.scale(K,K);g.translate(8.500,LEN/2);g.lineCap='butt';g.lineJoin='round';
+/* the lanes, on two sheets: soft washes of light on the water, and over them everything that is drawn, in hard pixels on a single grid like an old printed chart.
+   Every step is a dashed outline of a ship, and its bow shows the way the lane runs */
+const FORK={J1:[0,1],J5:[1,-1],F:[-1,0]},WHAT=['..kkkkkk..','.kkkkkkkk.','kkk....kkk','kkk....kkk','.......kkk','.....kkkk.','....kkkk..','....kkk...','....kkk...','..........','....kkk...','....kkk...'],TINY=['..vvv..','..v.v..','...v...','.vvvvv.','...v...','v..v..v','.vvvvv.'],SMALL=['...vvv...','...v.v...','...vvv...','.vvvvvvv.','....v....','v...v...v','vv..v..vv','.vvvvvvv.','...vvv...'];
+{const LEN=Math.ceil(-TOP+2)*2,K=Math.min(40,4000/LEN),lay=(c,hard)=>{const t=new T3.CanvasTexture(c);if(hard){t.magFilter=t.minFilter=T3.NearestFilter;t.generateMipmaps=false}else t.anisotropy=8;const p=new T3.Mesh(new T3.PlaneGeometry(17,LEN),new T3.MeshLambertMaterial({map:t,transparent:true,depthWrite:false}));p.rotation.x=-PI/2;p.position.y=hard?.024:.020;p.renderOrder=hard?1:-1;p.receiveShadow=true;scene.add(p)};
+  const c=sheet(17*K,LEN*K),g=c.getContext('2d');g.scale(K,K);g.translate(8.500,LEN/2);const boat=(g,L,B)=>{g.beginPath();hullPath(g,L,B)};
   /* shallows: thin washes of yellow-green laid over one another round each island and its dock */
   PORTS.forEach((P,n)=>{for(let k=0;k<9;k++){const a=k*2.4+n,d=.420*Math.sqrt(k),R=2.500+.900*Math.abs(Math.sin(k*3.7+n*1.3));g.save();g.translate(P.x+P.ox*1.050+d*Math.cos(a),P.z+P.oz*1.050+d*Math.sin(a));g.rotate(-P.turn);g.scale(R*1.220,R);const q=g.createRadialGradient(0,0,.300,0,0,1);q.addColorStop(0,'rgba(240,232,156,.170)');q.addColorStop(.620,'rgba(206,226,152,.130)');q.addColorStop(1,'rgba(160,210,170,0)');g.fillStyle=q;g.beginPath();g.arc(0,0,1,0,7);g.fill();g.restore()}});
-  const shore=k=>{g.beginPath();for(let i=0;i<=90;i++){const a=i/90*PI*2,w=k*(1+.045*Math.sin(a*3+1)+.035*Math.sin(a*7));g[i?'lineTo':'moveTo'](BAY.x+BAY.rx*w*Math.cos(a),BAY.z+BAY.rz*w*Math.sin(a))}g.closePath()};
-  g.fillStyle='rgba(8,20,38,.200)';for(const k of [1.030,.950,.820,.640]){shore(k);g.fill()}g.strokeStyle='#d8412f';g.lineWidth=.085;g.setLineDash([.340,.200]);shore(1.030);g.stroke();
-  g.setLineDash([]);g.lineCap='round';for(const [w,a] of [[2.050,.110],[1.300,.130]]){g.beginPath();for(const c of LANE)c.line.forEach((p,i)=>g[i?'lineTo':'moveTo'](p[0],p[1]));g.lineWidth=w;g.strokeStyle=`rgba(236,250,240,${a})`;g.stroke()}g.lineCap='butt';
-  const boat=(L,B)=>{g.beginPath();hullPath(g,L,B)},plate=(L,B,fill)=>{g.setLineDash([]);boat(L+.200,B+.200);g.fillStyle=INK;g.fill();boat(L,B);g.fillStyle=fill;g.fill()};
-  const upright=()=>{if(SIDE)g.rotate(-PI/2)},sign=k=>k==='anchor'?blocks(g,ANCHOR,.070):k==='$'?blocks(g,DOLLAR,.084):k==='$$'?blocks(g,DOUBLE,.070):k==='yard'?blocks(g,HAMMER,.076):(g.scale(.058,.058),goods(g,k,-7,-7)),fly=(x,y,a,l,w)=>{g.save();g.translate(x,y);g.rotate(a);g.beginPath();g.moveTo(l,0);g.lineTo(-l*.550,-w);g.lineTo(-l*.550,w);g.closePath();g.restore()};
-  /* a harbour: a gold patch of water from the piers out to the lane, with the shape of a ship laid out in each of its three berths */
-  PORTS.forEach(P=>{g.save();g.translate(P.x,P.z);g.rotate(-P.turn);g.beginPath();g.moveTo(1.700,-1.740);g.lineTo(3.200,-1.740);g.bezierCurveTo(3.900,-1.740,3.900,-1.180,4.520,-1.060);g.lineTo(4.520,1.060);g.bezierCurveTo(3.900,1.180,3.900,1.740,3.200,1.740);g.lineTo(1.700,1.740);g.closePath();g.fillStyle='rgba(255,204,51,.420)';g.fill();
-    for(const k of [-1,0,1]){g.save();g.translate(BERTH+.110,k*GAP);g.rotate(PI);boat(1.840,.700);g.fillStyle='rgba(24,78,112,.300)';g.fill();g.setLineDash([]);g.lineWidth=.110;g.strokeStyle='#ffffff';g.stroke();g.rotate(PI+P.turn);upright();if(P.ox&&!SIDE||P.oz&&SIDE)g.translate(0,-.130);g.globalAlpha=.900;blocks(g,ANCHOR.map(l=>l.replace(/k/g,'v')),P.ox?.054:.058);g.globalAlpha=1;g.restore()}g.restore()});
-  STEP.forEach((s,i)=>{const lead=PLATE.get(i),port=PORTAT.get(i),dot=MARK.get(i);g.save();g.translate(s.x,s.z);g.save();g.rotate(-s.r);
-    if(NEXT[i].length>1){/* a parting of the ways: a brass-rimmed compass card, one road in and two bold arrows out */
-      g.setLineDash([]);for(const [q,f] of [[1.090,INK],[.990,'#e9ad2c'],[.850,INK],[.800,'#fff6dc']]){g.beginPath();g.arc(0,0,q,0,7);g.fillStyle=f;g.fill()}g.fillStyle=INK;for(let k=0;k<16;k++){g.save();g.rotate(k*PI/8);g.fillRect(.880,k%4?-.018:-.040,.085,k%4?.036:.080);g.restore()}
-      const turn=NEXT[i].map(n=>{const q=STEP[n],d=Math.atan2(q.z-s.z,q.x-s.x)+s.r;return Math.atan2(Math.sin(d),Math.cos(d))}).sort((p,q)=>p-q),mid=clamp((turn[0]+turn[1])/2,-.450,.450);
-      for(const [f,w,l,h] of [[INK,.310,.330,.330],['#d1301f',.150,.235,.225]]){g.strokeStyle=g.fillStyle=f;g.lineWidth=w;g.lineCap='round';g.lineJoin='round';g.beginPath();g.moveTo(-.600,0);g.lineTo(-.300,0);g.stroke();for(const d of [-.800,.800]){const a=mid+d,x=-.300+.560*Math.cos(a),y=.560*Math.sin(a);g.beginPath();g.moveTo(-.300,0);g.lineTo(x,y);g.stroke();fly(x+.110*Math.cos(a),y+.110*Math.sin(a),a,l,h);g.fill()}}g.lineCap='butt';g.restore()}
-    else if(lead){plate(1.560,1.020,lead==='$$'?'#f2bb30':'#fff6dc');g.restore();upright();sign(lead)}
+  const shore=(k,g)=>{g.beginPath();for(let i=0;i<=90;i++){const a=i/90*PI*2,w=k*(1+.045*Math.sin(a*3+1)+.035*Math.sin(a*7));g[i?'lineTo':'moveTo'](BAY.x+BAY.rx*w*Math.cos(a),BAY.z+BAY.rz*w*Math.sin(a))}g.closePath()};
+  g.fillStyle='rgba(8,20,38,.200)';for(const k of [1.030,.950,.820,.640]){shore(k,g);g.fill()}
+  g.lineCap='round';for(const [w,a] of [[2.050,.110],[1.300,.130]]){g.beginPath();for(const c of LANE)c.line.forEach((p,i)=>g[i?'lineTo':'moveTo'](p[0],p[1]));g.lineWidth=w;g.strokeStyle=`rgba(236,250,240,${a})`;g.stroke()}
+  /* a harbour: a gold patch of water from the piers out to the lane */
+  PORTS.forEach(P=>{g.save();g.translate(P.x,P.z);g.rotate(-P.turn);g.beginPath();g.moveTo(1.700,-1.740);g.lineTo(3.200,-1.740);g.bezierCurveTo(3.900,-1.740,3.900,-1.180,4.520,-1.060);g.lineTo(4.520,1.060);g.bezierCurveTo(3.900,1.180,3.900,1.740,3.200,1.740);g.lineTo(1.700,1.740);g.closePath();g.fillStyle='rgba(255,204,51,.420)';g.fill();for(const k of [-1,0,1]){g.save();g.translate(BERTH+.110,k*GAP);g.rotate(PI);boat(g,1.840,.700);g.fillStyle='rgba(24,78,112,.300)';g.fill();g.restore()}g.restore()});lay(c);
+  /* sixteen pixels to the unit. A shape is traced as usual, then each of its pixels is made all or nothing */
+  const D=16,W=17*D,H=LEN*D,hard=sheet(W,H),h=hard.getContext('2d',{willReadFrequently:true}),S=72,small=sheet(S,S),q=small.getContext('2d',{willReadFrequently:true}),spot=(x,z)=>[Math.floor((x+8.500)*D),Math.floor((z+LEN/2)*D)],px=(x,y,k)=>{h.fillStyle=k;h.fillRect(x,y,1,1)};
+  const bite=(g,w,hh,color,least)=>{const im=g.getImageData(0,0,w,hh),d=im.data,k=rgb(color);for(let i=0;i<d.length;i+=4){const on=d[i+3]>least;d[i]=k[0];d[i+1]=k[1];d[i+2]=k[2];d[i+3]=on?255:0}g.putImageData(im,0,0)};
+  const shape=([x,y],r,color,draw,least=118)=>{q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,S,S);q.setLineDash([]);q.translate(S/2+.500,S/2+.500);q.scale(D,D);q.rotate(-r);q.fillStyle=q.strokeStyle='#000';draw(q);bite(q,S,S,color,least);h.drawImage(small,x-S/2,y-S/2)};
+  const turned=m=>SIDE?[...m[0]].map((_,j)=>m.map(l=>l[m[0].length-1-j]).join('')):m,stamp=(rows,[x,y])=>{const m=turned(rows),w=m[0].length>>1,v=m.length>>1;m.forEach((l,j)=>[...l].forEach((k,i)=>{if(k!=='.')px(x-w+i,y-v+j,TONE[k])}))};
+  const hull=(L,B)=>g=>{boat(g,L,B);g.fill()},line=(L,B,w,n)=>g=>{boat(g,L,B);if(n){const [bow,all]=girth(L,B),p=all/n;g.setLineDash([p*.660,p*.340]);g.lineDashOffset=p*.330-bow}g.lineWidth=w;g.stroke();g.lineDashOffset=0},
+    girth=(L,B)=>{let [x,y]=[0,0],s=0,bow=0;const to=(a,b)=>{s+=Math.hypot(a-x,b-y);x=a;y=b;if(Math.abs(b)<1e-6&&a>0)bow=s};hullPath({moveTo(a,b){x=a;y=b},lineTo:to,quadraticCurveTo(c,d,a,b){const u=x,v=y;for(let i=1;i<=16;i++){const t=i/16,m=1-t;to(m*m*u+2*m*t*c+t*t*a,m*m*v+2*m*t*d+t*t*b)}}},L,B);return[bow,s]};
+  /* the pirates' waters, fenced off in red */
+  {const f=sheet(W,H),k=f.getContext('2d',{willReadFrequently:true});k.scale(D,D);k.translate(8.500,LEN/2);k.strokeStyle='#000';k.lineWidth=.125;k.setLineDash([.375,.250]);shore(1.030,k);k.stroke();bite(k,W,H,'#b7301f',110);h.drawImage(f,0,0)}
+  PORTS.forEach(P=>{for(const k of [-1,0,1]){const u=BERTH+.110,v=k*GAP,at=spot(P.x+P.ox*u-P.oz*v,P.z+P.oz*u+P.ox*v);shape(at,P.turn+PI,'#fff8e6',line(1.840,.720,.120));P.ox&&!SIDE||P.oz&&SIDE?stamp(TINY,[at[0]-(SIDE?2:0),at[1]-(SIDE?0:2)]):stamp(SMALL,at)}});
+  /* a parting of the ways: a chart-maker's roundel with a barred rim, and one bold arrow that splits in two. The arrow is built from whole pixels and then set dead centre */
+  const roundel=([X,Y],[dx,dz])=>{const R=17,on=new Set(),set=(x,y)=>on.add(x+','+y),has=(x,y)=>on.has(x+','+y);
+    /* a shaft three pixels thick, straight or on the slant, and a head on it: a triangle, or for a slanting one its corner */
+    const shaft=(u,v,n)=>{for(let t=0;t<=n;t++)if(u&&v)for(const [a,b] of [[0,0],[1,0],[0,1],[1,-1],[-1,1]])set(u*(t+a),v*(t+b));else for(const w of [-1,0,1])set(u*t+(v?w:0),v*t+(u?w:0))},head=(u,v,tip)=>{if(u&&v)for(let a=0;a<7;a++)for(let b=0;a+b<7;b++)set(u*(tip-a),v*(tip-b));else for(let k=0;k<5;k++)for(let w=-k;w<=k;w++)set(u*(tip-k)+(v?w:0),v*(tip-k)+(u?w:0))};
+    if(dx&&dz){shaft(-dx,-dz,4);for(const [u,v] of [[dx,0],[0,dz]]){shaft(u,v,9);head(u,v,12)}}
+    else{shaft(-dx,-dz,8);for(const [u,v] of dx?[[dx,-1],[dx,1]]:[[-1,dz],[1,dz]]){shaft(u,v,6);head(u,v,9)}}
+    const all=[...on].map(k=>k.split(',').map(Number)),mid=i=>{const v=all.map(p=>p[i]);return Math.round((Math.min(...v)+Math.max(...v))/2)},cx=mid(0),cy=mid(1),ink=(x,y)=>has(x+cx,y+cy),near=(x,y)=>{for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)if(ink(x+a,y+b))return true};
+    for(let j=-R;j<=R;j++)for(let i=-R;i<=R;i++){const d=Math.hypot(i,j);if(d>R+.350)continue;const m=(MESH[j+R&3][i+R&3]+.500)/16,low=.500+(i+j)/(R*2.600);let k;
+      if(d>R-.900)k=INK;else if(d>R-3.400){const bar=Math.floor((Math.atan2(j,i)/PI+2)*8+.500)&1;k=bar?low>m*.700+.300?'#4a2c15':'#64401f':low>m*.700+.300?'#dcb35c':'#f3d991'}else if(d>R-4.300)k=INK;
+      else{k=low>.420+m*.560?'#cfa964':low>.120+m*.480?'#e2c587':'#f1ddac';if((i===0||j===0||Math.abs(i)===Math.abs(j))&&d>2&&d<11.500&&(i&1||j&1&&!i))k='#b98f4c'}
+      if(ink(i,j))k=!ink(i-1,j)||!ink(i,j-1)?'#e8654a':!ink(i+1,j)||!ink(i,j+1)?'#7d150c':'#b9261a';else if(near(i,j))k=INK;else if(d<R-4.300&&near(i-1,j-1))k='#a5803f';px(X+i,Y+j,k)}};
+  STEP.forEach((s,i)=>{const port=PORTAT.get(i),dot=MARK.get(i),at=spot(s.x,s.z);
+    if(NEXT[i].length>1)roundel(at,FORK[Object.keys(FORK).find(k=>ID[k]===i)]);
     /* the way into a port: a gold plate with an anchor on it, or a hammer at the shipyard */
-    else if(port!==undefined){const P=PORTS[port];plate(1.700,.960,'#ffc21f');boat(1.420,.720);g.fillStyle='#fff6dc';g.fill();g.restore();upright();g.scale(.820,.820);sign(P.kind==='yard'?'yard':'anchor')}
-    else if(dot){plate(1.680,1.200,{s:'#0c1a3d',c:'#edc060',m:'#2b1a55'}[dot]);boat(1.520,1.040);g.lineWidth=.065;g.strokeStyle={s:'#69a2ff',c:'#fff6dc',m:'#b993ff'}[dot];g.stroke();g.restore();upright();
+    else if(port!==undefined){shape(at,s.r,INK,hull(1.920,1.180));shape(at,s.r,'#e3a51f',hull(1.740,1.000));shape(at,s.r,INK,hull(1.500,.800));shape(at,s.r,'#f6e6bd',hull(1.420,.720));stamp(PORTS[port].kind==='yard'?HAMMER:SMALL.map(l=>l.replace(/v/g,'k')),at)}
+    else if(dot){shape(at,s.r,INK,hull(1.960,1.480));shape(at,s.r,{s:'#6aa3f5',c:'#fbe9b8',m:'#ab84ec'}[dot],hull(1.820,1.340));shape(at,s.r,{s:'#0c1a3d',c:'#e2ad48',m:'#2b1a55'}[dot],hull(1.690,1.210));
       /* steer the storm: a little galaxy with an arrow each way it can be sent */
-      if(dot==='s'){eddy(g,0,0,6,.047);g.fillStyle='#fff6dc';for(let k=0;k<4;k++){const a=k*PI/2;fly(.430*Math.cos(a),.430*Math.sin(a),a,.085,.115);g.fill()}}
-      else if(dot==='m')blocks(g,SQUALL,.061);else blocks(g,QUERY,.086)}
-    else{boat(1.500,.760);g.setLineDash([.200,.110]);g.lineWidth=.140;g.strokeStyle='#ffffff';g.stroke();g.restore()}
-    g.restore()});
-  const t=new T3.CanvasTexture(c);t.anisotropy=8;const p=new T3.Mesh(new T3.PlaneGeometry(17,LEN),new T3.MeshLambertMaterial({map:t,transparent:true,depthWrite:false}));p.rotation.x=-PI/2;p.position.y=.02;p.receiveShadow=true;scene.add(p)}
+      if(dot==='s'){eddy(h,at[0]+.500,at[1]+.500,5);for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]])for(const [n,w] of [[7,1],[7,0],[7,-1],[8,0]])px(at[0]+u*n+(v?w:0),at[1]+v*n+(u?w:0),'#fff6dc')}else stamp(dot==='m'?SQUALL:WHAT,at)}
+    else{h.globalAlpha=.340;shape([at[0]+1,at[1]+1],s.r,'#0a2747',line(1.560,.840,.135,10));h.globalAlpha=1;shape(at,s.r,'#fff8e6',line(1.560,.840,.135,10))}});
+  /* old ink on old paper: the print is worn here and there, and has yellowed unevenly */
+  {const im=h.getImageData(0,0,W,H),d=im.data,n=(x,y)=>{const f=Math.sin(x*12.989+y*78.233)*43758.545;return f-Math.floor(f)},soft=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j;return(n(i,j)*(1-u)+n(i+1,j)*u)*(1-v)+(n(i,j+1)*(1-u)+n(i+1,j+1)*u)*v};
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4;if(d[i+3]<200)continue;const w=soft(x/5,y/5)*.700+n(x+.500,y+.500)*.300,k=w>.700?.880:w>.560?.950:1;d[i]*=k;d[i+1]*=k*(k<1?.985:1);d[i+2]*=k*(k<1?.940:1)}h.putImageData(im,0,0)}
+  lay(hard,1)}
 
 /* weld a group into as few meshes as it can be drawn with. Plain colours go into the vertices, so parts that differ only in colour become one;
    turned and tiled copies of a texture are worked into the uv marks, so they share a single picture. What is left hangs straight off the group */
@@ -440,22 +458,23 @@ const tide={value:0},chop={value:0};{const pos=[],at=[],idx=[],A=72;PORTS.forEac
 /* all the piles in two draws */
 {const body=new T3.InstancedMesh(new T3.CylinderGeometry(.088,.096,1,8),[lam(0x7a4c25),lam(0xf3dfae),lam(0x7a4c25)],posts.length),line=new T3.InstancedMesh(new T3.CylinderGeometry(.128,.136,1.050,8),dark,posts.length),d=new T3.Object3D();body.castShadow=true;body.frustumCulled=line.frustumCulled=false;posts.forEach(([P,x,z,h],i)=>{const q=P.spot(x,z);d.position.set(q[0],h/2-.050,q[1]);d.scale.set(1,h,1);d.updateMatrix();body.setMatrixAt(i,d.matrix);line.setMatrixAt(i,d.matrix)});scene.add(body,line)}
 
+const roof=(o,tint,l,w,x,y,tilt=0)=>{const q=mesh(new T3.BoxGeometry(l,.050,w),lam(tint));q.position.set(x,y,0);q.rotation.z=tilt;o.add(q)};
 const SHAPE={'':[boat0,.080,.310,1.160,1.020],t:[tanker0,.050,.345,1.230,1.130],f:[speed0,.090,.265,1.260,.980]};
 function makeBoat(tint,ghost,k=''){const [make,x,y,sx,sz]=SHAPE[k],o=mould((ghost?'g':'b')+k+tint,()=>make(tint,ghost));if(ghost)o.children.forEach(c=>c.material=c.material.clone());
-  else{const c=new T3.Group(),hl=new T3.Mesh(haloG,haloM);hl.rotation.x=-PI/2;hl.position.y=.030;hl.visible=false;hl.scale.set(sx,sz,1);c.position.set(x,y,0);o.add(hl,c);o.halo=hl;o.cargo=c}return o}
+  else{const c=new T3.Group(),hl=new T3.Mesh(haloG,haloM);hl.rotation.x=-PI/2;hl.position.y=.030;hl.visible=false;hl.scale.set(sx,sz,1);c.position.set(x,y,0);/* everything that rides on the water hangs from one frame, so a ship can fidget without losing its place */const body=new T3.Group();body.add(...o.children.slice(),c);o.add(hl,body);o.halo=hl;o.cargo=c;o.body=body;o.fuss=0}return o}
 /* a speedster: a lean, low hull with a knife of a bow, a white flash down the deck, and everything raked back */
 function speed0(tint,ghost){const o=new T3.Group(),mt=c=>ghost?new T3.MeshBasicMaterial({color:c,transparent:true,opacity:.62,depthWrite:false}):lam(c),add=(g,m,a,b,c,tilt,...k)=>{const q=ghost||!k.length?new T3.Mesh(g,m):lined(g,m,...k);if(!ghost&&!k.length){q.castShadow=true;q.receiveShadow=true}q.position.set(a,b,c);q.rotation.z=tilt;o.add(q)};
   const s=new T3.Shape();s.moveTo(-.840,-.190);s.lineTo(-.840,.190);s.quadraticCurveTo(-.790,.275,-.560,.275);s.lineTo(.150,.265);s.quadraticCurveTo(.560,.195,1.000,0);s.quadraticCurveTo(.560,-.195,.150,-.265);s.lineTo(-.560,-.275);s.quadraticCurveTo(-.790,-.275,-.840,-.190);
   const g=new T3.ExtrudeGeometry(s,{depth:.230,bevelEnabled:false,curveSegments:5});g.rotateX(-PI/2);const p=g.attributes.position;for(let i=0;i<p.count;i++)if(p.getY(i)<.01){p.setX(i,p.getX(i)*.840);p.setZ(i,p.getZ(i)*.660)}else p.setY(i,.230+Math.max(0,p.getX(i)-.350)*.200);g.computeVertexNormals();
-  add(g,mt(tint),0,0,0,0,1.090,1.240,1.280);add(new T3.BoxGeometry(.240,.180,.320),mt(0xfff6dc),-.600,.300,0,.200,1.200,1.160,1.240);add(new T3.CylinderGeometry(.062,.078,.260,8),mt(ghost?tint:NAVY),-.705,.460,0,.520,1.300,1.080,1.300);
+  add(g,mt(tint),0,0,0,0,1.090,1.240,1.280);add(new T3.BoxGeometry(.240,.180,.320),mt(0xfff6dc),-.600,.300,0,.200,1.200,1.160,1.240);if(!ghost)roof(o,tint,.260,.345,-.580,.400,.200);add(new T3.CylinderGeometry(.062,.078,.260,8),mt(ghost?tint:NAVY),-.705,.460,0,.520,1.300,1.080,1.300);
   if(!ghost){add(new T3.BoxGeometry(.300,.020,.085),mt(0xfff6dc),.800,.330,0,.200);add(new T3.BoxGeometry(.040,.200,.440),mt(tint),-.830,.320,0,.250,1.700,1.140,1.140)}return o}
 /* a tanker: long, low and flat, with its bridge right aft */
 const tankG=hullOf(shipPath,1.780,.690,.290,.500);
 function tanker0(tint,ghost){const o=new T3.Group(),mt=c=>ghost?new T3.MeshBasicMaterial({color:c,transparent:true,opacity:.62,depthWrite:false}):lam(c),add=(g,m,a,b,c,...k)=>{const q=ghost?new T3.Mesh(g,m):k.length?lined(g,m,...k):mesh(g,m);q.position.set(a,b,c);o.add(q)};
-  add(tankG,mt(tint),0,0,0,1.090,1.200,1.230);add(new T3.BoxGeometry(.230,.330,.460),mt(0xfff6dc),-.720,.440,0,1.240,1.100,1.180);add(new T3.CylinderGeometry(.080,.090,.260,8),mt(ghost?tint:NAVY),-.740,.720,0,1.260,1.080,1.260);
+  add(tankG,mt(tint),0,0,0,1.090,1.200,1.230);add(new T3.BoxGeometry(.230,.330,.460),mt(0xfff6dc),-.720,.440,0,1.240,1.100,1.180);if(!ghost)roof(o,tint,.260,.490,-.720,.620);add(new T3.CylinderGeometry(.080,.090,.260,8),mt(ghost?tint:NAVY),-.740,.720,0,1.260,1.080,1.260);
   if(!ghost){add(new T3.BoxGeometry(1.240,.030,.500),mt(0x8f4a34),.050,.305,0);add(new T3.BoxGeometry(1.220,.050,.040),mt(0xe9dcc0),.050,.335,0)}return o}
 function boat0(tint,ghost){const o=new T3.Group(),mt=c=>ghost?new T3.MeshBasicMaterial({color:c,transparent:true,opacity:.62,depthWrite:false}):lam(c),add=(g,m,a,b,c,...k)=>{const q=ghost?new T3.Mesh(g,m):lined(g,m,...k);q.position.set(a,b,c);o.add(q)};
-  add(hullG,mt(tint),0,0,0,1.110,1.200,1.260);add(new T3.BoxGeometry(.260,.240,.360),mt(0xfff6dc),-.655,.420,0,1.230,1.120,1.220);add(new T3.CylinderGeometry(.085,.095,.300,8),mt(ghost?tint:NAVY),-.670,.680,0,1.250,1.080,1.250);
+  add(hullG,mt(tint),0,0,0,1.110,1.200,1.260);add(new T3.BoxGeometry(.260,.240,.360),mt(0xfff6dc),-.655,.420,0,1.230,1.120,1.220);if(!ghost)roof(o,tint,.290,.390,-.655,.555);add(new T3.CylinderGeometry(.085,.095,.300,8),mt(ghost?tint:NAVY),-.670,.680,0,1.250,1.080,1.250);
   return o}
 /* now and then a leaf or two goes tumbling across the whole screen on the wind, its shadow running over the sea beneath */
 const LEAVES=(()=>{const p=[],tone=[];let lit=1;const add=(...v)=>v.forEach(q=>{p.push(...q);tone.push(lit,lit,lit)}),rib=[[-.500,.020,0],[-.200,0,0],[.150,0,0],[.500,.060,0]];for(const k of [-1,1]){lit=k<0?1:.720;const side=[[-.500,.020,0],[-.220,.110,k*.200],[.120,.120,k*.215],[.500,.060,0]];for(let i=0;i<3;i++)add(rib[i],side[i],side[i+1],rib[i],side[i+1],rib[i+1])}lit=.450;add([-.480,.020,-.030],[-.480,.020,.030],[-.760,.070,0]);
@@ -559,9 +578,14 @@ const wall=(q,x,y,z)=>{const b=new CANNON.Body({mass:0,material:cm});b.addShape(
 const cubes=dice.map(()=>{const b=new CANNON.Body({mass:1,material:cm,angularDamping:.18,linearDamping:.10});b.addShape(new CANNON.Box(new CANNON.Vec3(DS,DS,DS)));b.addEventListener('collide',e=>{const v=Math.abs(e.contact.getImpactVelocityAlongNormal());if(v>2&&rolling&&rolling.t-(rolling.hit||-1)>.060){rolling.hit=rolling.t;if(rolling.hush)rolling.loud=v;else play('knock',v)}});return b});
 let rolling=null,yaw=0;
 const topOf=b=>{let best=0,up=-2;AX.forEach((a,i)=>{const v=b.quaternion.vmult(new CANNON.Vec3(...a));if(v.y>up){up=v.y;best=FACE[i]}});return[best,up]};
-const paper=fill=>{const a=['....kkkkk....','....kwwwk....','....kwwwk....','....kwwwk....','....kwwwk....','kkkkkwwwkkkkk','kwwwwwwwwwwwk','.kwwwwwwwwwk.','..kwwwwwwwk..','...kwwwwwk...','....kwwwk....','.....kwk.....','......k......'],c=sheet(13,13),g=c.getContext('2d');a.forEach((l,y)=>[...l].forEach((q,x)=>{if(q!=='.'){g.fillStyle=q==='k'?INK:fill;g.fillRect(x,y,1,1)}}));const t=new T3.CanvasTexture(c);t.magFilter=t.minFilter=T3.NearestFilter;t.generateMipmaps=false;return new T3.SpriteMaterial({map:t,alphaTest:.5,depthTest:false})},DOWN=paper(PALE),WARN=paper('#e2452f');
-function arrow(k,warn){const a=new T3.Sprite(warn?WARN:DOWN);a.center.set(.5,0);a.scale.set(k,k,1);a.renderOrder=9;return a}
-const nod=arrow(1.150);nod.material=DOWN.clone();nod.visible=false;above.add(nod);
+const paper=fill=>{const a=['....kkkkk....','....kwwwk....','....kwwwk....','....kwwwk....','....kwwwk....','kkkkkwwwkkkkk','kwwwwwwwwwwwk','.kwwwwwwwwwk.','..kwwwwwwwk..','...kwwwwwk...','....kwwwk....','.....kwk.....','......k......'],c=sheet(13,13),g=c.getContext('2d');a.forEach((l,y)=>[...l].forEach((q,x)=>{if(q!=='.'){g.fillStyle=q==='k'?INK:fill;g.fillRect(x,y,1,1)}}));const t=new T3.CanvasTexture(c);t.magFilter=t.minFilter=T3.NearestFilter;t.generateMipmaps=false;return new T3.SpriteMaterial({map:t,alphaTest:.5,depthTest:false})},DOWN=paper(PALE);
+/* the arrow over a ship: red, inked and rimmed in cream; over one that is bound to meet the pirates it is black, with a skull on it */
+const FLAG=(()=>{const make=(base,lit,dim,skull)=>{const m=['....rrrrr....','....rrrrr....','....rrrrr....','....rrrrr....','....rrrrr....','....rrrrr....','rrrrrrrrrrrrr','.rrrrrrrrrrr.','..rrrrrrrrr..','...rrrrrrr...','....rrrrr....','.....rrr.....','......r......'],c=sheet(17,17),g=c.getContext('2d'),on=(x,y)=>!!m[y]&&m[y][x]==='r',by=(x,y,n)=>{for(let j=-n;j<=n;j++)for(let i=-n;i<=n;i++)if(Math.abs(i)+Math.abs(j)<=n+1-(n<2)&&on(x+i,y+j))return true};
+    for(let y=0;y<17;y++)for(let x=0;x<17;x++){const i=x-2,j=y-2;let k=on(i,j)?!on(i-1,j)||!on(i,j-1)?lit:!on(i+1,j)||!on(i,j+1)?dim:base:by(i,j,1)?INK:by(i,j,2)?PALE:0;if(k){g.fillStyle=k;g.fillRect(x,y,1,1)}}
+    if(skull)['.www.','wwwww','w.w.w','wwwww','.w.w.'].forEach((l,j)=>[...l].forEach((q,i)=>{if(q==='w'){g.fillStyle=PALE;g.fillRect(6+i,3+j,1,1)}}));
+    const t=new T3.CanvasTexture(c);t.magFilter=t.minFilter=T3.NearestFilter;t.generateMipmaps=false;return new T3.SpriteMaterial({map:t,alphaTest:.5,depthTest:false})};return[make('#e0210f','#ff7f5f','#96140a'),make('#15181f','#3d4452','#07080b',1)]})();for(const m of FLAG.slice()){const up=m.clone();up.rotation=PI;FLAG.push(up)}
+function arrow(k,warn){const a=new T3.Sprite(FLAG[warn?1:0]);a.center.set(.5,0);a.scale.set(k,k,1);a.renderOrder=9;return a}
+const nod=new T3.Sprite(DOWN.clone());nod.center.set(.5,0);nod.renderOrder=9;nod.visible=false;above.add(nod);
 let poise=null;const rock=new T3.Quaternion(),tilt=new T3.Euler(),GILT=new T3.Color(0xffc94d),CREAM=new T3.Color(0xffffff);
 function beckon(call){const d=dice[0];if(rolling){poise=null;return}if(!call){if(poise){d.quaternion.copy(poise);poise=null}if(phase==='pick'||phase==='aim')d.position.y=DS*RS;return}poise??=d.quaternion.clone();
   const u=(clock*.600)%1,b=u<.420?Math.sin(u/.420*PI):0,on=.5+.5*Math.sin(clock*6.300);tilt.set(.090*b*Math.sin(clock*27),.120*b*Math.sin(clock*23+1),.140*b*Math.sin(clock*31));d.quaternion.copy(rock.setFromEuler(tilt)).multiply(poise);d.position.y=DS*RS+.300*b*Math.abs(Math.sin(clock*9.500));
@@ -603,9 +627,9 @@ async function glide(b,q,ms){const m=models[b.id],a=m.position.clone(),r0=m.rota
 
 const RING=paint(24,24,g=>{g.fillStyle='#fff';for(let y=0;y<24;y++)for(let x=0;x<24;x++){const d=Math.hypot(x-11.500,y-11.500);if(d>9&&d<11.600&&(d<10.800||(x+y)&1))g.fillRect(x,y,1,1)}});RING.magFilter=RING.minFilter=T3.NearestFilter;RING.generateMipmaps=false;
 const SHADE=[],STOP=[],redye=()=>HUE.forEach((k,p)=>[SHADE,STOP].forEach((a,i)=>a[p]=new T3.Color(PAINTS[k][1]).lerp(new T3.Color('#ffffff'),PAINTS[k][2+i]))),ring=(a,b,c,d)=>{const s=new T3.Shape(),h=new T3.Path();hullPath(s,a,b);hullPath(h,c,d);s.holes.push(h);return new T3.ShapeGeometry(s)},RIM=ring(2.240,1.680,1.740,1.200),RIMM=ring(2.460,1.920,1.920,1.440),ROUND=new T3.RingGeometry(1.070,1.360,28),stepG=(()=>{const s=new T3.Shape();hullPath(s,1.560,1.040);return new T3.ShapeGeometry(s)})(),course=[],clearCourse=()=>course.splice(0).forEach(q=>{scene.remove(q);q.material.dispose()});
-function chart(list,p){clearCourse();const seen=new Map(),add=(key,q,i,end)=>{const was=seen.get(key);if(was){was.userData.end||=end;return}const m=new T3.Mesh(NEXT[key]?.length>1?ROUND:MARK.has(key)?RIMM:PLATE.has(key)||PORTAT.has(key)?RIM:stepG,new T3.MeshBasicMaterial({color:SHADE[p],transparent:true,opacity:.5,depthWrite:false}));m.rotation.set(-PI/2,0,q.r);m.position.set(q.x,(q.y||0)+.048,q.z);m.scale.setScalar(1);m.userData={i,end,p};scene.add(m);course.push(m);seen.set(key,m)};
+function chart(list,p){clearCourse();const seen=new Map(),add=(key,q,i,end)=>{const was=seen.get(key);if(was){was.userData.end||=end;return}const m=new T3.Mesh(NEXT[key]?.length>1?ROUND:MARK.has(key)?RIMM:PORTAT.has(key)?RIM:stepG,new T3.MeshBasicMaterial({color:SHADE[p],transparent:true,opacity:.5,depthWrite:false}));m.rotation.set(-PI/2,0,q.r);m.position.set(q.x,(q.y||0)+.048,q.z);m.scale.setScalar(1);m.userData={i,end,p};scene.add(m);course.push(m);seen.set(key,m)};
   list.forEach(o=>{const n=o.path.length;o.path.forEach((x,i)=>add(x,STEP[x],i,o.port==null&&i===n-1));if(o.port!=null)add('p'+o.port+'.'+o.slot,ends(o),n,true)});ripple()}
-function ripple(){course.forEach(m=>{const {i,end,p}=m.userData,w=Math.round(Math.max(0,Math.sin(clock*5.500-i*.900))*3)/3;m.material.opacity=end?.960:.720+.240*w;m.material.color.copy(end?STOP[p]:SHADE[p]);if(dusk.value&&[2,3,5].includes(HUE[p]))m.material.color.lerp(FOAM,dusk.value*.450)});
+function ripple(){course.forEach(m=>{const {i,end,p}=m.userData,w=Math.round(Math.max(0,Math.sin(clock*5.500-i*.900))*3)/3;m.material.opacity=end?.960:.720+.240*w;m.material.color.copy(end?STOP[p]:SHADE[p]);if(dusk.value&&[2,3,4,5,7].includes(HUE[p]))m.material.color.lerp(FOAM,dusk.value*(HUE[p]===7?.300:.480))});
   /* the cloud thins to a mesh of pixels while it lies over a way that is lit */
   for(const e of EYE){const v=e.userData.veil,over=course.some(m=>Math.hypot(m.position.x-e.position.x,m.position.z-e.position.z)<3.100);v.value+=clamp((over?.520:0)-v.value,-.050,.050)}}
 const FOAM=new T3.Color('#ffffff');
@@ -646,6 +670,9 @@ function shoot(key,make,W,H,span,{turn=-.420,up=.560,y=.300}={}){if(shots.has(ke
   const c=sheet(W,H),g=c.getContext('2d'),im=g.createImageData(W,H),d=im.data,on=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&buf[((H-1-y)*W+x)*4+3]>90,k=rgb(INK);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4,j=((H-1-y)*W+x)*4;if(on(x,y)){for(let q=0;q<3;q++)d[i+q]=clamp(Math.round(buf[j+q]/255*13+(MESH[y&3][x&3]-7.500)/16*.700),0,13)*255/13;d[i+3]=255}else if(on(x-1,y)||on(x+1,y)||on(x,y-1)||on(x,y+1)){d[i]=k[0];d[i+1]=k[1];d[i+2]=k[2];d[i+3]=255}}g.putImageData(im,0,0);shots.set(key,c);return c}
 const ABOARD=[['oil','banana'],['banana','coffee'],['coffee','oil'],['oil','coffee']],ship=(tint,hold,k='')=>()=>{const m=makeBoat(tint,0,k);lade(m.cargo,hold);return m};
 portrait=(tint,p)=>shoot('b'+tint+p,ship(tint,ABOARD[p%4]),62,39,2.060);
+/* on your own go your ships cannot sit still: a small shiver runs through them one after another */
+function fidget(dt,mineNow){models.forEach((m,i)=>{const b=G.boats[i],on=mineNow&&!CALM&&b.p===G.turn&&!b.gone&&picked!==b&&!air.has(b.id);if(!on&&!m.fuss)return;m.fuss=clamp(m.fuss+(on?dt*5:-dt*6),0,1);
+    const t=clock-b.n*.300,u=(t*.700)%1,k=m.fuss*(.220+.780*(u<.500?Math.sin(u*2*PI):0));m.body.rotation.set(.105*k*Math.sin(t*21),.085*k*Math.sin(t*17+1),.050*k*Math.sin(t*19+2));m.body.position.y=.080*k*Math.abs(Math.sin(t*10.500))})}
 function hover(dt){if(picked&&!air.has(picked.id))air.set(picked.id,0);for(const [id,was] of air){const b=G.boats[id],m=models[id];if(!m||b.gone){air.delete(id);continue}const held=picked===b,h=clamp(was+dt*(held?2.400:-3.600),0,1),q=pose(b);
     if(!held&&h<=0){grounded(b,q);continue}air.set(id,h);const e=h*h*(3-2*h),k=BS*(1+.160*e),y=e*(HIGH+.150*Math.sin(clock*2.100));m.position.set(q.x,q.y+y,q.z);m.rotation.set(e*.090*Math.sin(clock*1.600),q.r+e*.170*Math.sin(clock*1.050),e*.075*Math.sin(clock*2.200+1));m.scale.setScalar(k);m.halo.position.y=.030-y/k;m.halo.material=ringP}}
 /* back on the water */
@@ -655,7 +682,7 @@ async function descend(b){if(!air.has(b.id))return;const m=models[b.id],q=pose(b
   if(b.port!=null){air.delete(b.id);tween(420,t=>low(ease(t))).then(()=>{m.halo.position.y=.030;m.halo.material=haloM;splash(m.position);play('drop')});return true}
   air.delete(b.id);await tween(280,t=>low(t*t,1));grounded(b,q)}
 const rival=o=>o.port==null?G.boats.find(x=>x.p!==o.b.p&&x.port==null&&x.at===o.path[o.path.length-1]):null;
-const pointer=(q,k=1,warn=false)=>{const a=arrow(.780*k,warn);a.position.set(q.x,1.050,q.z);a.name='a';scene.add(a);ghosts.push(a)};
+const pointer=(q,k=1,warn=false)=>{const a=arrow(1.620*k,warn);/* where the score cards would hide it, it points up from below instead */const v=V(q.x-Math.sin(yaw)*(.420+1.500*k),1.600,q.z-Math.cos(yaw)*(.420+1.500*k)).project(cam),t=$('#top').getBoundingClientRect(),x=(v.x+1)/2*innerWidth,up=(1-v.y)/2*innerHeight<t.bottom&&x>t.left-16&&x<t.right+16,d=up?-.420:.420;if(up){a.material=FLAG[warn?3:2];a.userData.up=1}a.position.set(q.x-Math.sin(yaw)*d,1.050,q.z-Math.cos(yaw)*d);a.name='a';scene.add(a);ghosts.push(a)};
 /* first pick a ship, then, if there is a choice, where it should go */
 function offerShips(){clearGhosts();picked=null;phase='pick';tell(whose(G.turn),'Tap a ship',G.turn);chart(OPTS,G.turn);fleet(G.turn).forEach((b,i)=>{const all=OPTS.filter(o=>o.b===b);if(!all.length)return;pointer(pose(b),1,all.every(meets));$('#sr').insertAdjacentHTML('beforeend',`<button data-s="${b.id}">${KIT[kit(b)]} ${i+1}, carrying ${listed(b)}</button>`)})}
 function pickShip(b){const list=OPTS.filter(o=>o.b===b);if(!list.length)return;clearGhosts();picked=b;play('lift');tell(whose(G.turn),'Tap where to go',G.turn);chart(list,b.p);
@@ -667,7 +694,7 @@ function begin(){if(G.over!==null)return;sky=false;fleet(G.turn).forEach(b=>dele
 /* on to the next player; once everyone has had a go, the cloud takes its turn */
 async function pass(){const free=[0,1,2].filter(i=>!G.hold[i]);G.hold=G.hold.map(n=>Math.max(0,n-1));const s=seated();if(!s.includes(G.first))G.first=s[0];const n=s[(s.indexOf(G.turn)+1)%s.length];await creep();
   /* the monsoon lasts until everyone has had two goes, and every storm moves after each of them */
-  if(G.wet){G.wet--;if(!G.wet)await dawn();else if(G.wet<s.length*2&&free.length){await wait(200);const list=[];for(const i of free)list.push([i,...await drift(i)]);await fly(list)}}
+  if(G.wet){G.wet--;if(!G.wet)await dawn();else if(G.wet<s.length*2&&free.length){await wait(200);const list=plan=[];for(const i of free)list.push([i,...await drift(i)]);await fly(list);plan=[]}}
   else if(n===G.first&&free[0]===0){await wait(260);await fly([[0,...await drift()]])}await surface();if(spent())return finish('The cargo has run out');
   if(G.last==null){if(!G.stock.some(n=>n>0)){G.last=s.length*10;play('bell');shout('Ports empty: ten goes each');await wait(1900)}}else if(--G.last<=0)return finish('Time is up');else if(G.last===s.length){play('bell');shout('Last go each');await wait(1500)}
   if(net)return net.turn();G.turn=n;begin()}
@@ -686,18 +713,17 @@ async function fortune(b){phase='busy';const [n,title,text]=LUCK[net?(await net.
   const bill=n>0?`${name} gains $${n}.`:due?`${name} pays $${due}.`:`${name} has no money to pay.`;await deal(title,me?text+(n<0&&due<-n?due?` You only have $${due}.`:' You have no money, so they let you off.':''):bill,[n>0?`Take $${n}`:due?`Pay $${due}`:'Sail on'],0,luckArt);
   if(n>0)return earn(b,n,at);if(due){G.cash[b.p]-=due;play('fee');pop(at,'-$'+due);chips();await wait(600)}return false}
 /* a six, or a stop on a swirl: that player sends the storm where they like */
-const placed=(i,x,z)=>{if(i)G.more[i-1]=[x,z];else G.tri=[x,z]};
 /* where a storm has been told to go, while the others are still being pointed: a small galaxy turning on the water */
 const pins=[],unpin=()=>pins.splice(0).forEach(q=>{scene.remove(q);q.material.dispose()}),SWIRL=(()=>{const c=sheet(27,27);eddy(c.getContext('2d'),13.500,13.500,12);const t=new T3.CanvasTexture(c);t.magFilter=t.minFilter=T3.NearestFilter;t.generateMipmaps=false;return t})();
 const pin=(x,z)=>{const q=new T3.Mesh(new T3.PlaneGeometry(2.700,2.700),new T3.MeshBasicMaterial({map:SWIRL,transparent:true,depthWrite:false}));q.rotation.x=-PI/2;q.position.set(x,.070,z);q.renderOrder=3;scene.add(q);pins.push(q)};
-async function steer(){play('double');const all=G.wet>0,list=[],me=mine();if(!me){shout(who(G.turn)+(all?' steers all three':' steers the storm'));await wait(800)}
+async function steer(){play('double');const all=G.wet>0,list=plan=[],me=mine();if(!me){shout(who(G.turn)+(all?' steers all three':' steers the storm'));await wait(800)}
   for(const i of all?[0,1,2]:[0]){let q;if(me){aiming=i;guide();shout(all?`Steer storm ${i+1} of 3`:'Steer the storm','',G.turn);$('#turn').classList.add('up');phase='aim'}
     if(net)q=await net.next('aim');else if(me)q=await new Promise(done=>aimers=done);else{const [x,z]=target4cpu(i);q={x,z}}
-    phase='busy';list.push([i,q.x,q.z]);placed(i,q.x,q.z);if(all&&me){pin(q.x,q.z);play('tap');if(i<2)await wait(160)}}
-  for(const [i] of list)G.hold[i]=seated().length;shout('');await fly(list,1);return pass()}
+    phase='busy';list.push([i,q.x,q.z]);if(all&&me){pin(q.x,q.z);play('tap');if(i<2)await wait(160)}}
+  for(const [i] of list)G.hold[i]=seated().length;shout('');await fly(list,1);plan=[];return pass()}
 
 /* somewhere new for storm i: along one line from where it is, or, for one just arriving, anywhere clear */
-function wander(i=0,far){const pick=a=>a[rnd(a.length)];if(far){for(let k=0;k<300;k++){const x=(Math.random()-.5)*14.400,z=TOP+.600+Math.random()*(END-TOP-.600);if(legal(x,z)&&[G.tri,...G.more].every(q=>Math.hypot(q[0]-x,q[1]-z)>4.400))return[x,z]}return[0,6.300*LONG]}
+function wander(i=0,far){const pick=a=>a[rnd(a.length)];if(far){let best=[-1,0,6.300*LONG];for(let k=0;k<400;k++){const x=(Math.random()-.5)*14.400,z=TOP+.600+Math.random()*(END-TOP-.600);if(!legal(x,z))continue;const d=Math.min(...[G.tri,...G.more].map(q=>Math.hypot(q[0]-x,q[1]-z)));if(d>=APART+.500)return[x,z];if(d>best[0])best=[d,x,z]}return best.slice(1)}
   const from=i?G.more[i-1]:G.tri,all=tracks(i),short=all.filter(q=>Math.abs(q[0]-from[0])+Math.abs(q[1]-from[1])<11);return pick(short.length?short:all.length?all:[from])}
 async function roll(){phase='busy';if(mine())tell(whose(G.turn),'',G.turn);$('#sr').innerHTML='';$('#pay').classList.add('dim');play('shake');const ev=net?await net.next('die'):null;G.dice=await throwDice(ev&&ev.n);const n=G.dice[0];play('rolled',n);if(!mine())tell(who(G.turn)+' rolled '+n);OPTS=ev?ev.opts.map(o=>({...o,b:G.boats[o.b]})):afloat(G.turn).flatMap(b=>routes(b,legs(b,n)));await wait(mine()?220:160);
   await settle();$('#pay').classList.remove('dim');
@@ -771,10 +797,11 @@ async function sail(o){phase='busy';if(mine())tell(whose(G.turn),'',G.turn);clea
   await pass()}
 /* open water only: slide a point off any dock it would cover */
 /* everywhere storm i could stop if it moves along one line only: clear of the docks and of the other storms */
-const eyeAt=i=>i?G.more[i-1]:G.tri;
-const legal=(x,z)=>PORTS.every(P=>Math.hypot(x-P.x-P.ox*1.150,z-P.z-P.oz*1.150)>=2.950),tracks=(i=0,least=2,aim=false)=>{/* when all three are being sent, those still to be pointed will move out of the way */const [a,c]=eyeAt(i),out=[],look=rest=>{const ok=(x,z)=>legal(x,z)&&rest.every(q=>Math.hypot(q[0]-x,q[1]-z)>4.200);
-  for(let x=-7.200;x<=7.201;x+=.200)if(Math.abs(x-a)>=least&&ok(x,c))out.push([x,c]);for(let z=TOP+.600;z<=END;z+=.200)if(Math.abs(z-c)>=least&&ok(a,z))out.push([a,z])};
-  look(storms().filter((_,k)=>aim?k<i:k!==i));if(aim&&!out.length)look([]);return out};
+const APART=6,eyeAt=i=>i?G.more[i-1]:G.tri;/* the moves settled so far, while the rest are still being chosen */let plan=[];
+const legal=(x,z)=>PORTS.every(P=>Math.hypot(x-P.x-P.ox*1.150,z-P.z-P.oz*1.150)>=2.950),/* the water a storm sweeps over: from where it is to where it has been told to go, if it has. No two of them ever come within six steps of one another */
+  sweep=k=>{const [a,c]=eyeAt(k),p=plan.find(q=>q[0]===k)||[k,a,c];return[Math.min(a,p[1]),Math.max(a,p[1]),Math.min(c,p[2]),Math.max(c,p[2])]},clear=([l,r,t,b],a,c,x,z)=>Math.hypot(Math.max(0,l-Math.max(a,x),Math.min(a,x)-r),Math.max(0,t-Math.max(c,z),Math.min(c,z)-b)),
+  tracks=(i=0,least=2,must=false)=>{const [a,c]=eyeAt(i),rest=storms().map((_,k)=>k).filter(k=>k!==i).map(sweep);let out=[];for(const room of must?[APART,5,4.200,0]:[APART,5,4.200]){const ok=(x,z)=>legal(x,z)&&rest.every(q=>clear(q,a,c,x,z)>=room);
+    for(let x=-7.200;x<=7.201;x+=.200)if(Math.abs(x-a)>=least&&ok(x,c))out.push([x,c]);for(let z=TOP+.600;z<=END;z+=.200)if(Math.abs(z-c)>=least&&ok(a,z))out.push([a,z]);if(out.length||!rest.length)break}return out};
 /* the finger picks the way the storm goes, across or up and down, then the nearest place that way where it can stop */
 const aimed=(x,z,i=0)=>{const [a,c]=eyeAt(i),all=tracks(i,1.600,true),flat=Math.abs(x-a)>=Math.abs(z-c),on=all.filter(q=>flat?q[1]===c&&(q[0]-a)*(x-a)>0:q[0]===a&&(q[1]-c)*(z-c)>0),near=(on.length?on:all).sort((p,q)=>Math.hypot(p[0]-x,p[1]-z)-Math.hypot(q[0]-x,q[1]-z));return near[0]||[a,c]};
 const lit=(b,x,z)=>!b.gone&&b.port==null&&Math.hypot(STEP[b.at].x-x,STEP[b.at].z-z)<CATCH;
@@ -811,7 +838,7 @@ function choose(){return OPTS.map(o=>{const b=o.b,w=worth(b),n=take(b),room=cap(
   if(P)v+=P.pays?w*P.pays*3+hope(0,cap(b),end,n):P.kind==='yard'?hope(w,room+1,end,2)+(wants(b)?5:-9):hope(w+PAY[P.kind]*Math.min(n,room,G.stock[o.port]),room-n,end,n);
   else{const loot=foe?haul(foe,Math.min(n,room)):[],x=loot.reduce((t,k)=>t+PAY[k],0);v+=hope(w+x,room-loot.length,end,n)-chance(end)*12-({s:-.800,m:.250}[MARK.get(end)]||0)+(foe?.200:0)}
   if(meets(o))v-=PAY[finest(b)]*1.100;if(P&&P.pays&&G.cash[b.p]+b.hold.reduce((t,k)=>t+MID(k),0)*P.pays>=GOAL)v+=50;return[v,o]}).sort((a,b)=>b[0]-a[0])[0][1]}
-function target4cpu(i=0){let best=[-9,...i?G.more[i-1]:G.tri];const all=tracks(i,2,true);for(let k=0;k<14&&all.length;k++){const [x,z]=all[rnd(all.length)],s=G.boats.reduce((t,b)=>t+(lit(b,x,z)?(b.p===G.turn?-3:1)*(1.500+worth(b)):0),Math.random());if(s>best[0])best=[s,x,z]}return[best[1],best[2]]}
+function target4cpu(i=0){let best=[-9,...i?G.more[i-1]:G.tri];const all=tracks(i);for(let k=0;k<14&&all.length;k++){const [x,z]=all[rnd(all.length)],s=G.boats.reduce((t,b)=>t+(lit(b,x,z)?(b.p===G.turn?-3:1)*(1.500+worth(b)):0),Math.random());if(s>best[0])best=[s,x,z]}return[best[1],best[2]]}
 
 /* ---------- framing ---------- */
 let px=1,coarse=0,lampK=.030;
@@ -836,12 +863,12 @@ const pace=[],SLOW=.034;let last=0,clock=0,nextGull=0,board=false;let beat=0;fun
   if(rolling)physics(dt);if(!G)return;const show=$('#cover').hidden;if(sea&&board!==show){board=show;lap(show)}if(!show){surf.value+=dt;if(beat%2)return;shape.value=target.width/target.height;gl.setRenderTarget(target);gl.clear();gl.render(waters,lens);gl.setRenderTarget(null);gl.clear();gl.render(post,lens);return}if(stale)drawStrip();
   if(phase!=='busy'||rolling)G.boats.forEach(b=>{const m=models[b.id];if(m&&b.port==null&&!ghosts.length){m.position.y=.03*Math.sin(clock*2+b.id);m.rotation.x=.05*Math.sin(clock*1.700+b.id*2)}});
   glow.intensity=.450+.180*Math.sin(clock*1.700)+.120*Math.sin(clock*4.300+1)+.900*mood.stare+1.100*tri.userData.hot.value+3.200*zap.value;glow.color.copy(EMBER).lerp(FLASH,Math.min(1,zap.value*1.600));if(phase==='aim'){swell.value=1.050+.060*Math.sin(clock*2.600);EYE.forEach((e,i)=>e.userData.want=i===aiming?.700:0)}for(const q of pins){q.rotation.z-=dt*1.400;q.material.opacity=.700+.200*Math.sin(clock*4)}whirl(dt);prowl(dt,G.pirate);if(awake&&sea)weather();if(awake&&clock>nextGull){if(nextGull)play('gull');nextGull=clock+10+Math.random()*16}const call=phase==='roll',me=mine();haloM.opacity=picked?.300:me?.600+.350*Math.sin(clock*4.500):.550;ringP.opacity=.800+.200*Math.sin(clock*5);models.forEach((m,i)=>m.halo.visible=phase!=='over'&&!sky&&G.boats[i].p===G.turn);nod.visible=call;guides.visible=phase==='aim';if(guides.visible)sway();else finger=null;beckon(call);;
-  breeze(dt);gust(dt);hover(dt);smoke(dt);full();ripple();ghosts.forEach(g=>{const s=.5+.5*Math.sin(clock*6);if(g.name==='a')g.position.y=1.050+.400*s+1.100*Math.max(0,1-(clock-nudged)*2.500);else g.children.forEach(c=>c.material.opacity=.6+.4*s)});
+  fidget(dt,me&&(phase==='roll'||phase==='pick'));breeze(dt);gust(dt);hover(dt);smoke(dt);full();ripple();ghosts.forEach(g=>{const s=.5+.5*Math.sin(clock*6);if(g.name==='a')g.position.y=g.userData.up?.150-.560*s:1.050+.560*s+1.100*Math.max(0,1-(clock-nudged)*2.500);else g.children.forEach(c=>c.material.opacity=.6+.4*s)});
   night(dt);{const d=dice[0].position;thru.value+=clamp((phase==='pick'||phase==='aim'?.500:1)-thru.value,-.060,.060);spill.visible=dice[0].visible;spill.position.set(d.x+d.y*.950,.030,d.z+d.y*.860);spill.scale.setScalar(2.500+d.y*.300);spill.material.opacity=clamp(.620-d.y*.130,.120,.500)}gl.shadowMap.needsUpdate=beat%2===0;gl.setRenderTarget(target);gl.clear();gl.render(scene,cam);if(dice[0].visible){gl.shadowMap.needsUpdate=!!rolling||beat%2===1;gl.clearDepth();gl.render(above,cam)}gl.setRenderTarget(null);gl.clear();gl.render(post,lens)}
 const GUIDE=(()=>{const box=f=>{const c=sheet(38,34),g=c.getContext('2d');f(g);return c},plate=(f,ink)=>box(g=>{g.fillStyle=INK;g.fillRect(3,2,32,30);g.fillRect(2,3,34,28);g.fillStyle=f;g.fillRect(4,4,30,26);g.save();g.translate(19,17);ink(g);g.restore()}),snap=(...a)=>()=>shoot(...a),
   die=()=>box(g=>{g.fillStyle=INK;g.fillRect(6,3,26,28);g.fillRect(5,4,28,26);g.fillStyle='#4a86dc';g.fillRect(7,5,24,24);g.fillStyle='#8ab8f2';g.fillRect(7,5,24,3);g.fillRect(7,5,3,24);g.fillStyle='#285aa8';g.fillRect(28,8,3,21);g.fillRect(10,26,21,3);g.fillStyle='#ffffff';for(const [x,y] of [[12,10],[22,10],[17,15],[12,20],[22,20]])g.fillRect(x,y,4,4)});
-  return[['How to play',[[die,'Tap the dice to roll.'],[snap('g1',ship('#d8412f',['oil','banana']),46,30,2.020),'Tap a ship, then the last step of its route.'],[()=>plate('#fff6dc',g=>blocks(g,ANCHOR,2)),'Stop at a port to load one cargo. A ship holds two.'],[()=>plate('#b77f48',g=>blocks(g,DOLLAR,2)),'Sell at a $ market. $$ pays double.'],[()=>plate('#f2bb30',g=>{const a=type('30',19,INK);g.drawImage(a,-Math.round(a.width/2),-Math.round(a.height/2)-1)}),'First to $30 wins, or the richest when the cargo runs out.']]],
-   ['Ships and docks',[[()=>plate('#fff6dc',g=>blocks(g,HAMMER,2.300)),'The shipyard sells two new ships, for $10 each.'],[snap('g2',ship('#4c9d49',['oil','oil','banana','coffee'],'t'),46,33,2.120,{y:.400}),'A tanker holds four.'],[snap('g3',ship('#ee7c20',['coffee','oil'],'f'),46,28,2.260),'A speedster sails two more steps a go.'],[()=>plate('#d1301f',g=>{g.fillStyle=INK;g.fillRect(-5,-11,10,22);g.fillStyle='#fff6dc';g.fillRect(-3,-9,6,18)}),'Three ships fill a dock. Nobody can pass it.'],[snap('g4',()=>{const o=new T3.Group(),a=ship('#8a55b8',[])(),b=ship('#ffc928',['banana'])();a.position.set(-.520,0,.560);b.position.set(.480,0,-.560);o.add(a,b);return o},46,36,2.900),'Land on another ship to take a cargo and send it home.']]],
+  return[['How to play',[[die,'Tap the dice to roll.'],[snap('g1',ship(PAINTS[0][1],['oil','banana']),46,30,2.020),'Tap a ship, then the last step of its route.'],[()=>plate('#fff6dc',g=>blocks(g,ANCHOR,2)),'Stop at a port to load one cargo. A ship holds two.'],[()=>plate('#b77f48',g=>blocks(g,DOLLAR,2)),'Sell at a $ market. $$ pays double.'],[()=>plate('#f2bb30',g=>{const a=type('30',19,INK);g.drawImage(a,-Math.round(a.width/2),-Math.round(a.height/2)-1)}),'First to $30 wins, or the richest when the cargo runs out.']]],
+   ['Ships and docks',[[()=>plate('#fff6dc',g=>blocks(g,HAMMER,2.300)),'The shipyard sells two new ships, for $10 each.'],[snap('g2',ship(PAINTS[4][1],['oil','oil','banana','coffee'],'t'),46,33,2.120,{y:.400}),'A tanker holds four.'],[snap('g3',ship(PAINTS[6][1],['coffee','oil'],'f'),46,28,2.260),'A speedster sails two more steps a go.'],[()=>plate('#d1301f',g=>{g.fillStyle=INK;g.fillRect(-5,-11,10,22);g.fillStyle='#fff6dc';g.fillRect(-3,-9,6,18)}),'Three ships fill a dock. Nobody can pass it.'],[snap('g4',()=>{const o=new T3.Group(),a=ship(PAINTS[5][1],[])(),b=ship(PAINTS[1][1],['banana'])();a.position.set(-.520,0,.560);b.position.set(.480,0,-.560);o.add(a,b);return o},46,34,3.180),'Land on another ship to take a cargo and send it home.']]],
    ['Dangers',[[()=>plate('#0a1230',g=>eddy(g,0,0,12)),'Storms block the way. A caught ship loses its cargo, and five goes.'],[()=>plate('#0c1a3d',g=>{eddy(g,0,0,7);g.fillStyle='#fff6dc';for(const [x,y,w,h] of [[-1,-12,2,1],[-2,-11,4,1],[-3,-10,6,1],[-3,9,6,1],[-2,10,4,1],[-1,11,2,1],[-13,-1,1,2],[-12,-2,1,4],[-11,-3,1,6],[10,-3,1,6],[11,-2,1,4],[12,-1,1,2]])g.fillRect(x,y,w,h)}),'Roll a 6 or land here, then drag the storm away.'],[()=>plate('#2b1a55',g=>blocks(g,SQUALL,1.900)),'A monsoon brings night, rain and three storms.'],[snap('g5',()=>corsair.clone(true),44,38,2.700,{y:.780,up:.420}),'Pirates near the oil rob ships with cargo.'],[()=>plate('#edc060',g=>blocks(g,QUERY,2.300)),'A chance card. Good luck, or bad.']]]]})();
 let pageAt=0;turnTo=n=>{pageAt=n;const [t,rows]=GUIDE[n];$('#help h2').setAttribute('aria-label',t);$('#help h2').replaceChildren(heading(t,24));$('#guide').replaceChildren(...rows.map(([pic,text])=>{const p=document.createElement('p'),c=pic(),d=sheet(c.width,c.height),q=document.createElement('span');d.getContext('2d').drawImage(c,0,0);q.innerHTML=cash(text);p.append(fit(d),q);return p}));$('#ok').textContent=n<GUIDE.length-1?'More':'Got it';$('#new').style.visibility=$('#cover').hidden?'':'hidden';$('#help').scrollTop=0};
 document.fonts?.load('19px "Black Sams Gold"').then(()=>{INKS.clear();DIGITS.clear();frame();if(told[0]&&!$('#turn').hidden)shout(...told);if(!$('#cover').hidden)drawCover()}).catch(()=>{});
@@ -874,7 +901,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
 let brushFor=0;function palette(p){brushFor=p;const h=$('#paints h2');h.replaceChildren(heading('Pick a colour',22));$('#pots').replaceChildren(...PAINTS.map(([name,tint],k)=>{const b=document.createElement('button'),c=sheet(61,46),g=c.getContext('2d'),on=HUE[p]===k,at=HUE.indexOf(k),pic=portrait(tint,p);lie(g,torn(59,43,71+k*3,on?{tint,all:1}:{}),0,0);g.drawImage(pic,-1,2);b.dataset.pot=k;b.setAttribute('aria-label',name+(on?', chosen':''));b.disabled=!!net&&at>=0&&at!==p&&net.who[at]==='human';b.append(fit(c));return b}));if(!$('#paints').open)$('#paints').showModal();play('tap')}
 function repaint(k){const p=brushFor,h=[...HUE],q=h.indexOf(k);$('#paints').close();play('seat',1);if(net)return net.tell({t:'paint',p,c:k});if(q>=0)h[q]=h[p];h[p]=k;dye(h);write('bermuda-paints',h);seats()}
 const toss=()=>net?net.ask({t:'roll'}):go(roll);
-function halt(){dusk.value=0;bolt.value=0;token++;tweens=[];if(rolling){rolling=null;cubes.forEach(b=>world.remove(b))}if(net)net.want=null;nod.visible=guides.visible=false;clearGhosts();picked=null;air.clear();calmed();swell.value=1;aimers=null;aiming=0;unpin();bound=0;putAway();clearTrail();document.querySelectorAll('.pop,.slip').forEach(d=>d.remove())}
+function halt(){dusk.value=0;bolt.value=0;token++;tweens=[];if(rolling){rolling=null;cubes.forEach(b=>world.remove(b))}if(net)net.want=null;nod.visible=guides.visible=false;clearGhosts();picked=null;air.clear();calmed();swell.value=1;aimers=null;aiming=0;plan=[];unpin();bound=0;putAway();clearTrail();document.querySelectorAll('.pop,.slip').forEach(d=>d.remove())}
 /* behind the start screen there is only open sea: rank upon rank of painted waves, the map kept back until the game begins */
 function showcase(){models.forEach(m=>scene.remove(m));models=[];$('#cover').hidden=false;$('#top').hidden=$('#bot').hidden=$('#turn').hidden=$('#pay').hidden=true;frame();drawCover()}
 function lobby(){halt();const s=G.seats;G=fresh();G.seats=s;phase='cover';save();showcase()}
@@ -915,7 +942,7 @@ function friends(){const kept=read('bermuda-hosting-2'),mine=!!kept&&kept.code==
     show(){G.seats=line.phase==='lobby'?line.who.map((w,p)=>w==='human'?p===line.you?'you':line.here[p]?'pal':'away':w==='bot'?'cpu':w):line.seats();if(!$('#cover').hidden)drawCover();else{chips();if(phase==='over'&&G.over!==null)button(verdict(G.over))}},
     hear(m){
       if(m.t==='seat'&&/^[0-9a-f]{48}$/.test(m.key))keep(INVITE,m.key);
-      else if(m.t==='state'){if(m.v!==4){let once;try{once=sessionStorage.getItem('bermuda-new');sessionStorage.setItem('bermuda-new','1')}catch(e){once=1}if(!once)return location.reload();return line.lose('Please reload the page')}
+      else if(m.t==='state'){if(m.v!==5){let once;try{once=sessionStorage.getItem('bermuda-new');sessionStorage.setItem('bermuda-new','1')}catch(e){once=1}if(!once)return location.reload();return line.lose('Please reload the page')}
         state='in';tries=0;Object.assign(line,{you:m.you,host:m.host,who:m.who,here:m.on,count:m.i+m.tape.length});dye(m.paint);
         if(m.phase==='lobby'){line.phase='lobby';if($('#cover').hidden){halt();G=fresh();showcase()}return line.show()}line.load(m)}
       else if(m.t==='play'){if(m.i!==line.count)return line.tell({t:'sync'});line.count+=m.items.length;line.queue.push(...m.items);line.pump()}

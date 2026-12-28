@@ -49,7 +49,7 @@ const LOOP = STEP.map((q, i) => ({ ...q, i })).filter(q => q.bay && !PORTAT.has(
 const MAP = { STEP, NEXT, PORTS, MARK, LOOP, LONG };
 
 /* ---------- fixed numbers ---------- */
-const CATCH = 2.05, GOAL = 30, ROOM = 2, SPURT = 2, FEE = 10, STORE = 5, LOST = 5, BOTTANK = .6, RANGE = { oil: [5, 10], banana: [3, 6], coffee: [1, 4] };
+const CATCH = 2.05, APART = 6, GOAL = 30, ROOM = 2, SPURT = 2, FEE = 10, STORE = 5, LOST = 5, BOTTANK = .6, RANGE = { oil: [5, 10], banana: [3, 6], coffee: [1, 4] };
 const LUCK = [-2, -1, -3, 1, 2, 3];
 const MID = k => (RANGE[k][0] + RANGE[k][1]) / 2, PAY = { oil: MID('oil') / 2.5, banana: MID('banana') / 2.5, coffee: MID('coffee') / 2.5 };
 const worth = b => b.hold.reduce((t, k) => t + PAY[k], 0), dear = b => [...b.hold].sort((x, y) => PAY[y] - PAY[x]), finest = b => dear(b)[0], drop = (b, k) => b.hold.splice(b.hold.indexOf(k), 1);
@@ -75,7 +75,7 @@ function newGame(seats, R = dice) {
 /* One player's go. Everything that happens is written on a tape, in order: phones play the tape back, and the referee
    can pick a half-finished go up again from the last full position and the tape. A question for a player is yielded. */
 class Go {
-  constructor(G, tape = [], R = dice) { this.G = structuredClone(G); this.tape = [...tape]; this.pos = 0; this.R = R; this.run = this.play(); this.need = this.run.next().value ?? null; }
+  constructor(G, tape = [], R = dice) { this.G = structuredClone(G); this.tape = [...tape]; this.pos = 0; this.R = R; this.plan = []; this.run = this.play(); this.need = this.run.next().value ?? null; }
   answer(a) { this.need = this.run.next(a).value ?? null; }
   /* the next thing on the tape, or a new one */
   mark(k, make) { if (this.pos < this.tape.length) { const it = this.tape[this.pos++]; if (it.k !== k) throw new Error('tape: wanted ' + k + ', found ' + it.k); return it; } const it = { k, ...make() }; this.tape.push(it); this.pos++; return it; }
@@ -110,15 +110,20 @@ class Go {
     };
     walk(b.at, []); return [...out.values()];
   }
+  /* the water a storm sweeps over: from where it is to where it has been told to go, if it has. No two of them ever come within six steps of one another */
+  eye(i) { return i ? this.G.more[i - 1] : this.G.tri; }
+  sweep(k) { const [a, c] = this.eye(k), p = this.plan.find(q => q[0] === k) || [k, a, c]; return [Math.min(a, p[1]), Math.max(a, p[1]), Math.min(c, p[2]), Math.max(c, p[2])]; }
   /* everywhere storm i could stop, moving along one line only */
-  tracks(i = 0, least = 2, aim = false) {
-    const G = this.G, [a, c] = i ? G.more[i - 1] : G.tri, out = [], look = rest => {
-      const ok = (x, z) => legal(x, z) && rest.every(q => Math.hypot(q[0] - x, q[1] - z) > 4.2);
+  tracks(i = 0, least = 2, must = false) {
+    const [a, c] = this.eye(i), rest = this.storms().map((_, k) => k).filter(k => k !== i).map(k => this.sweep(k)), out = [];
+    const clear = ([l, r, t, b], x, z) => Math.hypot(Math.max(0, l - Math.max(a, x), Math.min(a, x) - r), Math.max(0, t - Math.max(c, z), Math.min(c, z) - b));
+    for (const room of must ? [APART, 5, 4.2, 0] : [APART, 5, 4.2]) {
+      const ok = (x, z) => legal(x, z) && rest.every(q => clear(q, x, z) >= room);
       for (let x = -7.2; x <= 7.201; x += .2) if (Math.abs(x - a) >= least && ok(x, c)) out.push([x, c]);
       for (let z = TOP + .6; z <= END; z += .2) if (Math.abs(z - c) >= least && ok(a, z)) out.push([a, z]);
-    };
-    /* when all three are being sent, those still to be pointed will move out of the way */
-    look(this.storms().filter((_, k) => aim ? k < i : k !== i)); if (aim && !out.length) look([]); return out;
+      if (out.length || !rest.length) break;
+    }
+    return out;
   }
   aimed(x, z, i = 0) {
     const [a, c] = i ? this.G.more[i - 1] : this.G.tri, all = this.tracks(i, 1.6, true), flat = Math.abs(x - a) >= Math.abs(z - c), on = all.filter(q => flat ? q[1] === c && (q[0] - a) * (x - a) > 0 : q[0] === a && (q[1] - c) * (z - c) > 0);
@@ -169,14 +174,14 @@ class Go {
   }
   /* one storm, or in the monsoon all three: pointed one after another, then sent off together. They stay where they are put until this player's next go */
   *steer() {
-    const G = this.G, all = G.wet > 0, list = [];
-    for (const i of all ? [0, 1, 2] : [0]) { const q = yield* this.ask('aim', { i }); list.push([i, q.x, q.z]); if (i) G.more[i - 1] = [q.x, q.z]; else G.tri = [q.x, q.z]; }
-    for (const [i] of list) G.hold[i] = this.seated().length; this.fly(list); this.pass();
+    const G = this.G, all = G.wet > 0, list = this.plan = [];
+    for (const i of all ? [0, 1, 2] : [0]) { const q = yield* this.ask('aim', { i }); list.push([i, q.x, q.z]); }
+    for (const [i] of list) G.hold[i] = this.seated().length; this.fly(list); this.plan = []; this.pass();
   }
   drift(i, far) {
     return this.mark('wind', () => {
       const G = this.G, R = this.R; let q;
-      if (far) { for (let k = 0; k < 300 && !q; k++) { const x = (R.coin() - .5) * 14.4, z = TOP + .6 + R.coin() * (END - TOP - .6); if (legal(x, z) && [G.tri, ...G.more].every(q => Math.hypot(q[0] - x, q[1] - z) > 4.4)) q = [x, z]; } q ??= [0, 6.3 * LONG]; }
+      if (far) { let best = [-1, 0, 6.3 * LONG]; for (let k = 0; k < 400 && !q; k++) { const x = (R.coin() - .5) * 14.4, z = TOP + .6 + R.coin() * (END - TOP - .6); if (!legal(x, z)) continue; const d = Math.min(...[G.tri, ...G.more].map(q => Math.hypot(q[0] - x, q[1] - z))); if (d >= APART + .5) q = [x, z]; else if (d > best[0]) best = [d, x, z]; } q ??= best.slice(1); }
       else { const from = i ? G.more[i - 1] : G.tri, all = this.tracks(i), near = all.filter(q => Math.abs(q[0] - from[0]) + Math.abs(q[1] - from[1]) < 11), list = near.length ? near : all.length ? all : [from]; q = list[R.rnd(list.length)]; }
       return { x: q[0], z: q[1] };
     });
@@ -193,7 +198,7 @@ class Go {
     G.hold = G.hold.map(n => Math.max(0, n - 1));
     const s = this.seated(); if (!s.includes(G.first)) G.first = s[0]; const n = s[(s.indexOf(G.turn) + 1) % s.length];
     G.pirate = (G.pirate + 1) % LOOP.length;
-    const blow = list => this.fly(list.map(i => { const q = this.drift(i); return [i, q.x, q.z]; }));
+    const blow = free => { const list = this.plan = []; for (const i of free) { const q = this.drift(i); list.push([i, q.x, q.z]); } this.fly(list); this.plan = []; };
     if (G.wet) { G.wet--; if (!G.wet) G.more = []; else if (G.wet < s.length * 2 && free.length) blow(free); }
     else if (n === G.first && free[0] === 0) blow([0]);
     for (const b of this.fleet(G.turn)) if (b.gone && !b.fresh && !--b.gone) {
@@ -214,7 +219,7 @@ class Go {
     if (need.k === 'sail') return { o: this.choose(need.opts) };
     if (need.k === 'yard') return { a: this.wants(G.boats[need.b]) ? this.R.coin() < BOTTANK ? 0 : 1 : 2 };
     if (need.k === 'offer') return { a: need.bid > MID(need.good) || R.coin() < .3 ? 0 : 1 };
-    if (need.k === 'aim') { let best = [-9, ...(need.i ? G.more[need.i - 1] : G.tri)]; const all = this.tracks(need.i, 2, true); for (let k = 0; k < 14 && all.length; k++) { const [x, z] = all[R.rnd(all.length)], s = G.boats.reduce((t, b) => t + (this.lit(b, x, z) ? (b.p === G.turn ? -3 : 1) * (1.5 + worth(b)) : 0), R.coin()); if (s > best[0]) best = [s, x, z]; } return { x: best[1], z: best[2] }; }
+    if (need.k === 'aim') { let best = [-9, ...(need.i ? G.more[need.i - 1] : G.tri)]; const all = this.tracks(need.i); for (let k = 0; k < 14 && all.length; k++) { const [x, z] = all[R.rnd(all.length)], s = G.boats.reduce((t, b) => t + (this.lit(b, x, z) ? (b.p === G.turn ? -3 : 1) * (1.5 + worth(b)) : 0), R.coin()); if (s > best[0]) best = [s, x, z]; } return { x: best[1], z: best[2] }; }
   }
   wants(b) { const G = this.G; return G.cash[b.p] >= FEE && G.cash[b.p] < GOAL - 4 && G.stock.reduce((t, n) => t + n, 0) >= 5 && this.fleet(b.p).every(plain); }
   choose(opts) {
@@ -341,7 +346,7 @@ class Room {
 
   /* ---- telling phones ---- */
   present() { const on = [false, false, false, false]; for (const at of this.lines.values()) on[at.seat] = true; return on; }
-  view(seat, bare) { const r = this.r; return { t: 'state', v: 4, paint: r.paint, you: seat, host: 0, phase: r.phase, who: r.seats.map(s => s.who), on: this.present(), snap: r.snap, i: r.count - (bare ? 0 : r.tape.length), tape: bare ? [] : r.tape }; }
+  view(seat, bare) { const r = this.r; return { t: 'state', v: 5, paint: r.paint, you: seat, host: 0, phase: r.phase, who: r.seats.map(s => s.who), on: this.present(), snap: r.snap, i: r.count - (bare ? 0 : r.tape.length), tape: bare ? [] : r.tape }; }
   tellLobby() { this.cast(p => this.view(p)); }
   here() { this.cast(() => ({ t: 'here', on: this.present(), host: 0, who: this.r.seats.map(s => s.who) })); }
   cast(make) { for (const [l, at] of [...this.lines]) l.say(make(at.seat)); }
