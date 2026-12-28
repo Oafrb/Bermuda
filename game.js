@@ -269,12 +269,14 @@ const lamp=(s,q)=>{const l=new T3.DirectionalLight(0xfff0cf,.78);l.position.set(
 lamp(scene,2048);lamp(above,1024);
 
 /* ---------- things on the board ---------- */
-const load=new T3.TextureLoader(),tex=(f,k=1)=>{const t=load.load(f);t.wrapS=t.wrapT=T3.MirroredRepeatWrapping;t.repeat.set(k,k);return t};
+/* a picture from a file. Until it arrives a painted stand-in is used, and it is asked for again as often as it takes, so a dropped connection never leaves the sea or the islands black */
+const tex=(f,k,tones)=>{const c=sheet(64,64),g=c.getContext('2d');for(let y=0;y<64;y+=2)for(let x=0;x<64;x+=2){g.fillStyle=tones[Math.floor(Math.random()*tones.length)];g.fillRect(x,y,2,2)}const t=new T3.Texture(c);t.wrapS=t.wrapT=T3.MirroredRepeatWrapping;t.repeat.set(k,k);t.needsUpdate=true;
+  let done=false;const get=n=>{if(done)return;const i=new Image(),late=setTimeout(()=>get(n+1),12000);i.onload=()=>{clearTimeout(late);if(done)return;done=true;t.image=i;t.needsUpdate=true};i.onerror=()=>{clearTimeout(late);setTimeout(()=>get(n+1),Math.min(5000,300*2**n))};i.src=f+(n?'?'+n:'')};get(0);return t};
 const dark0=()=>new T3.MeshBasicMaterial({color:0x11253a,side:T3.BackSide}),NAVY=0x11253a,lam=(c,o)=>new T3.MeshLambertMaterial({color:c,...o}),dark=new T3.MeshBasicMaterial({color:NAVY,side:T3.BackSide});
 const mesh=(g,m,cast=true)=>{const o=new T3.Mesh(g,m);o.castShadow=cast;o.receiveShadow=true;return o};
 /* heavy outline: the same shape, slightly larger, turned inside out */
 const lined=(g,m,x=1.12,y=1.12,z=1.12)=>{const a=new T3.Group(),b=mesh(g,m);g.computeBoundingBox();const c=g.boundingBox.getCenter(V(0,0,0)),o=new T3.Mesh(g,dark);o.scale.set(x,y,z);o.position.set(c.x*(1-x),c.y*(1-y),c.z*(1-z));a.add(b,o);return a};
-const water=mesh(new T3.PlaneGeometry(120,120),new T3.MeshLambertMaterial({map:tex('sea.jpg',3)}),false);water.rotation.x=-PI/2;water.scale.y=LONG;scene.add(water);
+const water=mesh(new T3.PlaneGeometry(120,120),new T3.MeshLambertMaterial({map:tex('sea.jpg',3,['#4fa3b4','#4a9db0','#55a9b8','#4797ab'])}),false);water.rotation.x=-PI/2;water.scale.y=LONG;scene.add(water);
 /* the painted sea is never quite still: the picture itself sways, faint crests travel over it, and both grow stronger round a storm */
 const swayT={value:0},EDDIES=[0,1,2].map(()=>V(0,0,0));water.material.onBeforeCompile=k=>{k.uniforms.wt=swayT;k.uniforms.wS={value:EDDIES};
   k.vertexShader='varying vec2 wp;\n'+k.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nwp=(modelMatrix*vec4(position,1.)).xz;');
@@ -418,7 +420,7 @@ function works(){const o=new T3.Group(),red=lam(0xc2472f),steel=lam(0x8fa3ae),ad
   for(const [i,a] of [[0,.05],[1,-.08],[2,.04]]){const p=box(.620,.070,.460,steel,-.020,.040+i*.085,-1.220,1.090,1.200,1.120);p.rotation.y=a}return o}
 
 /* ports */
-const isleTex=tex('isles.jpg',1),DECK=.370;isleTex.wrapS=isleTex.wrapT=T3.ClampToEdgeWrapping;isleTex.anisotropy=8;
+const isleTex=tex('isles.jpg',1,['#e8d092','#e2c784','#ecd79e','#d9c07c']),DECK=.370;isleTex.wrapS=isleTex.wrapT=T3.ClampToEdgeWrapping;isleTex.anisotropy=8;
 const plank=paint(64,128,g=>{for(let i=0;i<8;i++){g.fillStyle=['#b98450','#a8733f','#c49260','#b07c48'][(i*3)%4];g.fillRect(0,i*16,64,16);g.fillStyle='rgba(70,38,14,.28)';for(let k=0;k<4;k++)g.fillRect(rnd(40),i*16+3+k*3,14+rnd(20),1);g.fillStyle='#4c2a10';g.fillRect(0,i*16+14,64,2);g.fillRect(5,i*16+6,2,2);g.fillRect(57,i*16+6,2,2)}});
 const PALMS=[],posts=[],beam=lam(0x6d431f);
 const land=new T3.Group();
@@ -881,8 +883,12 @@ async function refit(b){if(!fits(b)||G.cash[b.p]<FEE)return false;const old=mode
   else{a=net?(await net.next('yard')).a:wants(b)?b.tank?1:b.fast?0:Math.random()<.600?0:1:2;if(a<2)await deal('Shipyard',`${who(b.p)} buys ${half?a?'new engines':'a bigger hold':a?'a speedster':'a tanker'} for $${FEE}.`,[],0,yardArt)}if(a>1)return false;
   old.cargo.getWorldPosition(at);G.cash[b.p]-=FEE;play('fee');pop(at,'-$'+FEE);chips();await wait(420);play('hammer');await tween(620,t=>{old.position.y=Math.abs(Math.sin(t*PI*4))*.160;old.rotation.z=Math.sin(t*PI*8)*.090});
   b[a?'fast':'tank']=true;const m=makeBoat(TINT[b.p],0,kit(b));models[b.id]=m;scene.remove(old);scene.add(m);const q=pose(b);put(b,q);stow(b);splash(q);play('launch');await tween(520,t=>{const u=Math.sin(t*PI);m.position.y=q.y+u*.700;m.scale.setScalar(BS*(.700+.300*ease(t)+.160*u))});put(b,q);await wait(420);clearTrail();return false}
+/* one hull coming down on another: rings of foam, and a crown of spray thrown up all round */
+const DROP=new T3.BoxGeometry(1,1,1);
+function burst(q){wash(q.x,q.z,.480);const n=CALM?8:26,m=launch(new T3.InstancedMesh(DROP,new T3.MeshBasicMaterial({color:0xffffff}),n)),d=new T3.Object3D(),tones=['#ffffff','#ffffff','#d9f3f7','#a9dbe8'].map(c=>new T3.Color(c)),bits=[...Array(n)].map((_,i)=>{m.setColorAt(i,tones[i%4]);const a=i/n*PI*2+Math.random()*.300;return{a,v:.900+Math.random()*1.100,h:1.300+Math.random()*1.500,k:.090+Math.random()*.090}});m.frustumCulled=false;m.renderOrder=4;
+  tween(760,t=>{bits.forEach((b,i)=>{const o=.450+b.v*t;d.position.set(q.x+Math.cos(b.a)*o,.100+b.h*4*t*(1-t)*.620,q.z+Math.sin(b.a)*o);d.scale.setScalar(b.k*(1-t*t*.850));d.updateMatrix();m.setMatrixAt(i,d.matrix)});m.instanceMatrix.needsUpdate=true}).then(()=>{land1(m);m.material.dispose()})}
 /* landing right on another player's ship: take its best cargo, or for a tanker as much as it can hold, and send it back to port. It always gets there empty */
-async function ram(b,foe){const grab=haul(foe,Math.min(take(b),cap(b)-b.hold.length)),from=V(0,0,0),to=V(0,0,0),m=models[foe.id];play('ram');await wait(260);
+async function ram(b,foe){const grab=haul(foe,Math.min(take(b),cap(b)-b.hold.length)),from=V(0,0,0),to=V(0,0,0),m=models[foe.id];play('ram');burst(pose(b));await wait(260);
   for(const k of grab){m.cargo.getWorldPosition(from);models[b.id].cargo.getWorldPosition(to);drop(foe,k);stow(foe);await hop(k,from,to);b.hold.push(k);stow(b);play(k);await wait(grab.length>2?60:grab.length>1?120:320)}
   if(foe.hold.length){foe.hold=[];stow(foe);splash(m.position);play('drop')}
   moor(foe);const a=m.position.clone(),q=pose(foe),r0=m.rotation.y;let d=(q.r-r0)%(2*PI);if(d<0)d+=2*PI;play('back');await tween(900,t=>{const e=ease(t),u=Math.sin(t*PI);m.position.set(a.x+(q.x-a.x)*e,a.y+(q.y-a.y)*e+u*2.600,a.z+(q.z-a.z)*e);m.rotation.set(0,r0+(d+2*PI)*e,u*.250)});put(foe,q);play('bell');await wait(220)}
@@ -1091,7 +1097,7 @@ function enter(){$('#cover').hidden=true;$('#top').hidden=$('#pay').hidden=false
 /* Every die, price, storm and coin comes from the referee as a list of things that happened. This phone acts them out in order,
    and at the start of each go it takes the referee's position as the truth, whatever it had itself */
 /* the files of one release carry one stamp, so a phone never mixes old ones with new */
-const STAMP='?v=7073b7cbbe';const bring=src=>new Promise((yes,no)=>{const e=document.createElement('script');e.src=src;e.onload=yes;e.onerror=no;document.head.append(e)});
+const STAMP='?v=5bfba6f284';const bring=src=>new Promise((yes,no)=>{const e=document.createElement('script');e.src=src;e.onload=yes;e.onerror=no;document.head.append(e)});
 const away=code=>{history.replaceState(null,'',location.pathname+location.search+(code?'#'+code:''));location.reload()},flag=(v)=>{try{const was=sessionStorage.getItem('bermuda-in');if(v)sessionStorage.setItem('bermuda-in',v);else sessionStorage.removeItem('bermuda-in');return was}catch(e){return null}};
 /* start a game: this phone makes the code and the key to its own seat, and will be the one that keeps the game */
 function open8(){const b=new Uint8Array(1);let code='';while(code.length<8){crypto.getRandomValues(b);if(b[0]<248)code+=LETTERS[b[0]%31]}const k=[...crypto.getRandomValues(new Uint8Array(24))].map(v=>v.toString(16).padStart(2,'0')).join('');keep(code,k);write('bermuda-hosting-2',{code,token:k.slice(0,20),r:null});away(code)}
