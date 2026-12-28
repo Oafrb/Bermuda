@@ -281,6 +281,18 @@ const mesh=(g,m,cast=true)=>{const o=new T3.Mesh(g,m);o.castShadow=cast;o.receiv
 /* heavy outline: the same shape, slightly larger, turned inside out */
 const lined=(g,m,x=1.12,y=1.12,z=1.12)=>{const a=new T3.Group(),b=mesh(g,m);g.computeBoundingBox();const c=g.boundingBox.getCenter(V(0,0,0)),o=new T3.Mesh(g,dark);o.scale.set(x,y,z);o.position.set(c.x*(1-x),c.y*(1-y),c.z*(1-z));a.add(b,o);return a};
 const water=mesh(new T3.PlaneGeometry(120,120),new T3.MeshLambertMaterial({map:tex('sea.jpg',3)}),false);water.rotation.x=-PI/2;water.scale.y=LONG;scene.add(water);
+/* the painted sea is never quite still: the picture itself sways, faint crests travel over it, and both grow stronger round a storm */
+const swayT={value:0},EDDIES=[0,1,2].map(()=>V(0,0,0));water.material.onBeforeCompile=k=>{k.uniforms.wt=swayT;k.uniforms.wS={value:EDDIES};
+  k.vertexShader='varying vec2 wp;\n'+k.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nwp=(modelMatrix*vec4(position,1.)).xz;');
+  k.fragmentShader='varying vec2 wp;uniform float wt;uniform vec3 wS[3];\n'+k.fragmentShader.replace('#include <map_fragment>',`float st=0.;for(int i=0;i<3;i++){float d=distance(wp,wS[i].xy);st=max(st,wS[i].z*(1.-smoothstep(1.6,5.6,d)));}
+    vec2 sw=vec2(sin(wp.y*1.30+wt*.70)+.6*sin(wp.x*.90-wp.y*2.10+wt*1.05),cos(wp.x*1.10-wt*.60)+.6*sin(wp.x*2.30+wp.y*.80-wt*.95));
+    sw+=st*1.5*vec2(sin(wp.y*3.10+wt*2.3),cos(wp.x*2.90-wt*2.1));
+    vec4 texelColor=mapTexelToLinear(texture2D(map,vUv+sw*vec2(.0016,-.0016/${LONG.toFixed(3)})));
+    float cr=sin(wp.y*2.10+wp.x*.75+1.7*sin(wp.x*.62+wt*.22)+.8*sin(wp.y*.47-wt*.17)-wt*.85),brk=sin(wp.x*1.70-wp.y*.60+wt*.31)*sin(wp.x*.53+wp.y*.91-wt*.23);
+    float lift=smoothstep(.80,.97,cr)*smoothstep(.05,.45,brk);
+    float ch=sin(wp.x*3.30+2.2*sin(wp.y*1.10+wt*.9)-wt*1.9)*sin(wp.y*2.90-wt*1.4);
+    texelColor.rgb*=1.+.022*cr;texelColor.rgb+=lift*vec3(.085,.095,.085)+st*(smoothstep(.62,.86,ch)*vec3(.12,.14,.15)-smoothstep(.35,.9,-ch)*.055);
+    diffuseColor*=texelColor;`)};
 
 const hullPath=(c,L,B)=>{c.moveTo(-L*.5,-B*.36);c.lineTo(-L*.5,B*.36);c.quadraticCurveTo(-L*.46,B*.5,-L*.3,B*.5);c.lineTo(L*.06,B*.5);c.quadraticCurveTo(L*.24,B*.46,L*.5,0);c.quadraticCurveTo(L*.24,-B*.46,L*.06,-B*.5);c.lineTo(-L*.3,-B*.5);c.quadraticCurveTo(-L*.46,-B*.5,-L*.5,-B*.36)};
 const BERTH=2.480,GAP=1.060;
@@ -305,8 +317,6 @@ const FORK={J1:[0,1],J5:[1,-1],F:[-1,0]},WHAT=['..kkkkk.','.kkkkkkk','.kk..kkk',
   const turned=m=>SIDE?[...m[0]].map((_,j)=>m.map(l=>l[m[0].length-1-j]).join('')):m,stamp=(rows,[x,y])=>{const m=turned(rows),w=m[0].length>>1,v=m.length>>1;m.forEach((l,j)=>[...l].forEach((k,i)=>{if(k!=='.')px(x-w+i,y-v+j,TONE[k])}))};
   const hull=(L,B)=>g=>{boat(g,L,B);g.fill()},line=(L,B,w,n)=>g=>{boat(g,L,B);if(n){const [bow,all]=girth(L,B),p=all/n;g.setLineDash([p*.660,p*.340]);g.lineDashOffset=p*.330-bow}g.lineWidth=w;g.stroke();g.lineDashOffset=0},
     girth=(L,B)=>{let [x,y]=[0,0],s=0,bow=0;const to=(a,b)=>{s+=Math.hypot(a-x,b-y);x=a;y=b;if(Math.abs(b)<1e-6&&a>0)bow=s};hullPath({moveTo(a,b){x=a;y=b},lineTo:to,quadraticCurveTo(c,d,a,b){const u=x,v=y;for(let i=1;i<=16;i++){const t=i/16,m=1-t;to(m*m*u+2*m*t*c+t*t*a,m*m*v+2*m*t*d+t*t*b)}}},L,B);return[bow,s]};
-  /* the pirates' waters, fenced off in red */
-  {const f=sheet(W,H),k=f.getContext('2d',{willReadFrequently:true});k.scale(D,D);k.translate(8.500,LEN/2);k.strokeStyle='#000';k.lineWidth=.125;k.setLineDash([.375,.250]);shore(1.030,k);k.stroke();bite(k,W,H,'#b7301f',110);h.drawImage(f,0,0)}
   PORTS.forEach(P=>{for(const k of [-1,0,1]){const u=BERTH+.110,v=k*GAP,at=spot(P.x+P.ox*u-P.oz*v,P.z+P.oz*u+P.ox*v);shape(at,P.turn+PI,'#fff8e6',line(1.840,.720,.120));P.ox&&!SIDE||P.oz&&SIDE?stamp(TINY,[at[0]-(SIDE?2:0),at[1]-(SIDE?0:2)]):stamp(SMALL,at)}});
   /* a parting of the ways: a chart-maker's roundel with a barred rim, and one bold arrow that splits in two. The arrow is built from whole pixels and then set dead centre */
   const roundel=([X,Y],[dx,dz])=>{const R=17,on=new Set(),set=(x,y)=>on.add(x+','+y),has=(x,y)=>on.has(x+','+y);
@@ -322,7 +332,7 @@ const FORK={J1:[0,1],J5:[1,-1],F:[-1,0]},WHAT=['..kkkkk.','.kkkkkkk','.kk..kkk',
   STEP.forEach((s,i)=>{const port=PORTAT.get(i),dot=MARK.get(i),at=spot(s.x,s.z);
     if(NEXT[i].length>1)roundel(at,FORK[Object.keys(FORK).find(k=>ID[k]===i)]);
     /* the way into a port: a gold plate with an anchor on it, or a hammer at the shipyard */
-    else if(port!==undefined){shape(at,s.r,INK,hull(1.920,1.180));shape(at,s.r,'#e3a51f',hull(1.740,1.000));shape(at,s.r,INK,hull(1.500,.800));shape(at,s.r,'#f6e6bd',hull(1.420,.720));stamp(PORTS[port].kind==='yard'?HAMMER:SMALL.map(l=>l.replace(/v/g,'k')),at)}
+    else if(port!==undefined){shape(at,s.r,INK,hull(1.920,1.180));shape(at,s.r,'#e3a51f',hull(1.740,1.000));shape(at,s.r,INK,hull(1.500,.800));shape(at,s.r,'#f6e6bd',hull(1.420,.720));stamp(SMALL.map(l=>l.replace(/v/g,'k')),at)}
     else if(dot){shape(at,s.r,INK,hull(1.960,1.480));shape(at,s.r,{s:'#6aa3f5',c:'#fbe9b8',m:'#ab84ec'}[dot],hull(1.820,1.340));shape(at,s.r,{s:'#0c1a3d',c:'#e2ad48',m:'#2b1a55'}[dot],hull(1.690,1.210));
       /* steer the storm: a little galaxy with an arrow each way it can be sent */
       if(dot==='s'){eddy(h,at[0]+.500,at[1]+.500,5);for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]])for(const [n,w] of [[7,1],[7,0],[7,-1],[8,0]])px(at[0]+u*n+(v?w:0),at[1]+v*n+(u?w:0),'#fff6dc')}else stamp(dot==='m'?SQUALL:WHAT,at)}
@@ -461,7 +471,11 @@ let roar=0;function breeze(dt){let most=0;PALMS.forEach((p,i)=>{let near=0,a=-.5
     const lean=.030+.032*Math.sin(p.t)+w*(.150+.090*Math.sin(p.t*1.370+1)+.050*Math.sin(p.t*2.900));axis.set(Math.sin(p.a),0,-Math.cos(p.a));nodding.setFromAxisAngle(axis,lean);bend.compose(V(p.wx,.160,p.wz),nodding,ONE);stem.multiplyMatrices(bend,p.base);
     head.multiplyMatrices(stem,p.crown);eul.set(Math.sin(p.t*1.900+2)*(.025+.110*w),Math.sin(p.t*1.270)*(.050+.200*w),Math.sin(p.t*2.300)*(.030+.130*w));leaf.makeRotationFromEuler(eul);head.multiply(leaf);
     WOODS[0].setMatrixAt(i,stem);WOODS[1].setMatrixAt(i,head);WOODS[2].setMatrixAt(i,head);leaf.multiplyMatrices(head,low);WOODS[3].setMatrixAt(i,leaf)});for(const q of WOODS)q.instanceMatrix.needsUpdate=true;
-  roar+=(Math.max(most*.700,dusk.value)-roar)*Math.min(1,dt*1.200);tide.value+=dt*(.170+.260*roar);chop.value=roar}
+  roar+=(Math.max(most*.700,dusk.value)-roar)*Math.min(1,dt*1.200);swayT.value+=dt*(CALM?.250:1);EYE.forEach((e,i)=>EDDIES[i].set(e.position.x,e.position.z,e.visible?.550+.450*dusk.value:0));candles();flap();tide.value+=dt*(.170+.260*roar);chop.value=roar}
+/* a candle either side of every hut's door: a few pixels of flame and a breath of light, never quite steady */
+const WICKS=[],FLAME=(()=>{const c=sheet(7,10),g=c.getContext('2d');['...k...','..kok..','..kok..','.koyok.','.koyok.','koywyok','koywyok','.kwwwk.','.kccck.','.kccck.'].forEach((l,y)=>[...l].forEach((q,x)=>{if(q!=='.'){g.fillStyle={o:'#ff9a2e',y:'#ffd44a',w:'#fffbe0',k:'#3a1c0c',c:'#fff1cf'}[q];g.fillRect(x,y,1,1)}}));const t=new T3.CanvasTexture(c);t.magFilter=t.minFilter=T3.NearestFilter;t.generateMipmaps=false;return t})(),HAZE=paint(32,32,g=>{const q=g.createRadialGradient(16,16,1,16,16,16);q.addColorStop(0,'#ffb347');q.addColorStop(.300,'#a8541a');q.addColorStop(1,'#000000');g.fillStyle=q;g.fillRect(0,0,32,32)});
+for(const P of PORTS)if(P.goods)for(const z of [-1.060,-.340]){const [x,w]=P.spot(.560,z),f=new T3.Sprite(new T3.SpriteMaterial({map:FLAME,alphaTest:.500})),h=new T3.Sprite(new T3.SpriteMaterial({map:HAZE,blending:T3.AdditiveBlending,transparent:true,depthWrite:false}));f.center.set(.5,0);f.position.set(x,.420,w);h.position.set(x,.560,w);scene.add(f,h);WICKS.push({f,h,k:WICKS.length*2.700})}
+function candles(){const dark=dusk.value;for(const {f,h,k} of WICKS){const c=CALM?0:.5*Math.sin(clock*7.300+k)+.3*Math.sin(clock*13.100+k*2.300)+.2*Math.sin(clock*23+k*.700),dip=CALM?0:Math.max(0,Math.sin(clock*1.100+k*3)-.900)*4;f.scale.set(.270,.386*(1+.160*c-.500*dip),1);f.center.x=.5+.060*c;h.material.opacity=(.300+.260*dark)*(1+.260*c-.700*dip);h.scale.setScalar((1.000+.500*dark)*(1+.060*c))}}
 /* the tide: small waves run up every beach, one behind another, and fade out on the sand */
 const tide={value:0},chop={value:0};{const pos=[],at=[],idx=[],A=72;PORTS.forEach((P,n)=>{const v0=pos.length/3;for(let k=0;k<=A;k++){const a=k/A*PI*2,q=P.edge(a);for(const [f,u] of [[.940,0],[1.340,1]]){const [x,z]=P.spot(q*f*Math.cos(a),q*f*Math.sin(a));pos.push(x,.040,z);at.push(u,a,n)}}for(let k=0;k<A;k++){const a=v0+k*2;idx.push(a,a+2,a+1,a+1,a+2,a+3)}});
   const g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute(pos,3));g.setAttribute('at',new T3.Float32BufferAttribute(at,3));g.setIndex(idx);
@@ -562,10 +576,33 @@ const dot=new T3.Object3D();function whirl(dt){const g=mood;g.rate+=(g.want*(1+.
     const h=u.hot.value,m=u.motes;m.visible=h>.040;if(m.visible){for(const d of m.userData){const p=(clock*(.420+.300*d.v)+d.i*.137)%1,r=3.300*(1-p)**1.300+.300,a=d.a+5.500*p*p+clock*.300;dot.position.set(r*Math.cos(a),.200+1.250*p,r*Math.sin(a));dot.rotation.set(0,-a,0);dot.scale.setScalar(Math.max(.001,h*(.060+.055*d.v)*Math.min(1,p*5)*Math.min(1,(1-p)*6)));dot.updateMatrix();m.setMatrixAt(d.i,dot.matrix)}m.instanceMatrix.needsUpdate=true}}}
 const EMBER=new T3.Color(0x9cc6ff),FLASH=new T3.Color(0xbcd2ff),glow=new T3.PointLight(0x9cc6ff,.7,6,1.500);glow.position.y=1;tri.add(glow);
 
-/* pirates: a black-sailed schooner */
-const corsair=new T3.Group();let bound=0;{const wood=lam(0x4a2f1c),sail=new T3.MeshLambertMaterial({color:0x23262e,side:T3.DoubleSide}),add=(q,x,y,z)=>{q.position.set(x,y,z);corsair.add(q);return q};add(lined(slipG,wood,1.110,1.200,1.260),0,0,0);add(lined(new T3.BoxGeometry(.300,.170,.340),lam(0x6d431f),1.180,1.120,1.200),-.360,.390,0);
-  for(const [x,h,w] of [[.200,1.150,.860],[-.170,1.350,1.000]]){add(mesh(new T3.CylinderGeometry(.028,.036,h,6),lam(0x2a1a0f)),x,h/2+.200,0);const c=add(lined(new T3.BoxGeometry(.050,h*.560,w),sail,2.200,1.080,1.060),x+.070,h*.560+.200,0);c.rotation.z=.470}
-  const f=add(mesh(new T3.BoxGeometry(.300,.190,.030),new T3.MeshBasicMaterial({color:0xc4281c})),-.330,1.600,0);bake(corsair);corsair.scale.setScalar(1.320);corsair.position.set(LOOP[0].x,0,LOOP[0].z);scene.add(corsair)}
+/* pirates: a black-sailed ship with a raised stern, guns along the side, and the skull and bones on her mainsail */
+const corsair=new T3.Group(),SAILS=[];let bound=0;{const wood=lam(0x5a3519),pale=lam(0x9a6a3a),rail=lam(0x3a2110),gold=lam(0xe0a52e),iron=lam(0x1a1c22),add=(q,x,y,z)=>{q.position.set(x,y,z);corsair.add(q);return q},box=(w,h,d,m,x,y,z,k)=>add(k?lined(new T3.BoxGeometry(w,h,d),m,...k):mesh(new T3.BoxGeometry(w,h,d),m),x,y,z);
+  add(lined(hullOf(hullPath,1.640,.660,.340,.200),wood,1.090,1.180,1.220),0,0,0);
+  const deck=new T3.Shape();hullPath(deck,1.380,.480);const dg=new T3.ShapeGeometry(deck,4);dg.rotateX(-PI/2);add(mesh(dg,pale),-.020,.352,0);for(const z of [-.120,0,.120])box(1.000,.006,.016,rail,-.080,.356,z);
+  /* the stern castle, its lit windows and lantern */
+  box(.400,.200,.560,wood,-.600,.430,0,[1.140,1.120,1.120]);box(.330,.020,.460,pale,-.590,.540,0);for(const z of [-.250,.250])box(.400,.070,.040,gold,-.600,.565,z);box(.040,.070,.520,gold,-.790,.565,0);for(const z of [-.160,0,.160])add(mesh(new T3.BoxGeometry(.020,.090,.090),new T3.MeshBasicMaterial({color:0xffd766})),-.812,.420,z);
+  add(lined(new T3.BoxGeometry(.090,.120,.090),new T3.MeshBasicMaterial({color:0xffc23e}),1.500,1.350,1.500),-.830,.690,0);
+  /* guns, a hatch, and the spar over the bow */
+  for(const k of [-1,1])for(const x of [-.260,-.020,.220]){const c=add(mesh(new T3.CylinderGeometry(.034,.044,.200,7),iron),x,.300,k*.360);c.rotation.x=PI/2}
+  box(.200,.040,.200,rail,.330,.370,0);{const c=add(mesh(new T3.CylinderGeometry(.018,.032,.620,6),rail),.960,.560,0);c.rotation.z=-1.150}
+    bake(corsair);
+  /* sails: a grid of cloth, bellied by the wind, with a worn hem; the big one carries the mark */
+  const cloth=big=>{const W=big?64:44,H=big?54:36,c=sheet(W,H),g=c.getContext('2d'),R=(x,y)=>{const f=Math.sin(x*12.989+y*78.233)*43758.545;return f-Math.floor(f)};
+    for(let x=0;x<W;x++){const hem=Math.floor(3.500*R(x>>2,big?3:8)+1.500*Math.sin(x*.500));for(let y=0;y<H-Math.max(0,hem);y++){const e=x<2||x>W-3||y<2||y>H-Math.max(0,hem)-3,seam=x%(big?13:11)===0,n=R(x>>1,y>>1);g.fillStyle=e?'#0b0d12':seam?'#1c1f27':n>.880?'#3a3f4b':n<.120?'#23262f':'#2d313b';g.fillRect(x,y,1,1)}}
+    if(big){const dot=(x,y,k)=>{g.fillStyle=k;g.fillRect(Math.round(x),Math.round(y),1,1)},bone='#f6ecd0',disc=(x,y,q,k)=>{for(let j=-q;j<=q;j++)for(let i=-q;i<=q;i++)if(i*i+j*j<=q*q+.600)dot(x+i,y+j,k)};
+      for(const [k,f] of [['#0b0d12',1],[bone,0]])for(const d of [-1,1]){for(let t=-17;t<=17;t+=.500)disc(32+t*d,33+t*.600,1+f,k);for(const e of [-1,1])for(const [a,b] of [[1,-2],[2,2]])disc(32+e*(17+a)*d,33+e*(10.200+b),2+f,k)}
+      const face=['...wwwwwwwww...','..wwwwwwwwwww..','.wwwwwwwwwwwww.','wwwwwwwwwwwwwww','wwwwwwwwwwwwwww','wwwwwwwwwwwwwww','wwkkkkwwwkkkkww','wkkkkkwwwkkkkkw','wkkkkkwwwkkkkkw','wwkkkwwkwwkkkww','.wwwwwkkkwwwww.','..wwwwwwwwwww..','...wwwwwwwww...','...wkwkwkwkw...','...wkwkwkwkw...','....wwwwwww....'],on=(x,y)=>!!face[y]&&!!face[y][x]&&face[y][x]!=='.';
+      const u=1.400,w=21,h=22;for(let y=-2;y<h+2;y++)for(let x=-2;x<w+2;x++){const a=Math.floor(x/u),b=Math.floor(y/u);if(on(a,b))dot(22+x,9+y,face[b][a]==='w'?bone:'#0b0d12');else if([[2,0],[-2,0],[0,2],[0,-2]].some(([i,j])=>on(Math.floor((x+i)/u),Math.floor((y+j)/u))))dot(22+x,9+y,'#0b0d12')}}
+    const t=new T3.CanvasTexture(c);t.magFilter=t.minFilter=T3.NearestFilter;t.generateMipmaps=false;return t};
+  for(const [x,y,w,h,lean,big] of [[.420,.480,.940,.760,.620,0],[-.130,.520,1.400,1.080,.700,1]]){const g=new T3.PlaneGeometry(w,h,8,8),m=new T3.Mesh(g,new T3.MeshLambertMaterial({map:cloth(big),side:T3.DoubleSide,alphaTest:.500})),yard=mesh(new T3.CylinderGeometry(.030,.030,w*1.080,6),lam(0x3a2110)),o=new T3.Group();g.rotateY(PI/2);g.translate(0,h/2,0);m.castShadow=true;yard.rotation.x=PI/2;yard.position.y=h;const foot=yard.clone();foot.position.y=.010;foot.scale.setScalar(.800);const mast=mesh(new T3.CylinderGeometry(.024,.040,h+.420,7),lam(0x3a2110)),tub=big&&lined(new T3.CylinderGeometry(.110,.080,.110,8),lam(0x9a6a3a),1.250,1.200,1.250);mast.position.set(-.090,h/2,0);if(tub){tub.position.set(-.120,h+.130,0);o.add(tub)}o.add(m,yard,foot,mast);o.position.set(x,y,0);o.rotation.z=lean;corsair.add(o);SAILS.push({g,w,h,base:g.attributes.position.array.slice(),k:big?0:1.700,big})}
+  {const g=new T3.PlaneGeometry(.420,.200,6,1);g.translate(-.210,0,0);const m=new T3.Mesh(g,new T3.MeshBasicMaterial({color:0xd22a1c,side:T3.DoubleSide}));m.position.set(-1.060,1.560,0);m.rotation.x=-.900;corsair.add(m);SAILS.push({g,flag:1,base:g.attributes.position.array.slice(),k:.600})}
+  corsair.scale.setScalar(1.300);corsair.position.set(LOOP[0].x,0,LOOP[0].z);scene.add(corsair)}
+/* the wind in the cloth: a full belly that swells and slackens, and a ripple running down to the hem */
+function flap(){const t=CALM?0:clock,gust=1+.140*Math.sin(t*.900)+.080*Math.sin(t*2.300+1)+.250*dusk.value;for(const {g,w,h,base,k,flag} of SAILS){const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=base[i*3],y=base[i*3+1],z=base[i*3+2];
+    if(flag){const u=-x/.420;p.setY(i,y+.060*u*Math.sin(t*7-u*5));p.setZ(i,z+.090*u*Math.sin(t*6-u*4+1));continue}
+    const u=z/w*2,v=y/h,belly=(1-u*u*.850)*Math.sin(PI*(.120+.800*v));p.setX(i,x+.230*w*belly*gust+.030*(1-v)*Math.sin(t*5.200+v*6+u*2.500+k));p.setY(i,y+.035*(1-v)*(1-u*u)*h);p.setZ(i,z*(1-.070*Math.sin(PI*v)))}
+  p.needsUpdate=true;g.computeVertexNormals()}}
 /* it stands on its step, or draws alongside, towards open water, when a ship is on the same one */
 function prowl(dt,i){const q=LOOP[i],e=1-Math.exp(-dt*8),p=corsair.position;let x=q.x,z=q.z;if(G.boats.some(b=>b.port==null&&b.at===q.i)){const u=BAY.x-x,v=BAY.z-z,d=Math.hypot(u,v)||1;x+=u/d*1.350;z+=v/d*1.350}
   p.set(p.x+(x-p.x)*e,.030*Math.sin(clock*2)+bound,p.z+(z-p.z)*e);let d=(q.r-corsair.rotation.y)%(2*PI);if(d>PI)d-=2*PI;if(d<-PI)d+=2*PI;corsair.rotation.set(.050*Math.sin(clock*1.600),corsair.rotation.y+d*e,0)}
