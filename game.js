@@ -284,6 +284,8 @@ const hullPath=(c,L,B)=>{c.moveTo(-L*.5,-B*.36);c.lineTo(-L*.5,B*.36);c.quadrati
 const BERTH=2.480,GAP=1.060;
 /* the lanes, on two sheets: soft washes of light on the water, and over them everything that is drawn, in hard pixels on a single grid like an old printed chart.
    Every step is a dashed outline of a ship, and its bow shows the way the lane runs */
+/* set by the lanes below: paints a lit route in the same pixels as the outlines it fills */
+let lightUp=()=>{};
 const FORK={J1:[0,1],J5:[1,-1],F:[-1,0]},WHAT=['..kkkkkk..','.kkkkkkkk.','kkk....kkk','kkk....kkk','.......kkk','.....kkkk.','....kkkk..','....kkk...','....kkk...','..........','....kkk...','....kkk...'],TINY=['..vvv..','..v.v..','...v...','.vvvvv.','...v...','v..v..v','.vvvvv.'],SMALL=['...vvv...','...v.v...','...vvv...','.vvvvvvv.','....v....','v...v...v','vv..v..vv','.vvvvvvv.','...vvv...'];
 {const LEN=Math.ceil(-TOP+2)*2,K=Math.min(40,4000/LEN),lay=(c,hard)=>{const t=new T3.CanvasTexture(c);if(hard){t.magFilter=t.minFilter=T3.NearestFilter;t.generateMipmaps=false}else t.anisotropy=8;const p=new T3.Mesh(new T3.PlaneGeometry(17,LEN),new T3.MeshLambertMaterial({map:t,transparent:true,depthWrite:false}));p.rotation.x=-PI/2;p.position.y=hard?.024:.020;p.renderOrder=hard?1:-1;p.receiveShadow=true;scene.add(p)};
   const c=sheet(17*K,LEN*K),g=c.getContext('2d');g.scale(K,K);g.translate(8.500,LEN/2);const boat=(g,L,B)=>{g.beginPath();hullPath(g,L,B)};
@@ -326,7 +328,22 @@ const FORK={J1:[0,1],J5:[1,-1],F:[-1,0]},WHAT=['..kkkkkk..','.kkkkkkkk.','kkk...
   /* old ink on old paper: the print is worn here and there, and has yellowed unevenly */
   {const im=h.getImageData(0,0,W,H),d=im.data,n=(x,y)=>{const f=Math.sin(x*12.989+y*78.233)*43758.545;return f-Math.floor(f)},soft=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j;return(n(i,j)*(1-u)+n(i+1,j)*u)*(1-v)+(n(i,j+1)*(1-u)+n(i+1,j+1)*u)*v};
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4;if(d[i+3]<200)continue;const w=soft(x/5,y/5)*.700+n(x+.500,y+.500)*.300,k=w>.700?.880:w>.560?.950:1;d[i]*=k;d[i+1]*=k*(k<1?.985:1);d[i+2]*=k*(k<1?.940:1)}h.putImageData(im,0,0)}
-  lay(hard,1)}
+  lay(hard,1);
+  /* a lit route. It lies between the water and the print, cut from the very shapes the print was cut from, so it fills every outline to the pixel, and a red line threads the steps together */
+  const glow=sheet(W,H),gg=glow.getContext('2d'),im=gg.createImageData(W,H),bits=new Uint32Array(im.data.buffer),tex=new T3.CanvasTexture(glow),board=new T3.Mesh(new T3.PlaneGeometry(17,LEN),new T3.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}));tex.magFilter=tex.minFilter=T3.NearestFilter;tex.generateMipmaps=false;board.rotation.x=-PI/2;board.position.y=.022;board.renderOrder=0;board.visible=false;scene.add(board);
+  const hue=c=>{const [a,b,d]=rgb(c);return(255<<24|d<<16|b<<8|a)>>>0},RED=hue('#e01c0e'),LIT=hue('#ff5238'),HOT=hue('#ff2410'),GOLD=hue('#ffc91f'),CREAM=hue('#fff8e6'),EDGE=hue('#3a0a08'),cache=new Map();
+  /* the pixels of a shape, and how far outside it each pixel near it lies */
+  const cells=(key,r,draw)=>{if(cache.has(key))return cache.get(key);q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,S,S);q.setLineDash([]);q.translate(S/2+.500,S/2+.500);q.scale(D,D);q.rotate(-r);q.fillStyle=q.strokeStyle='#000';draw(q);const d=q.getImageData(0,0,S,S).data,on=(x,y)=>x>=0&&y>=0&&x<S&&y<S&&d[(y*S+x)*4+3]>118,out=[];
+    for(let y=0;y<S;y++)for(let x=0;x<S;x++){let k=0;if(!on(x,y)){k=9;for(let j=-6;j<=6;j++)for(let i=-6;i<=6;i++)if(on(x+i,y+j))k=Math.min(k,Math.hypot(i,j))}if(k<6.500)out.push([x-S/2,y-S/2,k])}cache.set(key,out);return out};
+  const dot=(x,y,c)=>{if(x>=0&&y>=0&&x<W&&y<H)bits[y*W+x]=c};
+  const thread=(A,B,w,c)=>{const [a,b]=spot(A.x,A.z),[e,f]=spot(B.x,B.z),n=Math.max(1,Math.ceil(Math.hypot(e-a,f-b)));for(let t=0;t<=n;t++){const x=Math.round(a+(e-a)*t/n),y=Math.round(b+(f-b)*t/n);for(let j=-w;j<=w;j++)for(let i=-w;i<=w;i++)if(i*i+j*j<=w*w+1)dot(x+i,y+j,c)}};
+  lightUp=(steps,links,beat)=>{board.visible=steps.length>0;if(!steps.length)return;bits.fill(0);for(const [A,B] of links)thread(A,B,3,EDGE);for(const [A,B] of links)thread(A,B,2,RED);
+    for(const {key,q:p,i,end} of [...steps].sort((a,b)=>a.end-b.end)){const berth=typeof key==='string',sign=!berth&&(NEXT[key].length>1||PORTAT.has(key)||MARK.has(key));let at=spot(p.x,p.z),turn=p.r,draw;
+      if(berth){const P=PORTS[+key.slice(1).split('.')[0]],u=BERTH+.110,[x,z]=[-1,0,1].map(k=>[P.x+P.ox*u-P.oz*k*GAP,P.z+P.oz*u+P.ox*k*GAP]).sort((a,b)=>Math.hypot(a[0]-p.x,a[1]-p.z)-Math.hypot(b[0]-p.x,b[1]-p.z))[0];at=spot(x,z);turn=P.turn+PI;draw=hull(1.960,.840)}
+      else draw=NEXT[key].length>1?g=>{g.beginPath();g.arc(0,0,17.350/D,0,7);g.fill()}:PORTAT.has(key)?hull(1.920,1.180):MARK.has(key)?hull(1.960,1.480):end?hull(1.425,.705):hull(1.695,.975);
+      const wave=(beat-i)%5===0,fill=end?HOT:wave?LIT:RED,brim=beat%4<2?CREAM:GOLD,red=end?(sign?3.200:0):sign?2.500:0,rim=end?red+(sign||berth?2.300:4.300):red,edge=rim+1.200;
+      for(const [x,y,k] of cells(key+(end?'e':''),turn,draw))if(k<=edge)dot(at[0]+x,at[1]+y,k<=red?fill:k<=rim?brim:EDGE)}
+    gg.putImageData(im,0,0);tex.needsUpdate=true}}
 
 /* weld a group into as few meshes as it can be drawn with. Plain colours go into the vertices, so parts that differ only in colour become one;
    turned and tiled copies of a texture are worked into the uv marks, so they share a single picture. What is left hangs straight off the group */
@@ -611,14 +628,15 @@ const dockAt=(P,b)=>{const q=P.berths[b.slot],k=b.tank?.050:b.fast?.010:-.060;re
 const bearing=at=>STEP[at].r;
 const pose=b=>b.port!=null?dockAt(PORTS[b.port],b):{x:STEP[b.at].x,z:STEP[b.at].z,y:0,r:bearing(b.at,b.prev)};
 const put=(b,q)=>{const m=models[b.id];m.position.set(q.x,q.y,q.z);m.rotation.set(0,q.r,0);m.scale.setScalar(BS);m.visible=true};
-function lay(){redye();air.clear();models.forEach(m=>scene.remove(m));models=G.boats.map(b=>{const m=makeBoat(TINT[b.p],0,kit(b));scene.add(m);return m});G.boats.forEach(b=>{if(b.gone)models[b.id].visible=false;else put(b,pose(b));stow(b)});shelves();tri.position.set(G.tri[0],0,G.tri[1]);G.more.forEach(([x,z],i)=>EYE[i+1].position.set(x,0,z));EYE.forEach((e,i)=>{e.visible=!i||G.wet>0;e.scale.setScalar(1)});dusk.value=G.wet?1:0}
+function lay(){air.clear();models.forEach(m=>scene.remove(m));models=G.boats.map(b=>{const m=makeBoat(TINT[b.p],0,kit(b));scene.add(m);return m});G.boats.forEach(b=>{if(b.gone)models[b.id].visible=false;else put(b,pose(b));stow(b)});shelves();tri.position.set(G.tri[0],0,G.tri[1]);G.more.forEach(([x,z],i)=>EYE[i+1].position.set(x,0,z));EYE.forEach((e,i)=>{e.visible=!i||G.wet>0;e.scale.setScalar(1)});dusk.value=G.wet?1:0}
 async function glide(b,q,ms){const m=models[b.id],a=m.position.clone(),r0=m.rotation.y;let d=(q.r-r0)%(2*PI);if(d>PI)d-=2*PI;if(d<-PI)d+=2*PI;await tween(ms,t=>{m.position.set(a.x+(q.x-a.x)*t,a.y+(q.y-a.y)*t+Math.sin(t*PI)*.10,a.z+(q.z-a.z)*t);m.rotation.set(Math.sin(t*PI)*.1,r0+d*t,0)})}
 
 const RING=paint(24,24,g=>{g.fillStyle='#fff';for(let y=0;y<24;y++)for(let x=0;x<24;x++){const d=Math.hypot(x-11.500,y-11.500);if(d>9&&d<11.600&&(d<10.800||(x+y)&1))g.fillRect(x,y,1,1)}});RING.magFilter=RING.minFilter=T3.NearestFilter;RING.generateMipmaps=false;
-const SHADE=[],STOP=[],redye=()=>HUE.forEach((k,p)=>[SHADE,STOP].forEach((a,i)=>a[p]=new T3.Color(PAINTS[k][1]).lerp(new T3.Color('#ffffff'),PAINTS[k][2+i]))),ring=(a,b,c,d)=>{const s=new T3.Shape(),h=new T3.Path();hullPath(s,a,b);hullPath(h,c,d);s.holes.push(h);return new T3.ShapeGeometry(s)},RIM=ring(2.240,1.680,1.740,1.200),RIMM=ring(2.460,1.920,1.920,1.440),ROUND=new T3.RingGeometry(1.070,1.360,28),stepG=(()=>{const s=new T3.Shape();hullPath(s,1.560,1.040);return new T3.ShapeGeometry(s)})(),course=[],clearCourse=()=>course.splice(0).forEach(q=>{scene.remove(q);q.material.dispose()});
-function chart(list,p){clearCourse();const seen=new Map(),add=(key,q,i,end)=>{const was=seen.get(key);if(was){was.userData.end||=end;return}const m=new T3.Mesh(NEXT[key]?.length>1?ROUND:MARK.has(key)?RIMM:PORTAT.has(key)?RIM:stepG,new T3.MeshBasicMaterial({color:SHADE[p],transparent:true,opacity:.5,depthWrite:false}));m.rotation.set(-PI/2,0,q.r);m.position.set(q.x,(q.y||0)+.048,q.z);m.scale.setScalar(1);m.userData={i,end,p};scene.add(m);course.push(m);seen.set(key,m)};
-  list.forEach(o=>{const n=o.path.length;o.path.forEach((x,i)=>add(x,STEP[x],i,o.port==null&&i===n-1));if(o.port!=null)add('p'+o.port+'.'+o.slot,ends(o),n,true)});ripple()}
-function ripple(){course.forEach(m=>{const {i,end,p}=m.userData,w=Math.round(Math.max(0,Math.sin(clock*5.500-i*.900))*3)/3;m.material.opacity=end?.960:.720+.240*w;m.material.color.copy(end?STOP[p]:SHADE[p]);if(dusk.value&&[2,3,4,5,7].includes(HUE[p]))m.material.color.lerp(FOAM,dusk.value*(HUE[p]===7?.300:.480))});
+const course=[],links=[],clearCourse=()=>{if(course.length){course.length=links.length=0;lightUp([],[],0)}};let lastBeat=-1;
+/* always red, whoever sails it: every step on the way, the line that joins them, and the last one flashing with a bold cream rim */
+function chart(list){clearCourse();const seen=new Map(),tied=new Set(),add=(key,q,i,end)=>{const was=seen.get(key);if(was){was.end||=end;return}const m={key,q,i,end,position:{x:q.x,z:q.z}};course.push(m);seen.set(key,m)},tie=(a,b,A,B)=>{const k=a+'>'+b;if(!tied.has(k)){tied.add(k);links.push([A,B])}};
+  list.forEach(o=>{const n=o.path.length,from=pose(o.b);let was='b'+o.b.id,A=from;if(o.b.port!=null&&o.path[0]!==o.b.at){tie(was,o.b.at,A,STEP[o.b.at]);was=o.b.at;A=STEP[was]}o.path.forEach((x,i)=>{add(x,STEP[x],i,o.port==null&&i===n-1);tie(was,x,A,STEP[x]);was=x;A=STEP[x]});if(o.port!=null){const k='p'+o.port+'.'+o.slot,q=ends(o);add(k,q,n,true);tie(was,k,A,q)}});lastBeat=-1;ripple()}
+function ripple(){const b=Math.floor(clock*8);if(course.length&&b!==lastBeat){lastBeat=b;lightUp(course,links,b)}
   /* the cloud thins to a mesh of pixels while it lies over a way that is lit */
   for(const e of EYE){const v=e.userData.veil,over=course.some(m=>Math.hypot(m.position.x-e.position.x,m.position.z-e.position.z)<3.100);v.value+=clamp((over?.520:0)-v.value,-.050,.050)}}
 const FOAM=new T3.Color('#ffffff');
