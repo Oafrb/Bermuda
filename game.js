@@ -38,7 +38,8 @@ const BAY={x:-3.300,z:-10.600,rx:4.400,rz:3.150};
 
 let G,phase='cover',token=0,speed=1,sound=true,OPTS=[],aimers=null,aiming=0;
 const fresh=()=>({seats:['you','cpu','cpu','off'],boats:[],cash:[0,0,0,0],turn:0,first:0,tri:[0,6.300],wet:0,more:[],hold:[0,0,0],die:null,stock:[STORE,STORE,STORE],last:null,dice:null,over:null,pirate:0});
-const save=()=>{if(!net)try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}};
+/* the game under way, kept as it stood when the last go began, for Continue */
+let kept=null;const save=()=>{if(net)return;kept=JSON.stringify(G);try{localStorage.setItem(KEY,kept)}catch(e){}},going=()=>{try{const s=JSON.parse(kept);return s&&s.seats&&s.boats&&s.cash&&s.boats.length&&s.over==null?s:null}catch(e){return null}};
 const seated=()=>[0,1,2,3].filter(p=>G.seats[p]!=='off'),mine=()=>G.seats[G.turn]==='you',fleet=p=>G.boats.filter(b=>b.p===p),afloat=p=>fleet(p).filter(b=>!b.gone);
 
 /* ---------- sound: every noise is made here from simple waves, nothing is loaded ---------- */
@@ -132,7 +133,8 @@ function pot(p){const c=sheet(46,27),g=c.getContext('2d'),tone={k:INK,c:TINT[p],
 function seats(){const u=grain(),row=$('#who');row.replaceChildren(...G.seats.map((k,p)=>{const off=k==='off'||k==='open',c=sheet(68,68),g=c.getContext('2d'),b=document.createElement('button'),box=document.createElement('div'),t=type(LABEL[k],15,off?INK:onPaint(p));lie(g,torn(66,64,41+p*7,off?{dark:.200}:{tint:TINT[p],band:23}),0,0);g.globalAlpha=off?.700:1;g.drawImage(t,Math.round((66-t.width)/2),Math.round(12.500-t.height/2));g.globalAlpha=off?.300:1;const pic=portrait&&portrait(off?'#a5834f':TINT[p],p);if(pic)g.drawImage(pic,Math.round((66-pic.width)/2),21);b.className='seat';b.id='who'+p;b.dataset.seat=p;b.setAttribute('aria-label',NAMES[p]+': '+LABEL[k]);b.append(fit(c));box.className='berth';box.append(b);
     const d=document.createElement('button');d.className='tin';d.dataset.tin=p;d.setAttribute('aria-label','Change colour, now '+NAMES[p]);d.append(pot(p));if(off||net&&p!==net.you&&!(net.boss()&&k==='cpu'))d.style.visibility='hidden';box.append(d);return box}));
   {const c=sheet(36,37),g=c.getContext('2d');lie(g,torn(33,33,57,{dark:.040}),0,0);g.translate(16.500,16.500);blocks(g,QUERY,2);$('#how').replaceChildren(fit(c))}
-  const b=$('#play'),say=net?net.label():'Play',ready=net?net.ready():seated().length>1,t=type(say,say.length>6?19:24,PALE),c=sheet(156,49),g=c.getContext('2d');b.setAttribute('aria-label',say);lie(g,torn(154,46,8,{tint:'#cf3a2a',all:1}),0,0);g.drawImage(t,Math.round((154-t.width)/2),Math.round((46-t.height)/2)-1);b.replaceChildren(fit(c));b.disabled=!ready;b.style.opacity=ready?1:.5;
+  const on=!net&&!!going(),H=innerHeight<340?30:innerHeight<480?35:46,plate=(b,say,ready,red)=>{const t=type(say,H<46?18:say.length>9?19:22,red?PALE:INK),c=sheet(156,H+3),g=c.getContext('2d');b.setAttribute('aria-label',say);lie(g,torn(154,H,red?8:15,red?{tint:'#cf3a2a',all:1}:{dark:.040}),0,0);g.drawImage(t,Math.round((154-t.width)/2),Math.round((H-t.height)/2)-1);b.replaceChildren(fit(c));b.disabled=!ready;b.style.opacity=ready?1:.5};
+  plate($('#play'),net?net.label():'New Game',net?net.ready():seated().length>1,!on);$('#cont').hidden=!!net;if(!net)plate($('#cont'),'Continue',on,on);$('#set').classList.toggle('kept',on);
   const m=$('#mates');if(m.hidden)return;const mt=type(net?'Leave':'Play with friends',14,INK),mw=mt.width+26,mc=sheet(mw+2,30);lie(mc.getContext('2d'),torn(mw,27,19),0,0);mc.getContext('2d').drawImage(mt,13,Math.round((27-mt.height)/2)-1);m.setAttribute('aria-label',net?'Leave':'Play with friends');m.replaceChildren(fit(mc))}
 /* the name in poster type, its last A cut as the black triangle */
 function drawTitle(){const u=grain(),wide=innerWidth>=innerHeight&&innerWidth>=560,W=Math.min(300,Math.floor((wide?innerWidth*.440:innerWidth-14)/u)),
@@ -879,7 +881,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if(net&&(d.seat!==undefined||['play','new','go','mates','share'].includes(t.id)))net.press(t.id,d.seat);
   else if(d.seat!==undefined){G.seats[d.seat]=ORDER[(ORDER.indexOf(G.seats[d.seat])+1)%3];seats();$('#who'+d.seat).focus({preventScroll:true});play('seat',ORDER.indexOf(G.seats[d.seat]))}
   else if(d.roll&&phase==='roll')toss();else if(d.a!==undefined&&answer)answer(+d.a);else if(d.s!==undefined&&phase==='pick')pickShip(G.boats[d.s]);else if(d.o!==undefined&&phase==='pick')sendOff(OPTS[d.o]);else if(d.back&&phase==='pick')offerShips();
-  else if(t.id==='play')start();else if(t.id==='q'||t.id==='how'){$('#snd').textContent=sound?'Sound on':'Sound off';turnTo(0);$('#help').showModal();play('tap')}
+  else if(t.id==='play')start();else if(t.id==='cont')resume();else if(t.id==='q'||t.id==='how'){$('#snd').textContent=sound?'Sound on':'Sound off';turnTo(0);$('#help').showModal();play('tap')}
   else if(d.tin!==undefined)palette(+d.tin);else if(d.pot!==undefined)repaint(+d.pot);else if(t.id==='dry')$('#paints').close();
   else if(t.id==='ok'){if(pageAt<GUIDE.length-1)turnTo(pageAt+1);else $('#help').close();play('tap')}else if(t.id==='snd'){mute(sound);t.textContent=sound?'Sound on':'Sound off';play('banana')}
   else if(t.id==='new'){$('#help').close();lobby()}
@@ -891,10 +893,13 @@ const toss=()=>net?net.ask({t:'roll'}):go(roll);
 function halt(){dusk.value=0;bolt.value=0;token++;tweens=[];if(rolling){rolling=null;cubes.forEach(b=>world.remove(b))}if(net)net.want=null;nod.visible=guides.visible=false;clearGhosts();picked=null;air.clear();calmed();swell.value=1;aimers=null;aiming=0;plan=[];unpin();bound=0;putAway();clearTrail();document.querySelectorAll('.pop,.slip').forEach(d=>d.remove())}
 /* behind the start screen there is only open sea: rank upon rank of painted waves, the map kept back until the game begins */
 function showcase(){models.forEach(m=>scene.remove(m));models=[];$('#cover').hidden=false;$('#top').hidden=$('#bot').hidden=$('#turn').hidden=$('#pay').hidden=true;frame();drawCover()}
-function lobby(){halt();const s=G.seats;G=fresh();G.seats=s;phase='cover';save();showcase()}
+function lobby(){halt();const s=G.seats;G=fresh();G.seats=s;phase='cover';showcase()}
+/* older saves lack some of what the game now keeps */
+function mend(s){G=s;G.first??=G.turn;G.boats.forEach(b=>{b.hold??=b.cargo?[b.cargo.k]:[];delete b.cargo});G.pirate=(G.pirate||0)%LOOP.length;G.stock??=[STORE,STORE,STORE];G.wet||=0;G.hold??=[0,0,0];G.more||=[]}
+function resume(){const s=going();if(!s)return;halt();mend(s);play('open');enter()}
 /* the storm begins somewhere it blocks as little of the course as it can */
 function openWater(){const list=[];for(let x=-6.600;x<=6.601;x+=.600)for(let z=TOP+.600;z<=END;z+=.600)if(legal(x,z))list.push([STEP.filter(q=>Math.hypot(q.x-x,q.z-z)<CATCH).length+Math.random()*.900,x,z]);list.sort((a,b)=>a[0]-b[0]);return list[rnd(Math.min(6,list.length))].slice(1)}
-function start(){halt();const s=G.seats;G=fresh();G.seats=s;G.pirate=rnd(LOOP.length);G.tri=openWater();/* everyone starts with one ship of each cargo; a fourth fleet waits just outside the docks */
+function start(){halt();const s=G.seats;write('bermuda-crew',s);G=fresh();G.seats=s;G.pirate=rnd(LOOP.length);G.tri=openWater();/* everyone starts with one ship of each cargo; a fourth fleet waits just outside the docks */
   seated().forEach((p,i)=>[0,1,2].forEach(n=>G.boats.push({id:G.boats.length,p,n,at:PORTS[n].at,prev:-1,port:i<3?n:null,slot:[1,0,2][i]??0,last:n,hold:[PORTS[n].kind]})));const w=seated();G.first=G.turn=w[rnd(w.length)];play('open');enter()}
 function enter(){$('#cover').hidden=true;$('#top').hidden=$('#pay').hidden=false;button('');$('#pay').classList.remove('dim');frame();lay();seat();if(G.over!==null){phase='over';chips();button(verdict(G.over))}else begin()}
 
@@ -964,7 +969,8 @@ function friends(){const kept=read('bermuda-hosting-2'),mine=!!kept&&kept.code==
 if(!INVITE&&MET&&/^https?:$/.test(location.protocol)){$('#mates').hidden=false}
 
 /* ---------- boot: carry on with a saved game if there is one ---------- */
-function boot(d){if(INVITE){G=fresh();net=friends();$('#mates').hidden=false;$('#new').textContent=(read('bermuda-hosting-2')||{}).code===INVITE?'End game':'Leave game';showcase();return net.connect(flag('')===INVITE)}let s=d&&d.game;if(!s)try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}G=s&&s.seats&&s.boats&&s.cash?s:fresh();G.first??=G.turn;G.boats.forEach(b=>{b.hold??=b.cargo?[b.cargo.k]:[];delete b.cargo});G.pirate=(G.pirate||0)%LOOP.length;G.stock??=[STORE,STORE,STORE];G.wet||=0;G.hold??=[0,0,0];G.more||=[];if(G.boats.length&&G.over===null)enter();else{G.over=null;G.boats=[];showcase()}}
+function boot(d){if(INVITE){G=fresh();net=friends();$('#mates').hidden=false;$('#new').textContent=(read('bermuda-hosting-2')||{}).code===INVITE?'End game':'Leave game';showcase();return net.connect(flag('')===INVITE)}try{kept=d&&d.game?JSON.stringify(d.game):localStorage.getItem(KEY)}catch(e){}
+  const was=read('bermuda-crew')||(going()||{}).seats;G=fresh();if(Array.isArray(was)&&was.length===4&&was.every(k=>ORDER.includes(k)))G.seats=was;phase='cover';showcase()}
 window.claude?.hot?.snapshot?.(()=>{try{return{game:JSON.parse(localStorage.getItem(KEY))}}catch(e){return{}}});
 if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else boot(window.claude?.hot?.data??{});
 }
