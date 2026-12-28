@@ -2,7 +2,7 @@
 
 An original sea-trading board game for your phone's browser, for two to four players (any mix of people and bots). Made by SweetPea Studio.
 
-Carry oil, bananas and coffee from port to port, sell them at a market, and be first to $30. Keep clear of the storm, and of the pirates guarding the oil.
+Carry oil, bananas and coffee from port to port, sell them at a market, and be first to the target. Seven maps, each with its own routes and its own trouble: storms, pirates, an oil slick, a volcano.
 
 ## Play
 
@@ -39,11 +39,12 @@ Some strict office or school networks block direct links.
 ## Files
 
 - `index.html`, `game.js`: the game
+- `maps.js`: the seven maps, as plain data
 - `referee.js`: the rules, the private room and the locked line between phones
 - `sea.jpg`, `isles.jpg`: artwork
 - `three.min.js` (three.js), `cannon.min.js` (cannon.js) and `peerjs.min.js` (PeerJS): 3D drawing, dice physics and linking phones, all MIT licensed
 - `fonts/`: Treasure Map Deadhand, by GemFonts / Phoenix Phonts, unmodified (see `fonts/CREDIT.txt`)
 
-The map is written down twice, in `game.js` and `referee.js`. If you change one, change the other.
+The rules are written down twice, in `game.js` for one phone and in `referee.js` for friends. If you change one, change the other.
 
 Games are saved in the browser of the phone they are played on.

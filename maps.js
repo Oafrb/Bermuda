@@ -30,7 +30,7 @@ const MAPS = [
     ['P2', 'J', [[7.1, 8.6], [5, 10.8], [2.2, 11.1]]], ['J', 'P1', [[-4.4, 10.5], [-6.9, 8.4]], { 2: 'c' }], ['P1', 'B', []], ['B', 'P0', [[-7.45, -6], [-6.9, -10], [-4.2, -12.3]], { 4: 'c' }]],
   fleet: [['', 0], ['', 1], ['', 2]] },
 
-{ id: 'slick', name: 'Oil Slick Lagoon', say: 'A mega port and slow, oily water', goal: 40, storms: 1,
+{ id: 'slick', name: 'Oil Slick Lagoon', say: 'A mega port and slow, oily water', goal: 60, storms: 1,
   ports: [[.2, 6.2, 0, 1, 'oil', 20, 5], [-3.5, -8.2, -1, 0, 'market'], [3.5, -.7, 1, 0, 'market']],
   cross: { K: [7.2, -5.1], W: [-7.2, -1.9] },
   head: { P0: [1, 0], P1: [0, 1], P2: [0, -1], K: [0, -1], W: [0, 1] },

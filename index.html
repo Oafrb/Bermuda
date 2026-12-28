@@ -6,8 +6,8 @@
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bermuda</title>
-<meta name="description" content="Bermuda is an original 3D board game for two to four players, people or bots, on one phone or online with friends. Tap the dice, then a ship: load oil, coffee or bananas, sell at a market, and steer clear of the storm and the pirates.">
-<meta name="claude:search" content="Bermuda is an original 3D board game for two to four players, people or bots, on one phone or online with friends. Tap the dice, then a ship: load oil, coffee or bananas, sell at a market, and steer clear of the storm and the pirates.">
+<meta name="description" content="Bermuda is an original 3D board game with seven maps for two to four players, people or bots, on one phone or online with friends. Tap the dice, then a ship: load oil, coffee or bananas, sell at a market, and steer clear of the storm and the pirates.">
+<meta name="claude:search" content="Bermuda is an original 3D board game with seven maps for two to four players, people or bots, on one phone or online with friends. Tap the dice, then a ship: load oil, coffee or bananas, sell at a market, and steer clear of the storm and the pirates.">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="fonts/TreasureMapDeadhand.ttf" as="font" type="font/ttf" crossorigin>
@@ -53,7 +53,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #top,#pay{transition:opacity .2s,filter .9s}body.wet #top,body.wet #pay{filter:brightness(.74) saturate(.85)}#pay{position:fixed;inset:0;pointer-events:none}#pay.dim{opacity:0}#pay canvas{position:fixed;transform:translate(-50%,-50%);pointer-events:none}
 .slip{position:fixed;z-index:3;transform:translate(-50%,-70%);pointer-events:none;animation:slip .16s steps(3)}.slip canvas,.pop canvas{display:block;image-rendering:pixelated}@keyframes slip{from{transform:translate(-50%,-30%) scale(.6)}}
 .pop{position:fixed;z-index:3;filter:drop-shadow(0 5px 0 #0005);pointer-events:none;animation:pop 1.5s ease-out forwards}@keyframes pop{0%{transform:translate(-50%,0) scale(.5)}18%{transform:translate(-50%,-26px) scale(1.15)}75%{opacity:1}to{transform:translate(-50%,-64px);opacity:0}}
-#turn.up{top:30px}#turn{position:fixed;top:107px;left:0;right:0;width:max-content;margin:auto;pointer-events:none;animation:drop .22s ease-out}@keyframes drop{from{transform:translateY(-12px) rotate(-2deg);opacity:0}}
+#turn.up{top:30px}#turn{position:fixed;top:85px;left:0;right:0;width:max-content;margin:auto;pointer-events:none;animation:drop .22s ease-out}@keyframes drop{from{transform:translateY(-12px) rotate(-2deg);opacity:0}}
 #bot{position:fixed;inset:0;padding:0 12px;display:flex;align-items:center;justify-content:center;background:#11253a66}
 #go{min-width:270px;background:var(--scrap) center/100% 100%;image-rendering:pixelated;color:#24150c;border:0;box-shadow:none;filter:drop-shadow(0 8px 0 #06121f88);font:400 48px/1 "Treasure Map",Georgia,serif;padding:36px 34px 28px}
 #sr{position:fixed;left:12px;bottom:60px}#sr button{position:absolute;opacity:0;pointer-events:none;width:190px;background:var(--paper);border:3px solid var(--ink);padding:8px}#sr button:focus{opacity:1}
@@ -72,7 +72,7 @@ dialog{border:0;background:var(--scrap) center/100% 100%;image-rendering:pixelat
 @media(min-aspect-ratio:1/1) and (max-height:340px){#cover:not(.shared) .tin{display:none}}
 </style>
 <p id="load" style="margin:0">Setting up the sea</p>
-<canvas id="sea" aria-label="Five ports with dashed lanes running between them"></canvas>
+<canvas id="sea" aria-label="Islands with dashed lanes running between them"></canvas>
 <div id="pay"></div>
 <div id="top"><canvas aria-hidden="true"></canvas><span class="say"></span><button id="q" aria-label="How to play and settings"></button></div>
 <div id="turn" role="status" hidden></div>
@@ -82,7 +82,7 @@ dialog{border:0;background:var(--scrap) center/100% 100%;image-rendering:pixelat
 <dialog id="help"><h2></h2><div id="guide"></div><button class="big" id="ok">OK</button><div class="two"><button id="snd">Sound on</button><button id="new">Home</button></div></dialog>
 <script src="three.min.js"></script>
 <script src="cannon.min.js"></script>
-<script src="maps.js"></script>
-<script src="game.js"></script>
+<script src="maps.js?v=7073b7cbbe"></script>
+<script src="game.js?v=7073b7cbbe"></script>
 </body>
 </html>
