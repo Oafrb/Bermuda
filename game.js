@@ -269,13 +269,10 @@ post.add(new T3.Mesh(new T3.PlaneGeometry(2,2),ink));
 const surf={value:0},shape={value:1},waters=new T3.Scene();waters.add(new T3.Mesh(new T3.PlaneGeometry(2,2),new T3.ShaderMaterial({uniforms:{t:surf,a:shape},depthTest:false,vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`precision highp float;varying vec2 u;uniform float t,a;
   float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}float fb(vec2 p){return .5*n(p)+.3*n(p*2.1+7.)+.2*n(p*4.3+3.);}
   void main(){vec2 p=vec2((u.x-.5)*a,u.y);vec3 c=vec3(-1.);
-    /* nearest wave first, and stop at the one that covers this spot */
-    for(float j=0.;j<11.;j++){float i=10.-j,f=i/10.,dir=mod(i,2.)<1.?1.:-1.,k=11.-5.*f,m=.013+.020*f,x=p.x+dir*t*(.012+.018*f)+i*1.37,b=1.002-.098*i-.004*i*f+.007*sin(t*(.45+.07*i)+i*2.),ph=x*k+.60*sin(x*k*.43+i*3.+t*.18),w=.5+.5*sin(ph+.75*dir*cos(ph));w=w*w*(.55+.45*w);float d=b+m*(w*2.6-.8)+m*.55*sin(x*k*.5+i*1.9+t*.15)-u.y;if(d<=0.)continue;
-      float g=smoothstep(0.,.105,d);c=mix(mix(vec3(.47,.77,.74),vec3(.17,.38,.68),f),mix(vec3(.25,.58,.66),vec3(.055,.12,.33),f),g);c*=.82+.34*fb(vec2(x*7.,u.y*17.+i*5.));
-      float s=d*24.+.35*sin(ph*2.),q=floor(s);float on=n(vec2(x*8.+q*3.,q*5.+i));c=mix(c,c*1.24+.02,step(.74,fract(s))*step(.46,on)*(1.-g*.55));c=mix(c,vec3(.04,.10,.23),step(.40,fract(s+.12*sin(ph*3.)))*step(fract(s+.12*sin(ph*3.)),.47)*step(on,.44)*.55*(1.-g*.45));
-      float pool=fb(vec2(x*5.+i*9.,u.y*11.));c*=1.-.16*smoothstep(.035,0.,abs(pool-.47))+.10*step(.47,pool);
-      float foam=.0040+.0120*w*n(vec2(x*30.,i*7.+t*.4));c=mix(c,vec3(.99,.97,.86),step(d,foam));c=mix(c,vec3(.04,.11,.25),step(foam,d)*step(d,foam+.0030)*.50);
-      float lace=.018+.012*n(vec2(x*14.,i*3.));c=mix(c,vec3(.90,.95,.88),step(abs(d-lace),.0016)*step(.52,n(vec2(x*22.,i+t*.3)))*.75);c=mix(c,vec3(.97,.80,.40),step(.985,h(floor(vec2(x*230.,d*300.))+i))*step(d,.030)*step(.30,w));break;}
+    /* a few broad waves, nearest first: each a plain wash of colour with one pale crest, and nothing else drawn on it */
+    for(float j=0.;j<6.;j++){float i=5.-j,f=i/5.,dir=mod(i,2.)<1.?1.:-1.,k=7.5-3.*f,m=.016+.016*f,x=p.x+dir*t*(.012+.014*f)+i*1.37,b=.930-.170*i+.006*sin(t*(.45+.10*i)+i*2.),ph=x*k+.50*sin(x*k*.43+i*3.+t*.18),w=.5+.5*sin(ph+.60*dir*cos(ph));w=w*w*(.55+.45*w);float d=b+m*(w*2.6-.8)+m*.45*sin(x*k*.5+i*1.9+t*.15)-u.y;if(d<=0.)continue;
+      c=mix(mix(vec3(.46,.75,.74),vec3(.15,.36,.62),f),mix(vec3(.30,.62,.69),vec3(.08,.19,.42),f),smoothstep(0.,.190,d));c*=.86+.28*fb(vec2(x*4.5,u.y*7.+i*5.));
+      c=mix(c,vec3(.97,.95,.85),step(d,.0035+.0065*w));break;}
     if(c.r<0.)c=mix(vec3(.50,.76,.74),vec3(.90,.86,.62),smoothstep(.93,1.06,u.y+.16*(fb(p*vec2(3.,5.)+vec2(t*.012,0.))-.5)));
     c=mix(vec3(.050,.110,.270),c,smoothstep(.012,.062,u.y));gl_FragColor=vec4(c,1.);}`})));
 const lamp=(s,q)=>{const l=new T3.DirectionalLight(0xfff0cf,.78);l.position.set(-9,17,-8);l.castShadow=true;l.shadow.mapSize.set(q,q);Object.assign(l.shadow.camera,{left:-19,right:19,top:19*Math.max(1,LONG*.950),bottom:-19*Math.max(1,LONG*.950),near:1,far:64});l.shadow.bias=-.002;s.add(l,new T3.HemisphereLight(0xdcecff,0xc9b684,.52));return l};
@@ -1177,7 +1174,7 @@ function enter(){$('#cover').hidden=true;$('#top').hidden=$('#pay').hidden=false
 /* Every die, price, storm and coin comes from the referee as a list of things that happened. This phone acts them out in order,
    and at the start of each go it takes the referee's position as the truth, whatever it had itself */
 /* the files of one release carry one stamp, so a phone never mixes old ones with new */
-const STAMP='?v=c57d9b7e3e';const bring=src=>new Promise((yes,no)=>{const e=document.createElement('script');e.src=src;e.onload=yes;e.onerror=no;document.head.append(e)});
+const STAMP='?v=718d436e85';const bring=src=>new Promise((yes,no)=>{const e=document.createElement('script');e.src=src;e.onload=yes;e.onerror=no;document.head.append(e)});
 const away=code=>{history.replaceState(null,'',location.pathname+location.search+(code?'#'+code:''));location.reload()},flag=(v)=>{try{const was=sessionStorage.getItem('bermuda-in');if(v)sessionStorage.setItem('bermuda-in',v);else sessionStorage.removeItem('bermuda-in');return was}catch(e){return null}};
 /* start a game: this phone makes the code and the key to its own seat, and will be the one that keeps the game */
 function open8(){const b=new Uint8Array(1);let code='';while(code.length<8){crypto.getRandomValues(b);if(b[0]<248)code+=LETTERS[b[0]%31]}const k=[...crypto.getRandomValues(new Uint8Array(24))].map(v=>v.toString(16).padStart(2,'0')).join('');keep(code,k);write('bermuda-hosting-2',{code,token:k.slice(0,20),r:null});away(code)}
