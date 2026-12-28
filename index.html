@@ -8,13 +8,14 @@
 <title>Bermuda</title>
 <meta name="description" content="Bermuda is an original 3D board game for two to four players, people or bots, on one phone or online with friends. Tap the dice, then a ship: load oil, coffee or bananas, sell at a market, and steer clear of the storm and the pirates.">
 <meta name="claude:search" content="Bermuda is an original 3D board game for two to four players, people or bots, on one phone or online with friends. Tap the dice, then a ship: load oil, coffee or bananas, sell at a market, and steer clear of the storm and the pirates.">
+<link rel="preload" href="fonts/TreasureMapDeadhand.ttf" as="font" type="font/ttf" crossorigin>
 <style>@font-face{font-family:"Treasure Map";src:url(fonts/TreasureMapDeadhand.ttf) format("truetype");font-display:swap}</style>
 <style>
 /* Plan: one full-screen painted sea rendered in fine pixels; four small score tiles above, dice resting on the water below. One fixed blue and yellow palette. */
 :root{color-scheme:light;--ink:#11253a;--paper:#fff8e2;--sun:#f9cd3d;--red:#cf3f2e}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden}
-body{background:#4ba3b3;image-rendering:pixelated;color:var(--ink);font:400 33px/1.020 "Treasure Map",Georgia,serif;user-select:none;-webkit-user-select:none}
+body.mute #logo,body.mute #who,body.mute #set,body.mute #mates,body.mute #by,body.mute #top{opacity:0!important}body{background:#4ba3b3;image-rendering:pixelated;color:var(--ink);font:400 33px/1.020 "Treasure Map",Georgia,serif;user-select:none;-webkit-user-select:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .big{background:var(--sun);border:3px solid var(--ink);box-shadow:0 5px 0 var(--ink),0 10px 14px #11253a66;min-height:56px;font-size:41px;line-height:1;padding:9px 28px 3px;color:var(--ink)}
