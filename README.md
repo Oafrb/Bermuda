@@ -40,9 +40,9 @@ Some strict office or school networks block direct links.
 
 - `index.html`, `game.js`: the game
 - `referee.js`: the rules, the private room and the locked line between phones
-- `cover.jpg`, `sea.jpg`, `isles.jpg`: artwork
+- `sea.jpg`, `isles.jpg`: artwork
 - `three.min.js` (three.js), `cannon.min.js` (cannon.js) and `peerjs.min.js` (PeerJS): 3D drawing, dice physics and linking phones, all MIT licensed
-- `fonts/`: Black Sam's Gold, by Redruth's Basement Software, unmodified (see `fonts/CREDIT.txt`)
+- `fonts/`: Treasure Map Deadhand, by GemFonts / Phoenix Phonts, unmodified (see `fonts/CREDIT.txt`)
 
 The map is written down twice, in `game.js` and `referee.js`. If you change one, change the other.
 
