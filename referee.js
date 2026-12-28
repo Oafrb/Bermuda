@@ -49,7 +49,7 @@ const LOOP = STEP.map((q, i) => ({ ...q, i })).filter(q => q.bay && !PORTAT.has(
 const MAP = { STEP, NEXT, PORTS, MARK, LOOP, LONG };
 
 /* ---------- fixed numbers ---------- */
-const CATCH = 2.05, APART = 6, GOAL = 30, ROOM = 2, SPURT = 2, FEE = 10, STORE = 5, LOST = 5, BOTTANK = .6, RANGE = { oil: [5, 10], banana: [3, 6], coffee: [1, 4] };
+const CATCH = 2.05, APART = 6, GOAL = 30, ROOM = 2, SPURT = 2, FEE = 10, STORE = 5, LOST = 5, RANSOM = 5, SUNK = 3, BOTTANK = .6, RANGE = { oil: [5, 10], banana: [3, 6], coffee: [1, 4] };
 const LUCK = [-2, -1, -3, 1, 2, 3];
 const MID = k => (RANGE[k][0] + RANGE[k][1]) / 2, PAY = { oil: MID('oil') / 2.5, banana: MID('banana') / 2.5, coffee: MID('coffee') / 2.5 };
 const worth = b => b.hold.reduce((t, k) => t + PAY[k], 0), dear = b => [...b.hold].sort((x, y) => PAY[y] - PAY[x]), finest = b => dear(b)[0], drop = (b, k) => b.hold.splice(b.hold.indexOf(k), 1);
@@ -94,6 +94,7 @@ class Go {
   berth(p, b) { return [1, 0, 2].find(s => !this.G.boats.some(o => o !== b && o.port === p && o.slot === s)); }
   useful(p, b) { const G = this.G; return PORTS[p].pays ? b.hold.length > 0 : PORTS[p].kind === 'yard' ? plain(b) && G.cash[b.p] >= FEE : b.hold.length < cap(b) && G.stock[p] > 0; }
   lair() { return LOOP[this.G.pirate]; }
+  next() { return LOOP[(this.G.pirate + 1) % LOOP.length]; }
   rival(o) { return o.port == null ? this.G.boats.find(x => x.p !== this.G.boats[o.b].p && x.port == null && x.at === o.path[o.path.length - 1]) : null; }
   routes(b, n) {
     const G = this.G, out = new Map(), keep = (k, o) => { if (!out.has(k) || out.get(k).path.length > o.path.length) out.set(k, { b: b.id, slot: null, ...o }); };
@@ -167,8 +168,19 @@ class Go {
     if (this.mark('mood', () => ({ take: this.R.coin() < .34 })).take) drop(b, k);
     return false;
   }
+  /* the pirates come down on a ship: all its cargo, or a ransom if it has none, or they sink it */
+  plunder() {
+    const G = this.G;
+    for (const b of G.boats) if (!b.gone && b.port == null && b.at === this.lair()) {
+      if (b.hold.length) b.hold = []; else if (G.cash[b.p] >= RANSOM) G.cash[b.p] -= RANSOM; else { b.at = -9; b.gone = SUNK; b.fresh = true; b.sunk = true; }
+    }
+  }
   ram(b, foe) {
     for (const k of haul(foe, Math.min(take(b), cap(b) - b.hold.length))) { drop(foe, k); b.hold.push(k); }
+    this.moor(foe);
+  }
+  /* back to the last dock it left, or the nearest one with a berth */
+  moor(foe) {
     const home = PORTS[foe.last].at, p = [0, 1, 2, 3, 4].filter(k => this.berth(k, foe) !== undefined).sort((x, y) => DIST[x][home] - DIST[y][home])[0];
     foe.slot = this.berth(p, foe); foe.port = p; foe.last = p; foe.at = PORTS[p].at; if (!foe.hold.length) this.load(foe);
   }
@@ -197,12 +209,12 @@ class Go {
     const G = this.G, free = [0, 1, 2].filter(i => !G.hold[i]);
     G.hold = G.hold.map(n => Math.max(0, n - 1));
     const s = this.seated(); if (!s.includes(G.first)) G.first = s[0]; const n = s[(s.indexOf(G.turn) + 1) % s.length];
-    G.pirate = (G.pirate + 1) % LOOP.length;
+    G.pirate = (G.pirate + 1) % LOOP.length; this.plunder();
     const blow = free => { const list = this.plan = []; for (const i of free) { const q = this.drift(i); list.push([i, q.x, q.z]); } this.fly(list); this.plan = []; };
     if (G.wet) { G.wet--; if (!G.wet) G.more = []; else if (G.wet < s.length * 2 && free.length) blow(free); }
     else if (n === G.first && free[0] === 0) blow([0]);
     for (const b of this.fleet(G.turn)) if (b.gone && !b.fresh && !--b.gone) {
-      delete b.gone; const [x, z] = G.tri;
+      delete b.gone; if (b.sunk) { delete b.sunk; this.moor(b); continue; } const [x, z] = G.tri;
       b.at = STEP.map((q, i) => [Math.hypot(q.x - x, q.z - z), i]).filter(([, i]) => !PORTAT.has(i) && !this.shut(i) && !G.boats.some(o => o !== b && o.port == null && o.at === i)).sort((p, q) => (p[0] < 2.9) - (q[0] < 2.9) || p[0] - q[0])[0][1];
     }
     const some = G.stock.some(n => n > 0);
@@ -232,6 +244,7 @@ class Go {
       if (P) v += P.pays ? w * P.pays * 3 + hope(0, cap(b), end, n) : P.kind === 'yard' ? hope(w, room + 1, end, 2) + (this.wants(b) ? 5 : -9) : hope(w + PAY[P.kind] * Math.min(n, room, G.stock[o.port]), room - n, end, n);
       else { const loot = foe ? haul(foe, Math.min(n, room)) : [], x = loot.reduce((t, k) => t + PAY[k], 0); v += hope(w + x, room - loot.length, end, n) - chance(end) * 12 - ({ s: -.8, m: .25 }[MARK.get(end)] || 0) + (foe ? .2 : 0); }
       if (b.hold.length && o.path.includes(this.lair())) v -= PAY[finest(b)] * 1.1;
+      if (!P && end === this.next()) v -= w ? w * 1.1 : 5;
       if (P && P.pays && G.cash[b.p] + b.hold.reduce((t, k) => t + MID(k), 0) * P.pays >= GOAL) v += 50;
       return [v, i];
     }).sort((a, b) => b[0] - a[0])[0][1];
@@ -346,7 +359,7 @@ class Room {
 
   /* ---- telling phones ---- */
   present() { const on = [false, false, false, false]; for (const at of this.lines.values()) on[at.seat] = true; return on; }
-  view(seat, bare) { const r = this.r; return { t: 'state', v: 5, paint: r.paint, you: seat, host: 0, phase: r.phase, who: r.seats.map(s => s.who), on: this.present(), snap: r.snap, i: r.count - (bare ? 0 : r.tape.length), tape: bare ? [] : r.tape }; }
+  view(seat, bare) { const r = this.r; return { t: 'state', v: 6, paint: r.paint, you: seat, host: 0, phase: r.phase, who: r.seats.map(s => s.who), on: this.present(), snap: r.snap, i: r.count - (bare ? 0 : r.tape.length), tape: bare ? [] : r.tape }; }
   tellLobby() { this.cast(p => this.view(p)); }
   here() { this.cast(() => ({ t: 'here', on: this.present(), host: 0, who: this.r.seats.map(s => s.who) })); }
   cast(make) { for (const [l, at] of [...this.lines]) l.say(make(at.seat)); }
