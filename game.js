@@ -211,7 +211,7 @@ let told=[''];function shout(big,hint,p){$('#turn').classList.remove('up');told=
 document.documentElement.style.setProperty('--scrap',`url(${torn(168,206,4).toDataURL()})`);
 function button(t){const b=$('#go');$('#bot').hidden=!t;b.textContent=t;b.hidden=!t}
 
-if(!window.THREE||!window.CANNON){$('#load').textContent='The 3D parts could not load. Check your connection and reload.';$('#cover').hidden=true;$('#bot').hidden=true}
+if(!window.THREE){$('#load').textContent='The 3D parts could not load. Check your connection and reload.';$('#cover').hidden=true;$('#bot').hidden=true}
 else main();
 
 function main(){
@@ -696,14 +696,9 @@ const LANDS=[...PORTS.map(P=>({P,x:P.x,z:P.z,r:1.500,h:1.350})),...HILL?[{P:HILL
 const RESTS=[...LANDS,...PORTS.map(P=>({x:P.x+P.ox*2.100,z:P.z+P.oz*2.100,r:P.n>3?2.300:1.600}))];let POOLS=null;
 const berthDie=(x,z)=>{const lo=yaw?-4.700:-6.500,top=TOP+(yaw?1.900:2.300);x=clamp(x,lo,6.500);z=clamp(z,top,END-.300);const room=(a,b)=>Math.min(...RESTS.map(q=>Math.hypot(q.x-a,q.z-b)-q.r-DS));if(room(x,z)>=.050)return[x,z];if(!POOLS){POOLS=[];for(let a=-6.500;a<=6.500;a+=.500)for(let b=TOP+1.900;b<=END-.300;b+=.500)if(room(a,b)>=.050)POOLS.push([a,b])}
   const ok=POOLS.filter(q=>q[0]>=lo&&q[1]>=top);return ok.length?ok.sort((p,q)=>Math.hypot(p[0]-x,p[1]-z)-Math.hypot(q[0]-x,q[1]-z))[0].slice():[x,z]},lies=()=>G.die||=berthDie((Math.random()-.5)*11,TOP+Math.random()*(END-TOP));
-const world=new CANNON.World();world.gravity.set(0,-38,0);world.allowSleep=false;world.solver.iterations=14;const cm=new CANNON.Material(),slip=new CANNON.ContactMaterial(cm,cm,{friction:.22,restitution:.42});world.addContactMaterial(slip);
-const wall=(q,x,y,z)=>{const b=new CANNON.Body({mass:0,material:cm});b.addShape(new CANNON.Plane());b.quaternion.setFromEuler(...q);b.position.set(x,y,z);world.addBody(b)};wall([-PI/2,0,0],0,0,0);wall([0,0,0],0,0,TOP-.200);wall([0,PI,0],0,0,END+.600);wall([0,PI/2,0],-7.300,0,0);wall([0,-PI/2,0],7.300,0,0);
-const rubber=new CANNON.Material();world.addContactMaterial(new CANNON.ContactMaterial(cm,rubber,{friction:.060,restitution:.780}));for(const L of LANDS){const R=(L.r*L.r+L.h*L.h)/(2*L.h),b=new CANNON.Body({mass:0,material:rubber});b.addShape(new CANNON.Sphere(R));b.position.set(L.x,L.h-R,L.z);b.land=L;world.addBody(b)}
 /* the die hits an island: a thump, a puff of sand, and its palms shake. A volcano spits */
 function bump(L,v){play('thump',v);const k=clamp(v/14,.250,1),d=dice[0].position,a=Math.atan2(d.z-L.z,d.x-L.x);for(const p of PALMS)if(p.P===L.P)p.gale=Math.max(p.gale,1.700*k);spray({x:L.x+L.r*.920*Math.cos(a),z:L.z+L.r*.920*Math.sin(a)},['#f3dfa6','#e6c988','#fff3cf','#c9a566'],Math.round(8+10*k),.550*k+.250);if(fire&&L.P===HILLP){fire.wild=Math.max(fire.wild,.900*k);tween(900,t=>fire.wild=.900*k*(1-t))}}
-const cubes=dice.map(()=>{const b=new CANNON.Body({mass:1,material:cm,angularDamping:.18,linearDamping:.10});b.addShape(new CANNON.Box(new CANNON.Vec3(DS,DS,DS)));b.addEventListener('collide',e=>{const v=Math.abs(e.contact.getImpactVelocityAlongNormal());if(v>2&&rolling&&rolling.t-(rolling.hit||-1)>.060){rolling.hit=rolling.t;const L=e.body&&e.body.land;if(rolling.hush){rolling.loud=v;rolling.land=L}else if(L)bump(L,v);else play('knock',v)}});return b});
 let rolling=null,yaw=0;
-const topOf=b=>{let best=0,up=-2;AX.forEach((a,i)=>{const v=b.quaternion.vmult(new CANNON.Vec3(...a));if(v.y>up){up=v.y;best=FACE[i]}});return[best,up]};
 const paper=fill=>{const a=['....kkkkk....','....kwwwk....','....kwwwk....','....kwwwk....','....kwwwk....','kkkkkwwwkkkkk','kwwwwwwwwwwwk','.kwwwwwwwwwk.','..kwwwwwwwk..','...kwwwwwk...','....kwwwk....','.....kwk.....','......k......'],c=sheet(13,13),g=c.getContext('2d');a.forEach((l,y)=>[...l].forEach((q,x)=>{if(q!=='.'){g.fillStyle=q==='k'?INK:fill;g.fillRect(x,y,1,1)}}));const t=new T3.CanvasTexture(c);t.magFilter=t.minFilter=T3.NearestFilter;t.generateMipmaps=false;return new T3.SpriteMaterial({map:t,alphaTest:.5,depthTest:false})},DOWN=paper(PALE);
 /* the arrow over a ship: red, inked and rimmed in cream; over one that is bound to meet the pirates it is black, with a skull on it */
 const FLAG=(()=>{const make=(base,lit,dim,skull)=>{const m=['....rrrrr....','....rrrrr....','....rrrrr....','....rrrrr....','....rrrrr....','....rrrrr....','rrrrrrrrrrrrr','.rrrrrrrrrrr.','..rrrrrrrrr..','...rrrrrrr...','....rrrrr....','.....rrr.....','......r......'],c=sheet(17,17),g=c.getContext('2d'),on=(x,y)=>!!m[y]&&m[y][x]==='r',by=(x,y,n)=>{for(let j=-n;j<=n;j++)for(let i=-n;i<=n;i++)if(Math.abs(i)+Math.abs(j)<=n+1-(n<2)&&on(x+i,y+j))return true};
@@ -714,13 +709,18 @@ function arrow(k,warn){const a=new T3.Sprite(FLAG[warn?1:0]);a.center.set(.5,0);
 const nod=new T3.Sprite(FLAG[0].clone());nod.center.set(.5,0);nod.renderOrder=9;nod.visible=false;above.add(nod);
 let poise=null;const rock=new T3.Quaternion(),tilt=new T3.Euler(),GILT=new T3.Color(0xffc94d);
 const RING=paint(24,24,g=>{g.fillStyle='#fff';for(let y=0;y<24;y++)for(let x=0;x<24;x++){const d=Math.hypot(x-11.500,y-11.500);if(d>9&&d<11.600&&(d<10.800||(x+y)&1))g.fillRect(x,y,1,1)}});RING.magFilter=RING.minFilter=T3.NearestFilter;RING.generateMipmaps=false;
-let setting=false;const foamRing=(()=>{const q=new T3.Mesh(new T3.PlaneGeometry(1,1),new T3.MeshBasicMaterial({map:RING,transparent:true,depthWrite:false}));q.rotation.x=-PI/2;q.renderOrder=3;q.visible=false;scene.add(q);return q})();
-function beckon(call){const d=dice[0],f0=buoy.v.value;buoy.t.value=clock%1000;if(rolling||setting||!d.visible){poise=null;buoy.v.value=0;foamRing.visible=false;return}
-  poise??=d.quaternion.clone();const f=buoy.v.value=f0+(1-f0)*.090,s=CALM?0:f,u=(clock*.600)%1,b=call&&u<.420?Math.sin(u/.420*PI):0,on=.5+.5*Math.sin(clock*6.300);
-  /* low in the water, rising and dipping with the swell; on your go it also gives a hop now and then */
-  tilt.set(.090*b*Math.sin(clock*27)+.062*s*Math.sin(clock*1.270),.120*b*Math.sin(clock*23+1),.140*b*Math.sin(clock*31)+.052*s*Math.sin(clock*1.030+1.300));d.quaternion.copy(rock.setFromEuler(tilt)).multiply(poise);d.position.y=DS*RS-.800*f+.100*s*Math.sin(clock*1.700)+.300*b*Math.abs(Math.sin(clock*9.500));
-  foamRing.visible=f>.3;foamRing.position.set(d.position.x,.055,d.position.z);foamRing.scale.setScalar(2.750+.260*Math.sin(clock*1.700+2)*s);foamRing.material.opacity=f*(.420+.180*Math.sin(clock*1.700+.800));
-  nod.scale.setScalar(1.900+.200*on);nod.position.set(d.position.x,d.position.y+.050+.480*(1-on),d.position.z)}
+const foamRing=(()=>{const q=new T3.Mesh(new T3.PlaneGeometry(1,1),new T3.MeshBasicMaterial({map:RING,transparent:true,depthWrite:false}));q.rotation.x=-PI/2;q.renderOrder=3;q.visible=false;scene.add(q);return q})();
+/* the die is always afloat: one motion that never switches off. A throw only hides the swell for as long as the die is in the air, and it swells up again from nothing as the die comes to rest */
+const LOW=DS*RS-.800,bob={rise:0,eager:0,stir:0,foam:0,hop:0,t:0};buoy.v.value=1;
+function beckon(call){const d=dice[0],dt=clamp(clock-bob.t,0,.050);bob.t=clock;buoy.t.value=clock%1000;const toward=(k,to,rate)=>bob[k]+=(to-bob[k])*(1-Math.exp(-dt*rate)),wet=d.visible&&(!rolling||rolling.k>rolling.wet);
+  toward('foam',wet?1:0,wet?3.500:14);const on=.5+.5*Math.sin(clock*6.300),s=CALM?0:bob.rise;foamRing.visible=d.visible&&bob.foam>.020;if(wet||bob.foam<.050)foamRing.position.set(d.position.x,.055,d.position.z);foamRing.scale.setScalar(2.500+.250*bob.foam+.260*Math.sin(clock*1.700+2)*s);foamRing.material.opacity=bob.foam*(.420+.180*Math.sin(clock*1.700+.800));
+  nod.scale.setScalar(1.900+.200*on);nod.position.set(d.position.x,d.position.y+.050+.480*(1-on),d.position.z);
+  if(rolling||!d.visible){bob.rise=bob.eager=bob.stir=0;poise=null;return}
+  poise??=d.quaternion.clone();bob.rise=Math.min(1,bob.rise+dt*.800);toward('stir',call?1:0,3);toward('eager',bob.stir,4);const f=ease(bob.rise)*(CALM?0:1);
+  /* low in the water, rising and dipping with the swell; on your go it rides a little higher and rocks more, never in fits and starts */
+  const e=bob.eager*f;bob.hop+=dt*(1.700+1.500*bob.eager);
+  tilt.set((.062+.050*e)*f*Math.sin(clock*1.270)+.045*e*Math.sin(clock*3.900),.070*e*Math.sin(clock*2.300),(.052+.050*e)*f*Math.sin(clock*1.030+1.300)+.045*e*Math.sin(clock*3.300+2));d.quaternion.copy(rock.setFromEuler(tilt)).multiply(poise);
+  d.position.y=LOW+(.100+.050*e)*f*Math.sin(bob.hop)+.080*e}
 /* steering: a trail of marks through every place the storm can stop, an arrow at the end of each way, and a small galaxy under the finger where it will set down */
 let finger=null,stops=[];const guides=new T3.Group(),BEAD=(()=>{const c=sheet(9,9),g=c.getContext('2d');g.fillStyle=INK;g.fillRect(1,0,7,9);g.fillRect(0,1,9,7);g.fillStyle='#ffffff';g.fillRect(2,1,5,7);g.fillRect(1,2,7,5);const t=new T3.CanvasTexture(c);t.magFilter=t.minFilter=T3.NearestFilter;t.generateMipmaps=false;return t})(),beads=new T3.InstancedMesh(new T3.PlaneGeometry(1,1).rotateX(-PI/2),new T3.MeshBasicMaterial({map:BEAD,alphaTest:.5,depthTest:false,transparent:true}),80),
   ways=[[1,0],[-1,0],[0,1],[0,-1]].map(d=>{const m=DOWN.clone(),a=new T3.Sprite(m);a.scale.set(1.500,1.500,1);a.renderOrder=10;a.dir=d;guides.add(a);return a}),bead=new T3.Object3D(),CHALK=new T3.Color(0xfff6dc);let target3=null;
@@ -733,16 +733,45 @@ function sway(){const [a,c]=eyeAt(aiming),go=finger&&finger.go,l=go?Math.hypot(g
   target3??=(q=>{q.rotation.x=-PI/2;q.renderOrder=9;guides.add(q);return q})(new T3.Mesh(new T3.PlaneGeometry(4.200,4.200),new T3.MeshBasicMaterial({map:SWIRL,transparent:true,depthTest:false,depthWrite:false})));target3.visible=!!go;if(go){target3.position.set(go[0],.400,go[1]);target3.rotation.z=-clock*2.200;target3.scale.setScalar(1+.060*Math.sin(clock*9))}}
 /* square a die up to the viewer without changing its top face, then set it back down */
 const square=q=>{const a=[V(1,0,0),V(0,1,0),V(0,0,1)].map(v=>v.applyQuaternion(q)).sort((a,b)=>Math.abs(a.y)-Math.abs(b.y))[0],h=Math.atan2(a.z,a.x),k=Math.round((h+yaw)/(PI/2))*(PI/2)-yaw;return new T3.Quaternion().setFromAxisAngle(V(0,1,0),h-k).multiply(q)};
-const seat=()=>dice.forEach((d,i)=>{poise=null;const n=G.dice?G.dice[i]:[5,2][i];const [x,z]=lies();d.position.set(x,DS*RS,z);d.quaternion.copy(square(new T3.Quaternion().setFromUnitVectors(V(...AX[FACE.indexOf(n)]),V(0,1,0))));d.scale.setScalar(RS);d.visible=true});
-const settle=()=>{const d0=dice[0].position;G.die=berthDie(d0.x,d0.z);setting=true;const far=Math.hypot(G.die[0]-d0.x,G.die[1]-d0.z),from=dice.map(d=>[d.position.clone(),d.quaternion.clone(),square(d.quaternion)]);return tween(260+far*70,t=>dice.forEach((d,i)=>{const e=ease(t),[p,q,w]=from[i];d.position.set(p.x+(G.die[0]-p.x)*e,DS+(DS*RS-DS)*e+Math.sin(t*PI)*.180*far,p.z+(G.die[1]-p.z)*e);d.quaternion.copy(q).slerp(w,e);d.scale.setScalar(1+(RS-1)*e)})).then(()=>{setting=false;splash({x:G.die[0],z:G.die[1],r:0});play('drop')})};
-function throwDice(n){return new Promise(done=>{/* thrown from where it lies, towards the emptier end of the board */
-  const [x0,z0]=lies(),to=[(Math.random()-.5)*13,z0>(TOP+END)/2?TOP+Math.random()*(END-TOP)*.600:END-Math.random()*(END-TOP)*.600],aim=Math.atan2(to[1]-z0,to[0]-x0),push=19+Math.random()*10;cubes.forEach((b,i)=>{b.position.set(x0,1.500,z0);b.velocity.set(Math.cos(aim)*push,4.200,Math.sin(aim)*push);b.angularVelocity.set((Math.random()-.5)*40,(Math.random()-.5)*24,(Math.random()-.5)*40);b.quaternion.setFromEuler(Math.random()*6,Math.random()*6,Math.random()*6);world.addBody(b);dice[i].visible=true});
-  tween(160,t=>dice.forEach(d=>d.scale.setScalar(RS+(1-RS)*t)));rolling={t:0,still:0,done};if(!n)return;
-  const b=cubes[0],film=[];rolling.hush=1;for(let still=0;film.length<720;){rolling.loud=0;rolling.land=null;world.step(1/90);rolling.t+=1/90;film.push([b.position.clone(),b.quaternion.clone(),rolling.loud,rolling.land]);still=b.velocity.norm()<.22&&b.angularVelocity.norm()<.35?still+1:0;if(still>11){if(topOf(b)[1]>=.965||film.length>450)break;b.velocity.set((Math.random()-.5)*8,6,(Math.random()-.5)*8);b.angularVelocity.set(9,4,7);still=0}}
-  world.remove(b);const f=topOf(b)[0];rolling={film,k:0,seen:0,n,done,turn:new T3.Quaternion().setFromUnitVectors(V(...AX[FACE.indexOf(n)]),V(...AX[FACE.indexOf(f)]))}})}
-function physics(dt){const r=rolling;if(r.film){r.k+=Math.min(dt*1.350,.300)*90;const to=Math.min(r.film.length-1,Math.floor(r.k));for(;r.seen<to;r.seen++){const [,,v,L]=r.film[r.seen];if(v){if(L)bump(L,v);else play('knock',v)}}const [p,q]=r.film[to];dice[0].position.copy(p);dice[0].quaternion.copy(q).multiply(r.turn);if(r.k>=r.film.length){rolling=null;r.done([r.n])}return}let left=Math.min(dt*1.350,.300);while(left>0&&rolling){world.step(1/90);left-=1/90;r.t+=1/90;const slow=cubes.every(b=>b.velocity.norm()<.22&&b.angularVelocity.norm()<.35);r.still=slow?r.still+1/90:0;
-    if(r.still>.12||r.t>5){const res=cubes.map(topOf);if(res.some(v=>v[1]<.965)&&r.t<5){cubes.forEach((b,i)=>{if(res[i][1]<.965){b.velocity.set((Math.random()-.5)*8,6,(Math.random()-.5)*8);b.angularVelocity.set(9,4,7)}});r.still=0;continue}rolling=null;cubes.forEach(b=>world.remove(b));r.done(res.map(v=>v[0]))}}
-  dice.forEach((d,i)=>{d.position.copy(cubes[i].position);d.quaternion.copy(cubes[i].quaternion)})}
+const seat=()=>dice.forEach((d,i)=>{poise=null;bob.rise=0;const n=G.dice?G.dice[i]:[5,2][i];const [x,z]=lies();d.position.set(x,LOW,z);d.quaternion.copy(square(new T3.Quaternion().setFromUnitVectors(V(...AX[FACE.indexOf(n)]),V(0,1,0))));d.scale.setScalar(RS);d.visible=true});
+/* One whole throw, worked out before it is shown: the die leaps out of the water from exactly where and how it floats, skips
+   over the sea, bounces off the islands, and as it slows the water takes hold: it sinks in, rights itself, drifts clear of
+   the docks and comes to rest floating. There is no floor to land on and no step at which one motion is swapped for another */
+const HALF=DS*RS,GRAV=38,GIRTH=1.120,CORNERS=[...Array(8)].map((_,i)=>V(i&1?HALF:-HALF,i&2?HALF:-HALF,i&4?HALF:-HALF)),MASS=2/3*HALF*HALF,UP=V(0,1,0);
+const upper=q=>{let best=0,y=-2;const v=V(0,0,0);AX.forEach((a,i)=>{const h=v.set(...a).applyQuaternion(q).y;if(h>y){y=h;best=i}});return[best,y]};
+const BUMPERS=LANDS.map(L=>{const R=(L.r*L.r+L.h*L.h)/(2*L.h);return{L,x:L.x,y:L.h-R,z:L.z,r:R+GIRTH}});
+function flight(p0,q0){const p=p0.clone(),q=q0.clone(),v=V(0,0,0),w=V(0,0,0),h=1/240,film=[],r=V(0,0,0),u=V(0,0,0),f=V(0,0,0),tq=V(0,0,0),n=V(0,0,0),dq=new T3.Quaternion(),aim=Math.random()*PI*2,push=17+Math.random()*9,jump=V(Math.cos(aim)*push,11.500+Math.random()*2,Math.sin(aim)*push),spin=V(jump.z*.550+(Math.random()-.5)*14,(Math.random()-.5)*14,-jump.x*.550+(Math.random()-.5)*14),lo=yaw?-5.900:-6.500,top=TOP+1.200;
+  let out=false,soft=0,rest=null,wet=0,hits=0,last=-1,seen=0,land=null,far=0,face=-1,firm=0;
+  const bounce=(e,L)=>{const vn=v.dot(n);if(vn>=0)return;const k=e*(1-.700*soft);v.addScaledVector(n,-(1+k)*vn);/* a glancing blow sets it spinning */u.copy(v).addScaledVector(n,-v.dot(n));w.add(r.copy(n).multiplyScalar(-GIRTH).cross(u.multiplyScalar(-.120)).multiplyScalar(1/MASS));if(-vn>2.500){hits+=L?1:0;seen=-vn;land=L}};
+  for(let i=0;i<1500;i++){const t=i*h;
+    if(t<.080){v.addScaledVector(jump,h/.080);w.addScaledVector(spin,h/.080)}
+    if(!soft&&out&&(t>1.500||t>.750&&Math.hypot(v.x,v.z)<9)&&p.y<HALF*1.500){soft=1e-4;wet=film.length;rest=berthDie(p.x+v.x*.220,p.z+v.z*.220)}
+    if(soft)soft=Math.min(1,soft+h/.500);
+    /* the sea: a hard, springy skin to something fast, and soft water to something slow */
+    const K=900*Math.pow(GRAV/(4*.800)/900,soft),damp=1.500*soft,give=.420+.580*soft;f.set(0,-GRAV,0);tq.set(0,0,0);let low=9;
+    for(const c of CORNERS){r.copy(c).applyQuaternion(q);const y=p.y+r.y;low=Math.min(low,y);if(y>=0||!out)continue;u.copy(w).cross(r).add(v);let N=K*-y*(u.y>0?give:1)-damp*u.y;if(N<0)N=0;if(!soft&&u.y<-5&&t-last>.120){last=t;seen=-u.y}const g=-.200*(1-soft)*N/(Math.hypot(u.x,u.z)+.400);u.set(u.x*g,N,u.z*g);f.add(u);tq.add(r.cross(u))}
+    if(!out&&low>.020)out=true;
+    if(soft){/* it drifts to open water, turns its nearest side up and squares itself to the player */
+      f.x+=soft*9*(rest[0]-p.x);f.z+=soft*9*(rest[1]-p.z);const [a,y]=upper(q),axis=V(...AX[a]).applyQuaternion(q);if(a!==face||y<.950){face=a;firm=film.length}tq.multiplyScalar(1-soft);const right=axis.cross(UP),sn=right.length();if(sn>1e-5)right.multiplyScalar(Math.atan2(sn,y)/sn);
+      const side=[V(1,0,0),V(0,1,0),V(0,0,1)].map(b=>b.applyQuaternion(q)).sort((a,b)=>Math.abs(a.y)-Math.abs(b.y))[0],hd=Math.atan2(side.z,side.x);right.y+=hd-(Math.round((hd+yaw)/(PI/2))*(PI/2)-yaw);tq.addScaledVector(right,80*soft*MASS)}
+    v.addScaledVector(f,h);w.addScaledVector(tq,h/MASS);v.x*=1-h*(.250+4.800*soft);v.z*=1-h*(.250+4.800*soft);w.multiplyScalar(1-h*(.300+10*soft));if(w.length()>26)w.setLength(26);
+    p.addScaledVector(v,h);const a=w.length();if(a>1e-6)q.premultiply(dq.setFromAxisAngle(u.copy(w).multiplyScalar(1/a),a*h)).normalize();
+    for(const b of BUMPERS){n.set(p.x-b.x,p.y-b.y,p.z-b.z);const d=n.length();if(d>=b.r)continue;/* always off to one side, so that it can never come to lie on top */n.y=Math.min(n.y,.700*Math.hypot(n.x,n.z)+.020);if(Math.hypot(n.x,n.z)<.010)n.x=.050;n.normalize();p.addScaledVector(n,Math.min(b.r-d,9*h));bounce(.720,b.L)}
+    for(const [x,z,over] of [[1,0,lo-p.x],[-1,0,p.x-6.500],[0,1,top-p.z],[0,-1,p.z-END]])if(over>0){n.set(x,0,z);p.addScaledVector(n,Math.min(over,9*h));bounce(.600,null)}
+    if(i&1){film.push([p.clone(),q.clone(),seen,land]);seen=0;land=null}far=Math.max(far,Math.hypot(p.x-p0.x,p.z-p0.z));
+    if(soft===1&&v.length()<.050&&w.length()<.050&&Math.hypot(p.x-rest[0],p.z-rest[1])<.040&&Math.abs(p.y-LOW)<.030&&upper(q)[1]>.9995)break}
+  const ok=film.length<745&&!!rest,dead=film.length-1;if(ok){/* the last hair's breadth, spread over the whole of the settling */const e=V(rest[0]-p.x,LOW-p.y,rest[1]-p.z),fix=square(new T3.Quaternion().setFromUnitVectors(V(...AX[face]).applyQuaternion(q),UP).multiply(q)).multiply(q.clone().invert()),none=new T3.Quaternion();for(let k=wet;k<=dead;k++){const m=(k-wet)/(dead-wet),z=m*m*(3-2*m);film[k][0].addScaledVector(e,z);film[k][1].premultiply(none.clone().slerp(fix,z))}}
+  return{film,ok,wet,hits,far,face,rest,firm:Math.max(firm,wet+42)}}
+function throwDice(n){n=n||1+Math.floor(Math.random()*6);return new Promise(done=>{const d=dice[0];d.visible=true;let best=null,mark=-1;for(let i=0;i<14&&mark<3;i++){const f=flight(d.position,d.quaternion),m=f.ok?1+(f.hits>0&&f.hits<5)+(f.far>4&&f.film.length<560):0;if(m>mark){mark=m;best=f}}
+  if(!best.ok){/* it has never happened, but a throw must always end */best.rest=berthDie(d.position.x,d.position.z);best.face=upper(best.film[best.film.length-1][1])[0];best.last=1}
+  G.die=best.rest;rolling={...best,k:0,seen:0,n,done,turn:new T3.Quaternion().setFromUnitVectors(V(...AX[FACE.indexOf(n)]),V(...AX[best.face]))}})}
+const WHITE=['#ffffff','#e4f6fb','#a9dbe8','#ffffff'],twist=new T3.Quaternion();
+function physics(dt){const r=rolling,d=dice[0],end=r.film.length-1;r.k=Math.min(end,r.k+dt*1.300*120);const a=Math.floor(r.k),b=Math.min(end,a+1),m=r.k-a;
+  d.position.lerpVectors(r.film[a][0],r.film[b][0],m);d.quaternion.copy(r.film[a][1]).slerp(r.film[b][1],m);
+  /* the side that was rolled is turned to the top while it is spinning through the air */
+  {const z=clamp(r.k/50,0,1);d.quaternion.multiply(twist.identity().slerp(r.turn,z*z*(3-2*z)))}
+  for(;r.seen<=a;r.seen++){const [q,,v,L]=r.film[r.seen];if(r.seen===2||r.seen===r.wet){splash({x:q.x,z:q.z,r:0});play('drop')}if(!v)continue;if(L)bump(L,v);else{play('knock',v);if(q.y<HALF*2.200&&v>5)spray({x:q.x,z:q.z},WHITE,6,.450)}}
+  if(r.done&&(r.k>=r.firm||r.k>=end)){const f=r.done;r.done=null;f([r.n])}if(r.k>=end){if(r.last)seat();rolling=null}}
 
 /* ---------- time ---------- */
 let tweens=[];const tween=(ms,f)=>new Promise(r=>tweens.push({t:0,ms:ms||1,f,r})),wait=ms=>tween(ms,()=>{}),ease=t=>t<.5?2*t*t:1-(2-2*t)**2/2;
@@ -880,7 +909,7 @@ async function steer(){if(!STORMS)return pass();play('double');const all=G.wet>0
 function wander(i=0,far,begin){const pick=a=>a[rnd(a.length)];if(far){let best=[-1,0,6.300*LONG];for(let k=0;k<400;k++){const x=(Math.random()-.5)*14.400,z=TOP+.600+Math.random()*(END-TOP-.600);if(!legal(x,z)||begin&&!offDocks(x,z))continue;const d=Math.min(...[G.tri,...G.more].map(q=>Math.hypot(q[0]-x,q[1]-z)));if(d>=APART+.500)return[x,z];if(d>best[0])best=[d,x,z]}return best.slice(1)}
   const from=i?G.more[i-1]:G.tri,all=tracks(i),short=all.filter(q=>Math.abs(q[0]-from[0])+Math.abs(q[1]-from[1])<11);return pick(short.length?short:all.length?all:[from])}
 async function roll(){phase='busy';if(mine())tell(whose(G.turn),'',G.turn);$('#sr').innerHTML='';$('#pay').classList.add('dim');play('shake');const ev=net?await net.next('die'):null;G.dice=await throwDice(ev&&ev.n);const n=G.dice[0];play('rolled',n);if(!mine())tell(who(G.turn)+' rolled '+n);OPTS=ev?ev.opts.map(o=>({...o,b:G.boats[o.b]})):afloat(G.turn).flatMap(b=>routes(b,legs(b,n)));await wait(mine()?220:160);
-  await settle();$('#pay').classList.remove('dim');
+  $('#pay').classList.remove('dim');
   if(!OPTS.length){shout(afloat(G.turn).length?'No room to move':'No ships to move');await wait(1000);return n===6?steer():pass()}
   if(net){if(mine())offerShips();const o=OPTS[(await net.next('sail')).o];clearGhosts();picked=null;return sail(o)}
   if(!mine())return sail(choose());
@@ -1021,7 +1050,7 @@ function night(dt){const on=dusk.value>.01;if(damp!==on){damp=on;document.body.c
 const spot3=V(0,0,0),QUAYS=PORTS.map(P=>[...P.spot(-.100,-.200),...P.spot(2.200,0)]);
 
 /* ---------- each frame ---------- */
-const pace=[],SLOW=.034;let last=0,clock=0,nextGull=0,board=false;let beat=0;function tick(now){requestAnimationFrame(tick);const idle=!tweens.length&&!rolling&&phase!=='busy'&&!air.size;if(now-last<(idle?30:14))return;beat++;const dt=Math.min(.05,(now-last)/1000||0)*speed;last=now;clock+=dt;if(!idle&&$('#cover').hidden&&!document.hidden&&coarse<2){pace.push(dt/speed);if(pace.length>150){const mid=pace.slice().sort((a,b)=>a-b)[75];pace.length=0;if(mid>SLOW){coarse++;frame()}}}
+const pace=[],SLOW=.034;let last=0,clock=0,nextGull=0,board=false;let beat=0;function tick(now){requestAnimationFrame(tick);const idle=!tweens.length&&!rolling&&phase!=='busy'&&!air.size;if(now-last<(idle&&(coarse||!$("#cover").hidden)?30:14))return;beat++;const dt=Math.min(.05,(now-last)/1000||0)*speed;last=now;clock+=dt;if(!idle&&$('#cover').hidden&&!document.hidden&&coarse<2){pace.push(dt/speed);if(pace.length>150){const mid=pace.slice().sort((a,b)=>a-b)[75];pace.length=0;if(mid>SLOW){coarse++;frame()}}}
   const list=tweens;tweens=[];const keep=[];for(const t of list){t.t+=dt*1000;const f=Math.min(1,t.t/t.ms);t.f(f);if(f<1)keep.push(t);else t.r()}tweens=keep.concat(tweens);
   if(rolling)physics(dt);if(!G)return;const show=$('#cover').hidden;if(board!==show){board=show;tone();if(sea)lap(show)}if(!show){surf.value+=dt;if(beat%2)return;shape.value=target.width/target.height;gl.setRenderTarget(target);gl.clear();gl.render(waters,lens);gl.setRenderTarget(null);gl.clear();gl.render(post,lens);return}if(stale)drawStrip();
   if(phase!=='busy'||rolling)G.boats.forEach(b=>{const m=models[b.id];if(m&&b.port==null&&!ghosts.length){m.position.y=.03*Math.sin(clock*2+b.id);m.rotation.x=.05*Math.sin(clock*1.700+b.id*2)}});
@@ -1069,7 +1098,7 @@ function repaint(k){const p=brushFor,h=[...HUE],q=h.indexOf(k);$('#paints').clos
 const toss=()=>net?net.ask({t:'roll'}):go(roll);
 /* anything thrown through the air: remembered, so that it can be cleared away if the game is left half way through */
 const loose=new Set(),launch=o=>{scene.add(o);loose.add(o);return o},land1=o=>{scene.remove(o);loose.delete(o)};
-function halt(){[...loose].forEach(land1);scene.position.set(0,0,0);if(fire)fire.wild=0;dusk.value=0;bolt.value=0;token++;tweens=[];setting=false;if(rolling){rolling=null;cubes.forEach(b=>world.remove(b))}if(net)net.want=null;nod.visible=guides.visible=false;clearGhosts();picked=null;air.clear();calmed();swell.value=1;aimers=null;aiming=0;plan=[];unpin();bound=0;putAway();clearTrail();document.querySelectorAll('.pop,.slip').forEach(d=>d.remove())}
+function halt(){[...loose].forEach(land1);scene.position.set(0,0,0);if(fire)fire.wild=0;dusk.value=0;bolt.value=0;token++;tweens=[];rolling=null;if(net)net.want=null;nod.visible=guides.visible=false;clearGhosts();picked=null;air.clear();calmed();swell.value=1;aimers=null;aiming=0;plan=[];unpin();bound=0;putAway();clearTrail();document.querySelectorAll('.pop,.slip').forEach(d=>d.remove())}
 /* behind the start screen there is only open sea: rank upon rank of painted waves, the map kept back until the game begins */
 function showcase(){models.forEach(m=>scene.remove(m));models=[];$('#cover').hidden=false;$('#top').hidden=$('#bot').hidden=$('#turn').hidden=$('#pay').hidden=true;frame();drawCover()}
 function lobby(){halt();const s=G.seats;G=fresh();G.seats=s;phase='cover';showcase()}
@@ -1129,7 +1158,7 @@ function enter(){$('#cover').hidden=true;$('#top').hidden=$('#pay').hidden=false
 /* Every die, price, storm and coin comes from the referee as a list of things that happened. This phone acts them out in order,
    and at the start of each go it takes the referee's position as the truth, whatever it had itself */
 /* the files of one release carry one stamp, so a phone never mixes old ones with new */
-const STAMP='?v=42e8c69453';const bring=src=>new Promise((yes,no)=>{const e=document.createElement('script');e.src=src;e.onload=yes;e.onerror=no;document.head.append(e)});
+const STAMP='?v=2fde53d651';const bring=src=>new Promise((yes,no)=>{const e=document.createElement('script');e.src=src;e.onload=yes;e.onerror=no;document.head.append(e)});
 const away=code=>{history.replaceState(null,'',location.pathname+location.search+(code?'#'+code:''));location.reload()},flag=(v)=>{try{const was=sessionStorage.getItem('bermuda-in');if(v)sessionStorage.setItem('bermuda-in',v);else sessionStorage.removeItem('bermuda-in');return was}catch(e){return null}};
 /* start a game: this phone makes the code and the key to its own seat, and will be the one that keeps the game */
 function open8(){const b=new Uint8Array(1);let code='';while(code.length<8){crypto.getRandomValues(b);if(b[0]<248)code+=LETTERS[b[0]%31]}const k=[...crypto.getRandomValues(new Uint8Array(24))].map(v=>v.toString(16).padStart(2,'0')).join('');keep(code,k);write('bermuda-hosting-2',{code,token:k.slice(0,20),r:null});away(code)}

@@ -42,7 +42,7 @@ Some strict office or school networks block direct links.
 - `maps.js`: the seven maps, as plain data
 - `referee.js`: the rules, the private room and the locked line between phones
 - `sea.jpg`, `isles.jpg`: artwork
-- `three.min.js` (three.js), `cannon.min.js` (cannon.js) and `peerjs.min.js` (PeerJS): 3D drawing, dice physics and linking phones, all MIT licensed
+- `three.min.js` (three.js) and `peerjs.min.js` (PeerJS): 3D drawing and linking phones, all MIT licensed
 - `fonts/`: Treasure Map Deadhand, by GemFonts / Phoenix Phonts, unmodified (see `fonts/CREDIT.txt`)
 
 The rules are written down twice, in `game.js` for one phone and in `referee.js` for friends. If you change one, change the other.
