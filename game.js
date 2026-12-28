@@ -845,7 +845,7 @@ async function fortune(b){phase='busy';const [n,title,text]=LUCK[net?(await net.
 /* where a storm has been told to go, while the others are still being pointed: a small galaxy turning on the water */
 const pins=[],unpin=()=>pins.splice(0).forEach(q=>{scene.remove(q);q.material.dispose()}),SWIRL=(()=>{const c=sheet(27,27);eddy(c.getContext('2d'),13.500,13.500,12);const t=new T3.CanvasTexture(c);t.magFilter=t.minFilter=T3.NearestFilter;t.generateMipmaps=false;return t})();
 const pin=(x,z)=>{const q=new T3.Mesh(new T3.PlaneGeometry(2.700,2.700),new T3.MeshBasicMaterial({map:SWIRL,transparent:true,depthWrite:false}));q.rotation.x=-PI/2;q.position.set(x,.070,z);q.renderOrder=3;scene.add(q);pins.push(q)};
-async function steer(){if(!STORMS)return pass();play('double');const all=G.wet>0,list=plan=[],me=mine();if(!me){shout(who(G.turn)+(all?' steers all three':' steers the storm'));await wait(800)}
+async function steer(){if(!STORMS)return pass();play('double');const all=G.wet>0,list=plan=[],me=mine();if(!me)await wait(300);
   for(const i of all?[0,1,2]:[0]){let q;if(me){aiming=i;guide();shout(all?`Steer storm ${i+1} of 3`:'Steer the storm','',G.turn);$('#turn').classList.add('up');phase='aim'}
     if(net)q=await net.next('aim');else if(me)q=await new Promise(done=>aimers=done);else{const [x,z]=target4cpu(i);q={x,z}}
     phase='busy';list.push([i,q.x,q.z]);if(all&&me){pin(q.x,q.z);play('tap');if(i<2)await wait(160)}}
