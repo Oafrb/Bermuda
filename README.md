@@ -1,12 +1,14 @@
 # Bermuda
 
-An original sea-trading board game for your phone's browser, for two to four players (any mix of people and bots).
+An original sea-trading board game for your phone's browser, for two to four players (any mix of people and bots). Made by SweetPea Studio.
 
 Carry oil, bananas and coffee from port to port, sell them at a market, and be first to $30. Keep clear of the storm, and of the pirates guarding the oil.
 
 ## Play
 
-Tap the dice, then a ship, then where it goes. The **?** button in the game has the full rules.
+Tap the dice, then a ship, then where it goes. When a storm is yours to steer, put a finger on the map and drag: it shows where the storm will land and goes when you let go. The **?** button explains the rest.
+
+Tap the paint pot under a ship on the first screen to change its colour, yours or a bot's.
 
 To run it on a computer, serve this folder and open the address it prints:
 
@@ -40,7 +42,7 @@ Some strict office or school networks block direct links.
 - `referee.js`: the rules, the private room and the locked line between phones
 - `cover.jpg`, `sea.jpg`, `isles.jpg`: artwork
 - `three.min.js` (three.js), `cannon.min.js` (cannon.js) and `peerjs.min.js` (PeerJS): 3D drawing, dice physics and linking phones, all MIT licensed
-- `fonts/`: Abril Fatface and Jersey 10, with their licences
+- `fonts/`: Black Sam's Gold, by Redruth's Basement Software, unmodified (see `fonts/CREDIT.txt`)
 
 The map is written down twice, in `game.js` and `referee.js`. If you change one, change the other.
 
