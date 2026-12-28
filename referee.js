@@ -39,7 +39,7 @@ const DIST = PORTS.map(P => reach(P.at));
 /* the pirates' round: the steps in their own waters and a short hop back to the start, or a tour of the lanes, spelled out by name */
 const LOOP = M.round ? M.round.split(' ').flatMap((a, i, all) => i ? WAYS[all[i - 1] + ' ' + a] : []) : STEP.map((q, i) => ({ ...q, i })).filter(q => q.bay && !PORTAT.has(q.i)).map(q => q.i);
 if (BAY) { const a = STEP[LOOP[LOOP.length - 1]], b = STEP[LOOP[0]], n = Math.round(Math.hypot(b.x - a.x, b.z - a.z) / 2.2); for (let k = 1; k < n; k++) LOOP.push(-1); }
-const DOCKS = PORTS.map((_, i) => i).filter(i => PORTS[i].kind !== 'yard'), SLOTS = n => [...Array(n).keys()].sort((a, b) => Math.abs(a - (n - 1) / 2) - Math.abs(b - (n - 1) / 2) || b - a), SEA = STEP.map((_, i) => i).filter(i => !PORTAT.has(i));
+const DOCKS = PORTS.map((_, i) => i), SLOTS = n => [...Array(n).keys()].sort((a, b) => Math.abs(a - (n - 1) / 2) - Math.abs(b - (n - 1) / 2) || b - a), SEA = STEP.map((_, i) => i).filter(i => !PORTAT.has(i));
 const MAP = { STEP, NEXT, PORTS, MARK, LOOP, LONG };
 
 /* ---------- fixed numbers ---------- */
@@ -145,7 +145,7 @@ class Go {
     const o = die.opts[(yield* this.ask('sail', { opts: die.opts })).o], b = G.boats[o.b];
     b.port = null;
     for (const at of o.path) { b.at = at; if (b.hold.length && this.lairs().includes(at) && (yield* this.raid(b))) return this.end(b.p); }
-    if (o.port != null) { b.port = o.port; b.slot = o.slot; if (PORTS[o.port].kind !== 'yard') b.last = o.port; if (yield* this.trade(b)) return this.end(b.p); }
+    if (o.port != null) { b.port = o.port; b.slot = o.slot; b.last = o.port; if (yield* this.trade(b)) return this.end(b.p); }
     else { const foe = this.rival(o); if (foe) this.ram(b, foe); }
     const mark = b.port == null ? MARK.get(b.at) : null;
     if (mark === 'c') { const n = LUCK[this.mark('luck', () => ({ i: this.R.rnd(LUCK.length) })).i]; G.cash[b.p] = Math.max(0, G.cash[b.p] + n); if (G.cash[b.p] >= GOAL) return this.end(b.p); }
@@ -179,13 +179,13 @@ class Go {
   }
   ram(b, foe) {
     for (const k of haul(foe, Math.min(take(b), cap(b) - b.hold.length))) { drop(foe, k); b.hold.push(k); }
-    /* whatever there was no room for is lost, and the ship goes home empty */
-    foe.hold = []; this.moor(foe, 1);
+    /* whatever there was no room for is lost; the ship goes home and loads afresh there */
+    foe.hold = []; this.moor(foe);
   }
   /* back to the last dock it left, or the nearest one with a berth */
-  moor(foe, bare) {
+  moor(foe) {
     const home = PORTS[foe.last].at, p = DOCKS.filter(k => this.berth(k, foe) !== undefined).sort((x, y) => DIST[x][home] - DIST[y][home])[0];
-    foe.slot = this.berth(p, foe); foe.port = p; foe.last = p; foe.at = PORTS[p].at; if (!foe.hold.length && !bare) this.load(foe);
+    foe.slot = this.berth(p, foe); foe.port = p; foe.last = p; foe.at = PORTS[p].at; if (!foe.hold.length) this.load(foe);
   }
   /* one storm, or in the monsoon all three: pointed one after another, then sent off together. They stay where they are put until this player's next go */
   *steer() {
@@ -230,7 +230,7 @@ class Go {
   }
   /* the volcano: rocks land on the steps that have been glowing for a round; ships there lose their cargo and are thrown back to port. Then, more often than not, it takes aim again */
   erupt() {
-    const G = this.G, hit = G.boats.filter(b => !b.gone && b.port == null && G.aim.includes(b.at)); for (const b of hit) { b.hold = []; this.moor(b, 1); }
+    const G = this.G, hit = G.boats.filter(b => !b.gone && b.port == null && G.aim.includes(b.at)); for (const b of hit) { b.hold = []; this.moor(b); }
     G.aim = this.mark('rocks', () => { if (!G.aim.length && this.R.coin() < .25) return { at: [] }; const at = new Set(), out = G.boats.filter(b => !b.gone && b.port == null && !PORTAT.has(b.at)); for (let k = 0; k < 2 && out.length; k++) at.add(out[this.R.rnd(out.length)].at); while (at.size < 5) at.add(SEA[this.R.rnd(SEA.length)]); return { at: [...at] }; }).at;
   }
   finish() { const G = this.G, s = this.seated(), top = Math.max(...s.map(p => G.cash[p])), best = s.filter(p => G.cash[p] === top); this.end(best.length > 1 ? -1 : best[0]); }
@@ -275,8 +275,8 @@ const whole = (v, most) => Number.isInteger(v) && v >= 0 && v <= most;
 
 class Room {
   /* r is what gets saved: seats [{who:'human'|'bot'|'open'|'off', key}], phase, snap, tape, count, due, used */
-  constructor(r, save) { this.r = r; r.paint ??= [0, 1, 2, 3]; if (r.v !== 10) { r.v = 10; r.tape = []; r.map ??= 'bermuda'; const G = r.snap; if (G) { G.map = r.map; G.aim ??= []; G.hold ??= [0, 0, 0]; if (!Array.isArray(G.pirate)) G.pirate = [G.pirate || 0]; } } this.save = save; this.go = null; this.lines = new Map(); this.last = Date.now(); this.timer = setInterval(() => this.tick(), 1000); }
-  static async fresh(key) { return { v: 10, map: M.id, phase: 'lobby', seats: [{ who: 'human', key: await digest(key) }, { who: 'open' }, { who: 'open' }, { who: 'off' }], snap: null, tape: [], count: 0, due: null, used: Date.now() }; }
+  constructor(r, save) { this.r = r; r.paint ??= [0, 1, 2, 3]; if (r.v !== 11) { r.v = 11; r.tape = []; r.map ??= 'bermuda'; const G = r.snap; if (G) { G.map = r.map; G.aim ??= []; G.hold ??= [0, 0, 0]; if (!Array.isArray(G.pirate)) G.pirate = [G.pirate || 0]; } } this.save = save; this.go = null; this.lines = new Map(); this.last = Date.now(); this.timer = setInterval(() => this.tick(), 1000); }
+  static async fresh(key) { return { v: 11, map: M.id, phase: 'lobby', seats: [{ who: 'human', key: await digest(key) }, { who: 'open' }, { who: 'open' }, { who: 'off' }], snap: null, tape: [], count: 0, due: null, used: Date.now() }; }
 
   /* ---- the door: a first message is either the key to a seat or a request to join ---- */
   async admit(line, text) {
@@ -371,7 +371,7 @@ class Room {
 
   /* ---- telling phones ---- */
   present() { const on = [false, false, false, false]; for (const at of this.lines.values()) on[at.seat] = true; return on; }
-  view(seat, bare) { const r = this.r; return { t: 'state', v: 10, map: M.id, paint: r.paint, you: seat, host: 0, phase: r.phase, who: r.seats.map(s => s.who), on: this.present(), snap: r.snap, i: r.count - (bare ? 0 : r.tape.length), tape: bare ? [] : r.tape }; }
+  view(seat, bare) { const r = this.r; return { t: 'state', v: 11, map: M.id, paint: r.paint, you: seat, host: 0, phase: r.phase, who: r.seats.map(s => s.who), on: this.present(), snap: r.snap, i: r.count - (bare ? 0 : r.tape.length), tape: bare ? [] : r.tape }; }
   tellLobby() { this.cast(p => this.view(p)); }
   here() { this.cast(() => ({ t: 'here', on: this.present(), host: 0, who: this.r.seats.map(s => s.who) })); }
   cast(make) { for (const [l, at] of [...this.lines]) l.say(make(at.seat)); }
