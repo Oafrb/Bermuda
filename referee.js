@@ -49,9 +49,9 @@ const LOOP = STEP.map((q, i) => ({ ...q, i })).filter(q => q.bay && !PORTAT.has(
 const MAP = { STEP, NEXT, PORTS, MARK, LOOP, LONG };
 
 /* ---------- fixed numbers ---------- */
-const CATCH = 2.05, APART = 6, GOAL = 30, ROOM = 2, SPURT = 2, FEE = 10, STORE = 5, LOST = 5, RANSOM = 5, SUNK = 3, BOTTANK = .6, RANGE = { oil: [5, 10], banana: [3, 6], coffee: [1, 4] };
+const CATCH = 2.05, APART = 6, GOAL = 30, ROOM = 2, SPURT = 2, FEE = 10, STORE = 5, LOST = 5, RANSOM = 5, SUNK = 3, BOTTANK = .6, PRICE = { oil: 10, banana: 2, coffee: 3 };
 const LUCK = [-2, -1, -3, 1, 2, 3];
-const MID = k => (RANGE[k][0] + RANGE[k][1]) / 2, PAY = { oil: MID('oil') / 2.5, banana: MID('banana') / 2.5, coffee: MID('coffee') / 2.5 };
+const PAY = { oil: PRICE.oil / 2.5, banana: PRICE.banana / 2.5, coffee: PRICE.coffee / 2.5 };
 const worth = b => b.hold.reduce((t, k) => t + PAY[k], 0), dear = b => [...b.hold].sort((x, y) => PAY[y] - PAY[x]), finest = b => dear(b)[0], drop = (b, k) => b.hold.splice(b.hold.indexOf(k), 1);
 const cap = b => b.tank ? ROOM * 2 : ROOM, take = b => b.tank ? 2 : 1, pace = (b, n) => n + (b.fast ? SPURT : 0), plain = b => !b.tank && !b.fast, haul = (b, n) => dear(b).slice(0, Math.max(0, n));
 const legal = (x, z) => PORTS.every(P => Math.hypot(x - P.x - P.ox * 1.15, z - P.z - P.oz * 1.15) >= 2.95);
@@ -150,11 +150,10 @@ class Go {
     if (die.n === 6 || mark === 's') return yield* this.steer();
     this.pass();
   }
-  price(k) { return this.mark('price', () => ({ n: RANGE[k][0] + this.R.rnd(RANGE[k][1] - RANGE[k][0] + 1) })).n; }
   earn(b, n) { this.G.cash[b.p] += n; return this.G.cash[b.p] >= GOAL; }
   *trade(b) {
     const G = this.G, P = PORTS[b.port];
-    if (P.pays && b.hold.length) { const all = b.hold; b.hold = []; let sum = 0; for (const k of all) sum += this.price(k); return this.earn(b, sum * P.pays); }
+    if (P.pays && b.hold.length) { const all = b.hold; b.hold = []; return this.earn(b, all.reduce((t, k) => t + PRICE[k], 0)); }
     if (P.kind === 'yard') { /* 0 a tanker, 1 a speedster, 2 neither */
       if (plain(b) && G.cash[b.p] >= FEE) { const a = (yield* this.ask('yard', { b: b.id })).a; if (a < 2) { G.cash[b.p] -= FEE; b[a ? 'fast' : 'tank'] = true; } } return false; }
     this.load(b); return false;
@@ -162,7 +161,7 @@ class Go {
   load(b) { const G = this.G, P = PORTS[b.port]; if (!P.pays && P.kind !== 'yard') for (let k = take(b); k && b.hold.length < cap(b) && G.stock[b.port] > 0; k--) { G.stock[b.port]--; b.hold.push(P.kind); } }
   /* pirates: sometimes they just take the best cargo, otherwise they offer to buy it */
   *raid(b) {
-    const k = finest(b), first = this.mark('raid', () => { if (this.R.coin() < .33) return { bid: null }; const v = RANGE[k][0] + this.R.rnd(RANGE[k][1] - RANGE[k][0] + 1); return { bid: v + this.R.rnd(v + 1) }; });
+    const k = finest(b), first = this.mark('raid', () => { return { bid: this.R.coin() < .33 ? null : PRICE[k] }; });
     if (first.bid == null) { drop(b, k); return false; }
     if ((yield* this.ask('offer', { bid: first.bid, good: k })).a === 0) { drop(b, k); return this.earn(b, first.bid); }
     if (this.mark('mood', () => ({ take: this.R.coin() < .34 })).take) drop(b, k);
@@ -230,7 +229,7 @@ class Go {
     const G = this.G, R = this.R;
     if (need.k === 'sail') return { o: this.choose(need.opts) };
     if (need.k === 'yard') return { a: this.wants(G.boats[need.b]) ? this.R.coin() < BOTTANK ? 0 : 1 : 2 };
-    if (need.k === 'offer') return { a: need.bid > MID(need.good) || R.coin() < .3 ? 0 : 1 };
+    if (need.k === 'offer') return { a: need.bid >= PRICE[need.good] || R.coin() < .3 ? 0 : 1 };
     if (need.k === 'aim') { let best = [-9, ...(need.i ? G.more[need.i - 1] : G.tri)]; const all = this.tracks(need.i); for (let k = 0; k < 14 && all.length; k++) { const [x, z] = all[R.rnd(all.length)], s = G.boats.reduce((t, b) => t + (this.lit(b, x, z) ? (b.p === G.turn ? -3 : 1) * (1.5 + worth(b)) : 0), R.coin()); if (s > best[0]) best = [s, x, z]; } return { x: best[1], z: best[2] }; }
   }
   wants(b) { const G = this.G; return G.cash[b.p] >= FEE && G.cash[b.p] < GOAL - 4 && G.stock.reduce((t, n) => t + n, 0) >= 5 && this.fleet(b.p).every(plain); }
@@ -245,7 +244,7 @@ class Go {
       else { const loot = foe ? haul(foe, Math.min(n, room)) : [], x = loot.reduce((t, k) => t + PAY[k], 0); v += hope(w + x, room - loot.length, end, n) - chance(end) * 12 - ({ s: -.8, m: .25 }[MARK.get(end)] || 0) + (foe ? .2 : 0); }
       if (b.hold.length && o.path.includes(this.lair())) v -= PAY[finest(b)] * 1.1;
       if (!P && end === this.next()) v -= w ? w * 1.1 : 5;
-      if (P && P.pays && G.cash[b.p] + b.hold.reduce((t, k) => t + MID(k), 0) * P.pays >= GOAL) v += 50;
+      if (P && P.pays && G.cash[b.p] + b.hold.reduce((t, k) => t + PRICE[k], 0) >= GOAL) v += 50;
       return [v, i];
     }).sort((a, b) => b[0] - a[0])[0][1];
   }
@@ -263,7 +262,7 @@ const whole = (v, most) => Number.isInteger(v) && v >= 0 && v <= most;
 
 class Room {
   /* r is what gets saved: seats [{who:'human'|'bot'|'open'|'off', key}], phase, snap, tape, count, due, used */
-  constructor(r, save) { this.r = r; r.paint ??= [0, 1, 2, 3]; if (r.snap && !r.snap.hold) { r.snap.hold = [0, 0, 0]; r.tape = []; } this.save = save; this.go = null; this.lines = new Map(); this.last = Date.now(); this.timer = setInterval(() => this.tick(), 1000); }
+  constructor(r, save) { this.r = r; r.paint ??= [0, 1, 2, 3]; if (r.tape && r.tape.some(q => q.k === 'price' || q.k === 'raid')) r.tape = []; if (r.snap && !r.snap.hold) { r.snap.hold = [0, 0, 0]; r.tape = []; } this.save = save; this.go = null; this.lines = new Map(); this.last = Date.now(); this.timer = setInterval(() => this.tick(), 1000); }
   static async fresh(key) { return { phase: 'lobby', seats: [{ who: 'human', key: await digest(key) }, { who: 'open' }, { who: 'open' }, { who: 'off' }], snap: null, tape: [], count: 0, due: null, used: Date.now() }; }
 
   /* ---- the door: a first message is either the key to a seat or a request to join ---- */
@@ -359,7 +358,7 @@ class Room {
 
   /* ---- telling phones ---- */
   present() { const on = [false, false, false, false]; for (const at of this.lines.values()) on[at.seat] = true; return on; }
-  view(seat, bare) { const r = this.r; return { t: 'state', v: 6, paint: r.paint, you: seat, host: 0, phase: r.phase, who: r.seats.map(s => s.who), on: this.present(), snap: r.snap, i: r.count - (bare ? 0 : r.tape.length), tape: bare ? [] : r.tape }; }
+  view(seat, bare) { const r = this.r; return { t: 'state', v: 7, paint: r.paint, you: seat, host: 0, phase: r.phase, who: r.seats.map(s => s.who), on: this.present(), snap: r.snap, i: r.count - (bare ? 0 : r.tape.length), tape: bare ? [] : r.tape }; }
   tellLobby() { this.cast(p => this.view(p)); }
   here() { this.cast(() => ({ t: 'here', on: this.present(), host: 0, who: this.r.seats.map(s => s.who) })); }
   cast(make) { for (const [l, at] of [...this.lines]) l.say(make(at.seat)); }
