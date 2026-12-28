@@ -6,7 +6,7 @@ Carry oil, bananas and coffee from port to port, sell them at a market, and be f
 
 ## Play
 
-Tap the dice, then a ship, then where it goes. When a storm is yours to steer, put a finger on the map and drag: it shows where the storm will land and goes when you let go. The **?** button explains the rest.
+Tap the dice, then a ship, then where it goes. A ship never sails further than it rolled: storms and full docks are walls, and ships queue behind them. When a storm is yours to steer, tap an arrow to send it that way: it goes roughly where you point, and as far as it likes. The **?** button explains the rest.
 
 Tap the paint pot under a ship on the first screen to change its colour, yours or a bot's.
 

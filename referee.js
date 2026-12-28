@@ -1,5 +1,5 @@
 /* The referee. Every die, price, storm and coin in a friends' game is decided here, on the phone that started it.
-   The other phones only ever send "roll", "that ship, that way", "yes or no", or "storm over there"; anything else is ignored.
+   The other phones only ever send "roll", "that ship, that way", "yes or no", or "storm, that way"; anything else is ignored.
    The map comes from maps.js, laid out here at one fixed length (LONG). */
 (() => {
 'use strict';
@@ -48,6 +48,7 @@ const LUCK = [-2, -1, -3, 1, 2, 3];
 const PAY = { oil: PRICE.oil / 2.5, banana: PRICE.banana / 2.5, coffee: PRICE.coffee / 2.5 };
 const worth = b => b.hold.reduce((t, k) => t + PAY[k], 0), dear = b => [...b.hold].sort((x, y) => PAY[y] - PAY[x]), finest = b => dear(b)[0], drop = (b, k) => b.hold.splice(b.hold.indexOf(k), 1);
 const cap = b => b.tank ? ROOM * 2 : ROOM, take = b => b.tank ? ROOM * 2 : 1, pace = (b, n) => n + (b.fast ? SPURT : 0), plain = b => !b.tank && !b.fast, /* some yards will do both jobs on one ship */ fits = b => M.both ? !b.tank || !b.fast : plain(b), haul = (b, n) => dear(b).slice(0, Math.max(0, n));
+const HEADINGS = [[1, 0], [-1, 0], [0, 1], [0, -1]], FAN = .56, clear = ([l, r, t, b], a, c, x, z) => Math.hypot(Math.max(0, l - Math.max(a, x), Math.min(a, x) - r), Math.max(0, t - Math.max(c, z), Math.min(c, z) - b));
 const legal = (x, z) => PORTS.every(P => Math.hypot(x - P.x - P.ox * 1.15, z - P.z - P.oz * 1.15) >= (P.n > 3 ? 3.9 : 2.95)) && (!HILL || Math.hypot(x - HILL.x, z - HILL.z) >= HILL.r + 1.9);
 
 /* ---------- chance: from the starting phone's own secure source, never from anyone else's ---------- */
@@ -99,17 +100,17 @@ class Go {
   lairs() { return this.G.pirate.map(i => LOOP[i]); }
   next() { return this.G.pirate.map(i => LOOP[(i + 1) % LOOP.length]); }
   rival(o) { return o.port == null ? this.G.boats.find(x => x.p !== this.G.boats[o.b].p && x.port == null && x.at === o.path[o.path.length - 1]) : null; }
+  /* a ship never sails further than it rolled. A storm or a full dock is a wall, and nobody can stop on top of their own ship: then the ship stops short, on the nearest empty step behind, and queues there */
   routes(b, n) {
     const G = this.G, out = new Map(), keep = (k, o) => { if (!out.has(k) || out.get(k).path.length > o.path.length) out.set(k, { b: b.id, slot: null, ...o }); };
-    const open = x => !G.boats.some(o => o !== b && o.p === b.p && o.port == null && o.at === x);
+    const on = x => G.boats.find(o => o !== b && !o.gone && o.port == null && o.at === x);
+    const queue = path => { let k = path.length; while (k && on(path[k - 1])) k--; if (k) keep('s' + path[k - 1], { path: path.slice(0, k), port: null }); };
     const walk = (at, path, used) => {
       for (const x of NEXT[at]) {
         const way = [...path, x], p = PORTAT.get(x), spent = used + (MARK.get(x) === 'o' ? 2 : 1);
-        /* a storm, or a dock with three ships in it, is a wall: stop at the last clear step before it */
-        if (this.shut(x) || p !== undefined && this.berth(p, b) === undefined) { let k = path.length; while (k && !open(path[k - 1])) k--; if (k) keep('s' + path[k - 1], { path: path.slice(0, k), port: null }); continue; }
+        if (this.shut(x) || p !== undefined && this.berth(p, b) === undefined) { queue(path); continue; }
         if (p !== undefined && this.useful(p, b)) { keep('p' + p, { path: way, port: p, slot: this.berth(p, b) }); if (spent >= n) continue; }
-        if (spent >= n && open(x)) { keep('s' + x, { path: way, port: null }); continue; }
-        if (spent < n + 7) walk(x, way, spent);
+        if (spent < n) walk(x, way, spent); else if (on(x)?.p === b.p) queue(path); else keep('s' + x, { path: way, port: null });
       }
     };
     walk(b.at, [], 0); return [...out.values()];
@@ -118,20 +119,28 @@ class Go {
   eye(i) { return i ? this.G.more[i - 1] : this.G.tri; }
   sweep(k) { const [a, c] = this.eye(k), p = this.plan.find(q => q[0] === k) || [k, a, c]; return [Math.min(a, p[1]), Math.max(a, p[1]), Math.min(c, p[2]), Math.max(c, p[2])]; }
   /* everywhere storm i could stop, moving along one line only */
-  tracks(i = 0, least = 2, must = false) {
+  tracks(i = 0, least = 2) {
     const [a, c] = this.eye(i), rest = this.storms().map((_, k) => k).filter(k => k !== i).map(k => this.sweep(k)), out = [];
-    const clear = ([l, r, t, b], x, z) => Math.hypot(Math.max(0, l - Math.max(a, x), Math.min(a, x) - r), Math.max(0, t - Math.max(c, z), Math.min(c, z) - b));
-    for (const room of must ? [APART, 5, 4.2, 0] : [APART, 5, 4.2]) {
-      const ok = (x, z) => legal(x, z) && rest.every(q => clear(q, x, z) >= room);
+    for (const room of [APART, 5, 4.2]) {
+      const ok = (x, z) => legal(x, z) && rest.every(q => clear(q, a, c, x, z) >= room);
       for (let x = -7.2; x <= 7.201; x += .2) if (Math.abs(x - a) >= least && ok(x, c)) out.push([x, c]);
       for (let z = TOP + .6; z <= END; z += .2) if (Math.abs(z - c) >= least && ok(a, z)) out.push([a, z]);
       if (out.length || !rest.length) break;
     }
     return out;
   }
-  aimed(x, z, i = 0) {
-    const [a, c] = i ? this.G.more[i - 1] : this.G.tri, all = this.tracks(i, 1.6, true), flat = Math.abs(x - a) >= Math.abs(z - c), on = all.filter(q => flat ? q[1] === c && (q[0] - a) * (x - a) > 0 : q[0] === a && (q[1] - c) * (z - c) > 0);
-    const near = (on.length ? on : all).sort((p, q) => Math.hypot(p[0] - x, p[1] - z) - Math.hypot(q[0] - x, q[1] - z)); return near[0] || [a, c];
+  /* a player only points. The storm goes roughly that way, up to FAN off the line, and as far as it likes: for each of the four ways, all the places it might end up */
+  cones(i = 0) {
+    const [a, c] = this.eye(i), near = this.storms().map((_, k) => k).filter(k => k !== i).map(k => this.sweep(k)), out = [[], [], [], []];
+    for (let p = 0; p < 37; p++) for (let q = 0; TOP + .6 + q * .4 <= END; q++) {
+      const x = -7.2 + p * .4, z = TOP + .6 + q * .4, u = x - a, v = z - c, l = Math.hypot(u, v); if (l < 1.6 || !legal(x, z)) continue;
+      const k = HEADINGS.findIndex(w => (u * w[0] + v * w[1]) / l > Math.cos(FAN)); if (k >= 0) out[k].push([x, z, l, Math.min(99, ...near.map(n => clear(n, a, c, x, z)))]);
+    }
+    return out.map(all => { for (const room of [APART, 5, 4.2]) { const ok = all.filter(q => q[3] >= room), far = ok.filter(q => q[2] >= 3); if (ok.length) return far.length ? far : ok; } return []; });
+  }
+  gust(i, k) {
+    const R = this.R, all = this.cones(i)[k]; if (!all.length) { const [x, z] = this.eye(i); return { x, z }; }
+    const d = 3.5 + R.coin() * 6.5, by = q => Math.abs(q[2] - d), near = all.filter(q => by(q) < 1), q = near.length ? near[R.rnd(near.length)] : all.reduce((m, q) => by(q) < by(m) ? q : m); return { x: q[0], z: q[1] };
   }
   lit(b, x, z) { return !b.gone && b.port == null && Math.hypot(STEP[b.at].x - x, STEP[b.at].z - z) < CATCH; }
 
@@ -242,7 +251,7 @@ class Go {
     if (need.k === 'sail') return { o: this.choose(need.opts) };
     if (need.k === 'yard') { const b = G.boats[need.b]; return { a: this.wants(b) ? b.tank ? 1 : b.fast ? 0 : this.R.coin() < BOTTANK ? 0 : 1 : 2 }; }
     if (need.k === 'offer') return { a: need.bid >= PRICE[need.good] || R.coin() < .3 ? 0 : 1 };
-    if (need.k === 'aim') { let best = [-9, ...(need.i ? G.more[need.i - 1] : G.tri)]; const all = this.tracks(need.i); for (let k = 0; k < 14 && all.length; k++) { const [x, z] = all[R.rnd(all.length)], s = G.boats.reduce((t, b) => t + (this.lit(b, x, z) ? (b.p === G.turn ? -3 : 1) * (1.5 + worth(b)) : 0), R.coin()); if (s > best[0]) best = [s, x, z]; } return { x: best[1], z: best[2] }; }
+    if (need.k === 'aim') { let best = -9, way = 0; this.cones(need.i).forEach((all, k) => { if (!all.length) return; const s = all.reduce((t, [x, z]) => t + G.boats.reduce((t, b) => t + (this.lit(b, x, z) ? (b.p === G.turn ? -3 : 1) * (1.5 + worth(b)) : 0), 0), 0) / all.length + R.coin() * .15; if (s > best) { best = s; way = k; } }); return this.gust(need.i, way); }
   }
   wants(b) { const G = this.G; return G.cash[b.p] >= FEE && G.cash[b.p] < GOAL - 4 && fits(b) && G.stock.reduce((t, n) => t + n, 0) >= 5 && (M.both || this.fleet(b.p).every(plain)); }
   choose(opts) {
@@ -275,8 +284,8 @@ const whole = (v, most) => Number.isInteger(v) && v >= 0 && v <= most;
 
 class Room {
   /* r is what gets saved: seats [{who:'human'|'bot'|'open'|'off', key}], phase, snap, tape, count, due, used */
-  constructor(r, save) { this.r = r; r.paint ??= [0, 1, 2, 3]; if (r.v !== 11) { r.v = 11; r.tape = []; r.map ??= 'bermuda'; const G = r.snap; if (G) { G.map = r.map; G.aim ??= []; G.hold ??= [0, 0, 0]; if (!Array.isArray(G.pirate)) G.pirate = [G.pirate || 0]; } } this.save = save; this.go = null; this.lines = new Map(); this.last = Date.now(); this.timer = setInterval(() => this.tick(), 1000); }
-  static async fresh(key) { return { v: 11, map: M.id, phase: 'lobby', seats: [{ who: 'human', key: await digest(key) }, { who: 'open' }, { who: 'open' }, { who: 'off' }], snap: null, tape: [], count: 0, due: null, used: Date.now() }; }
+  constructor(r, save) { this.r = r; r.paint ??= [0, 1, 2, 3]; if (r.v !== 12) { r.v = 12; r.tape = []; r.map ??= 'bermuda'; const G = r.snap; if (G) { G.map = r.map; G.aim ??= []; G.hold ??= [0, 0, 0]; if (!Array.isArray(G.pirate)) G.pirate = [G.pirate || 0]; } } this.save = save; this.go = null; this.lines = new Map(); this.last = Date.now(); this.timer = setInterval(() => this.tick(), 1000); }
+  static async fresh(key) { return { v: 12, map: M.id, phase: 'lobby', seats: [{ who: 'human', key: await digest(key) }, { who: 'open' }, { who: 'open' }, { who: 'off' }], snap: null, tape: [], count: 0, due: null, used: Date.now() }; }
 
   /* ---- the door: a first message is either the key to a seat or a request to join ---- */
   async admit(line, text) {
@@ -318,7 +327,7 @@ class Room {
     if (m.t === 'roll' && need.k === 'roll') a = {};
     else if (m.t === 'sail' && need.k === 'sail' && whole(m.o, need.opts.length - 1)) a = { o: m.o };
     else if (m.t === 'answer' && (need.k === 'yard' || need.k === 'offer') && whole(m.a, need.k === 'yard' ? 2 : 1)) a = { a: m.a };
-    else if (m.t === 'steer' && need.k === 'aim' && Number.isFinite(m.x) && Number.isFinite(m.z) && Math.abs(m.x) < 40 && Math.abs(m.z) < 40) { const [x, z] = this.go.aimed(m.x, m.z, need.i); a = { x, z }; }
+    else if (m.t === 'steer' && need.k === 'aim' && whole(m.d, 3)) a = this.go.gust(need.i, m.d);
     else return;
     r.used = now; this.move(a);
   }
@@ -371,7 +380,7 @@ class Room {
 
   /* ---- telling phones ---- */
   present() { const on = [false, false, false, false]; for (const at of this.lines.values()) on[at.seat] = true; return on; }
-  view(seat, bare) { const r = this.r; return { t: 'state', v: 11, map: M.id, paint: r.paint, you: seat, host: 0, phase: r.phase, who: r.seats.map(s => s.who), on: this.present(), snap: r.snap, i: r.count - (bare ? 0 : r.tape.length), tape: bare ? [] : r.tape }; }
+  view(seat, bare) { const r = this.r; return { t: 'state', v: 12, map: M.id, paint: r.paint, you: seat, host: 0, phase: r.phase, who: r.seats.map(s => s.who), on: this.present(), snap: r.snap, i: r.count - (bare ? 0 : r.tape.length), tape: bare ? [] : r.tape }; }
   tellLobby() { this.cast(p => this.view(p)); }
   here() { this.cast(() => ({ t: 'here', on: this.present(), host: 0, who: this.r.seats.map(s => s.who) })); }
   cast(make) { for (const [l, at] of [...this.lines]) l.say(make(at.seat)); }

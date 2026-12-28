@@ -60,8 +60,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .slip{position:fixed;z-index:3;transform:translate(-50%,-70%);pointer-events:none;animation:slip .16s steps(3)}.slip canvas,.pop canvas{display:block;image-rendering:pixelated}@keyframes slip{from{transform:translate(-50%,-30%) scale(.6)}}
 .pop{position:fixed;z-index:3;filter:drop-shadow(0 5px 0 #0005);pointer-events:none;animation:pop 1.5s ease-out forwards}@keyframes pop{0%{transform:translate(-50%,0) scale(.5)}18%{transform:translate(-50%,-26px) scale(1.15)}75%{opacity:1}to{transform:translate(-50%,-64px);opacity:0}}
 #turn.up{top:calc(30px + var(--st))}#turn{position:fixed;top:calc(85px + var(--st));left:0;right:0;width:max-content;margin:auto;pointer-events:none;animation:drop .22s ease-out}@keyframes drop{from{transform:translateY(-12px) rotate(-2deg);opacity:0}}
-#bot{position:fixed;inset:0;padding:0 12px;display:flex;align-items:center;justify-content:center;background:#11253a66}
-#go{min-width:270px;background:var(--scrap) center/100% 100%;image-rendering:pixelated;color:#24150c;border:0;box-shadow:none;filter:drop-shadow(0 8px 0 #06121f88);font:400 48px/1 "Treasure Map",Georgia,serif;padding:36px 34px 28px}
+
+#win{position:fixed;inset:0;z-index:4;display:grid;place-items:center;padding:20px;background:#06121f66}#win[hidden]{display:none}#win>div{position:relative;width:min(100%,310px);background:var(--scrap) center/100% 100%;image-rendering:pixelated;color:#24150c;filter:drop-shadow(0 9px 0 #06121f88);padding:26px 26px 28px;text-align:center;font:400 27px/1.020 "Treasure Map",Georgia,serif;animation:deal .3s ease-out}#win h2{margin:0;display:grid;justify-content:center}#win canvas{display:block;image-rendering:pixelated}#win p{margin:6px 0 0}.purse{display:grid;justify-content:center;margin:4px 0 0}#win .row{display:flex;gap:10px;margin-top:14px}#win .row button{flex:1 1 0;min-height:54px;border:3px solid #24150c;padding:9px 6px 3px;font-size:33px;line-height:.920}#win .row .go{background:#c93327;color:#fff3d2}#win .row button:active{transform:translateY(3px)}#win .rain{position:fixed;top:0;left:0;pointer-events:none}
 #sr{position:fixed;left:12px;bottom:60px}#sr button{position:absolute;opacity:0;pointer-events:none;width:190px;background:var(--paper);border:3px solid var(--ink);padding:8px}#sr button:focus{opacity:1}
 #card{position:fixed;inset:0;z-index:4;display:grid;place-items:center;padding:20px;background:#06121f99}
 #card>div{width:min(100%,336px);background:var(--scrap) center/100% 100%;image-rendering:pixelated;color:#24150c;filter:drop-shadow(0 9px 0 #06121f88);padding:27px 27px 30px;text-align:center;font:400 31px/1.020 "Treasure Map",Georgia,serif;animation:deal .3s ease-out}@keyframes deal{from{transform:translateY(40px) rotate(-5deg);opacity:0}}
@@ -85,13 +85,13 @@ dialog{border:0;background:var(--scrap) center/100% 100%;image-rendering:pixelat
 <div id="pay"></div>
 <div id="top"><canvas aria-hidden="true"></canvas><span class="say"></span><button id="q" aria-label="How to play and settings"></button></div>
 <div id="turn" role="status" hidden></div>
-<div id="bot"><button class="big" id="go" aria-live="polite" hidden></button></div>
+<div id="win" role="dialog" aria-label="The end of the game" hidden></div>
 <div id="sr"></div>
 <div id="card" role="dialog" aria-label="Chance card" hidden></div>
 <dialog id="help"><h2></h2><div id="guide"></div><button class="big" id="ok">OK</button><div class="two"><button id="snd">Sound on</button><button id="new">Home</button></div></dialog>
 <script src="three.min.js"></script>
 <script src="art.js?v=feacb1d3e2"></script>
-<script src="maps.js?v=718d436e85"></script>
-<script src="game.js?v=718d436e85"></script>
+<script src="maps.js?v=93d3c9f1fd"></script>
+<script src="game.js?v=93d3c9f1fd"></script>
 </body>
 </html>
