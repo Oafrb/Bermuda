@@ -44,7 +44,7 @@ const MAP = { STEP, NEXT, PORTS, MARK, LOOP, LONG };
 
 /* ---------- fixed numbers ---------- */
 const CATCH = 2.05, APART = 6, GOAL = M.goal, ROOM = 2, SPURT = 2, FEE = M.fee || 10, LOST = 5, RANSOM = 5, SUNK = 3, BOTTANK = .6, PRICE = { oil: 10, banana: 2, coffee: 3 };
-const LUCK = [-2, -1, -3, 1, 2, 3];
+const LUCK = [-2, -1, -3, 2];
 const PAY = { oil: PRICE.oil / 2.5, banana: PRICE.banana / 2.5, coffee: PRICE.coffee / 2.5 };
 const worth = b => b.hold.reduce((t, k) => t + PAY[k], 0), dear = b => [...b.hold].sort((x, y) => PAY[y] - PAY[x]), finest = b => dear(b)[0], drop = (b, k) => b.hold.splice(b.hold.indexOf(k), 1);
 const cap = b => b.tank ? ROOM * 2 : ROOM, take = b => b.tank ? ROOM * 2 : 1, pace = (b, n) => n + (b.fast ? SPURT : 0), plain = b => !b.tank && !b.fast, /* some yards will do both jobs on one ship */ fits = b => M.both ? !b.tank || !b.fast : plain(b), haul = (b, n) => dear(b).slice(0, Math.max(0, n));
@@ -175,7 +175,7 @@ class Go {
   load(b) { const G = this.G, P = PORTS[b.port]; if (!P.pays && P.kind !== 'yard') for (let k = take(b); k && b.hold.length < cap(b) && G.stock[b.port] > 0; k--) { G.stock[b.port]--; b.hold.push(P.kind); } }
   /* pirates: sometimes they just take the best cargo, otherwise they offer to buy it */
   *raid(b) {
-    const k = finest(b), first = this.mark('raid', () => { return { bid: M.pirates > 1 || this.R.coin() < .33 ? null : PRICE[k] }; });
+    const k = finest(b), first = this.mark('raid', () => { return { bid: M.pirates > 1 || this.R.coin() < .33 ? null : Math.ceil(PRICE[k] / 2) }; });
     if (first.bid == null) { drop(b, k); return false; }
     if ((yield* this.ask('offer', { bid: first.bid, good: k })).a === 0) { drop(b, k); return this.earn(b, first.bid); }
     if (this.mark('mood', () => ({ take: this.R.coin() < .34 })).take) drop(b, k);
