@@ -1250,7 +1250,7 @@ const hope=(w,room,at,n=1)=>{const d=reach(at),sell=w?best(w,d):-99;return room?
 /* a bot buys a tanker when there is still plenty to fill it with and it is not about to win anyway */
 const wants=b=>G.cash[b.p]>=FEE&&G.cash[b.p]<GOAL-4&&fits(b)&&G.stock.reduce((t,n)=>t+n,0)>=5&&(CHART.both||fleet(b.p).every(plain));
 function choose(){return OPTS.map(o=>{const b=o.b,w=worth(b),n=take(b),room=cap(b)-b.hold.length,end=o.path[o.path.length-1],P=o.port!=null?PORTS[o.port]:null,foe=rival(o);let v=-hope(w,room,b.at,n)+(b.port==null?chance(b.at)*12:0)+Math.random()*.900;
-  if(P)v+=P.pays?w*P.pays*3+hope(0,cap(b),end,n):P.kind==='yard'?hope(w,room+1,end,2)+(wants(b)?5:-9):hope(w+PAY[P.kind]*Math.min(n,room,G.stock[o.port]),room-n,end,n);
+  if(P)v+=P.pays?w*P.pays*3+/* selling never counts against a ship, however long the next trip */Math.max(0,hope(0,cap(b),end,n)):P.kind==='yard'?hope(w,room+1,end,2)+(wants(b)?5:-9):hope(w+PAY[P.kind]*Math.min(n,room,G.stock[o.port]),room-n,end,n);
   else{const loot=foe?haul(foe,Math.min(n,room)):[],x=loot.reduce((t,k)=>t+PAY[k],0);v+=hope(w+x,room-loot.length,end,n)-chance(end)*12-({s:-.800,m:.250}[MARK.get(end)]||0)+(foe?.200:0)}
   if(meets(o))v-=PAY[finest(b)]*1.100;if(!P&&nabbed(o))v-=w?w*1.100:5;if(b.port==null&&G.aim.includes(b.at))v+=3+w;if(scorched(o))v-=3+w;if(P&&P.pays&&G.cash[b.p]+b.hold.reduce((t,k)=>t+PRICE[k],0)>=GOAL)v+=50;return[v,o]}).sort((a,b)=>b[0]-a[0])[0][1]}
 /* a computer player weighs up what each way is likely to hit, and points like anyone else */
@@ -1389,7 +1389,7 @@ function enter(){$('#cover').hidden=true;$('#top').hidden=$('#pay').hidden=false
 /* Every die, price, storm and coin comes from the referee as a list of things that happened. This phone acts them out in order,
    and at the start of each go it takes the referee's position as the truth, whatever it had itself */
 /* the files of one release carry one stamp, so a phone never mixes old ones with new */
-const STAMP='?v=9d0f14ab1f';const bring=src=>new Promise((yes,no)=>{const e=document.createElement('script');e.src=src;e.onload=yes;e.onerror=no;document.head.append(e)});
+const STAMP='?v=f31bb597a8';const bring=src=>new Promise((yes,no)=>{const e=document.createElement('script');e.src=src;e.onload=yes;e.onerror=no;document.head.append(e)});
 const away=code=>{history.replaceState(null,'',location.pathname+location.search+(code?'#'+code:''));location.reload()},flag=(v)=>{try{const was=sessionStorage.getItem('bermuda-in');if(v)sessionStorage.setItem('bermuda-in',v);else sessionStorage.removeItem('bermuda-in');return was}catch(e){return null}};
 /* start a game: this phone makes the code and the key to its own seat, and will be the one that keeps the game */
 function open8(){const b=new Uint8Array(1);let code='';while(code.length<8){crypto.getRandomValues(b);if(b[0]<248)code+=LETTERS[b[0]%31]}const k=[...crypto.getRandomValues(new Uint8Array(24))].map(v=>v.toString(16).padStart(2,'0')).join('');keep(code,k);write('bermuda-hosting-2',{code,token:k.slice(0,20),r:null});away(code)}
