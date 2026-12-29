@@ -286,11 +286,12 @@ const whole = (v, most) => Number.isInteger(v) && v >= 0 && v <= most;
 
 class Room {
   /* r is what gets saved: seats [{who:'human'|'bot'|'open'|'off', key}], phase, snap, tape, count, due, used */
-  constructor(r, save) { this.r = r; r.paint ??= [0, 1, 2, 3]; if (r.v !== 14) { r.v = 14; r.tape = []; r.map ??= 'bermuda'; const G = r.snap; if (G) { G.map = r.map; G.aim ??= []; G.hold ??= [0, 0, 0]; if (!Array.isArray(G.pirate)) G.pirate = [G.pirate || 0]; } } this.save = save; this.go = null; this.lines = new Map(); this.last = Date.now(); this.timer = setInterval(() => this.tick(), 1000); }
+  constructor(r, save) { this.r = r; r.paint ??= [0, 1, 2, 3]; if (r.v !== 14) { r.v = 14; r.tape = []; r.map ??= 'bermuda'; const G = r.snap; if (G) { G.map = r.map; G.aim ??= []; G.hold ??= [0, 0, 0]; if (!Array.isArray(G.pirate)) G.pirate = [G.pirate || 0]; } } this.save = save; this.go = null; this.lines = new Map(); this.knock = new Set(); this.last = Date.now(); this.timer = setInterval(() => this.tick(), 1000); }
   static async fresh(key) { return { v: 14, map: M.id, phase: 'lobby', seats: [{ who: 'human', key: await digest(key) }, { who: 'open' }, { who: 'open' }, { who: 'off' }], snap: null, tape: [], count: 0, due: null, used: Date.now() }; }
 
   /* ---- the door: a first message is either the key to a seat or a request to join ---- */
-  async admit(line, text) {
+  async admit(line, text) { this.knock.add(line); try { await this.check(line, text); } finally { this.knock.delete(line); } }
+  async check(line, text) {
     const m = this.read(text), r = this.r; if (!m || !r) return line.bye(4400);
     if (m.t === 'hi') { const mark = await digest(m.key), seat = r.seats.findIndex(s => s.who === 'human' && same(s.key, mark)); return seat < 0 ? line.bye(4401) : this.sit(line, seat); }
     if (m.t !== 'join') return line.bye(4400);
@@ -309,6 +310,8 @@ class Room {
 
   /* ---- messages from phones ---- */
   hear(line, text) {
+    /* a word that arrives while its sender is still being looked up is let go by: the phone is told where things stand a moment later */
+    if (this.r && this.knock.has(line)) return;
     const at = this.lines.get(line), r = this.r; if (!at || !r) return line.bye(4401);
     /* no more than ten messages at once, then four a second */
     const now = Date.now(); at.heard = now; at.n = Math.min(10, at.n + (now - at.t) / 250); at.t = now; if (--at.n < 0) return this.cut(line, 4429);
@@ -349,7 +352,7 @@ class Room {
     this.here();
   }
   cut(line, code) { this.lines.delete(line); line.bye(code); this.gone(); }
-  drop(line) { if (this.lines.delete(line)) this.gone(); }
+  drop(line) { this.knock.delete(line); if (this.lines.delete(line)) this.gone(); }
   gone() { const r = this.r; if (!r) return; this.here(); if (r.phase === 'play' && !this.present()[this.need()?.p]) r.due = Math.min(r.due || Infinity, Date.now() + AWAY); this.keep(); }
 
   /* ---- playing ---- */
