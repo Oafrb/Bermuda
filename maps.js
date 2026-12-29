@@ -84,8 +84,8 @@ const MAPS = [
   pirates: 4, round: 'TM C1 C2 B P3 P2 LM P1 P0 TM C1 C2 B P6 RM P5 P4 TM C1 LM P1 P0 TM C1 C2 RM P5 P4 TM',
   fleet: [['', 5], ['', 0], ['', 2]] },
 
-{ id: 'night', name: 'Midnight Sugar Run', say: 'Stay out of the police spotlights', goal: 200, storms: 1, buoy: [-7, 11], night: 1, police: 3, beat: 3, fill: 1, fee: 10, boat: 10,
-  ports: [[-3.6, 6.4, 1, 0, 'sugar', 60, 4], [3.5, -8.8, 1, 0, 'market'], [-3.6, -8.6, -1, 0, 'market'], [3.4, .2, 1, 0, 'market'], [-3.4, -.4, -1, 0, 'market'], [3.6, 6.9, 1, 0, 'yard', 0, 4]],
+{ id: 'night', name: 'Midnight Sugar Run', say: 'Stay out of the police spotlights', goal: 200, storms: 1, buoy: [-7, 11], night: 1, police: 3, beat: 1, fill: 1, fee: 10, boat: 10,
+  ports: [[-3.6, 6.4, 1, 0, 'sugar', 80, 4], [3.5, -8.8, 1, 0, 'market'], [-3.6, -8.6, -1, 0, 'market'], [3.4, .2, 1, 0, 'market'], [-3.4, -.4, -1, 0, 'market'], [3.6, 6.9, 1, 0, 'yard', 0, 4]],
   cross: { B: [0, 10.9], C1: [0, -2.4], C2: [.05, -5.3], T: [0, -12.6], LM: [-7.2, -4.5], RM: [7.2, -3.8] },
   head: { P0: [0, -1], P1: [0, 1], P2: [0, 1], P3: [0, 1], P4: [0, 1], P5: [0, 1], B: [0, -1], C1: [0, -1], C2: [0, -1], T: [0, -1], LM: [0, 1], RM: [0, 1] },
   fork: { C1: [-1, -1], C2: [1, -1], T: [0, -1] },

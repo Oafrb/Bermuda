@@ -6,7 +6,7 @@
 'use strict';
 const test = require('node:test'), assert = require('node:assert/strict'), vm = require('node:vm'), fs = require('node:fs'), path = require('node:path');
 const file = name => fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
-const GAMES = 12, LONGEST_GAME = 400; /* and twice as many on the first map, the only one with everything on it: pirates who bargain, chance, the monsoon */
+const GAMES = 12, LONGEST_GAME = 400; /* and twice as many on the first map, the only one with everything on it: pirates who bargain, chance, the monsoon; and on the night map, where catches are rare */
 
 /* a stand-in: whatever is asked of it is another stand-in, unless it has been told otherwise; as a number it is 0, as a list it is empty */
 const nothing = () => {
@@ -89,7 +89,7 @@ const seen = {};
 for (const map of MAPS) test(map + ': solo and online play alike', async () => {
   const page = open(map); page.inside(STEADY);
   assert.ok(Math.abs(page.inside('LONG') - page.Referee.MAP.LONG) < 1e-9, 'both boards should be the same length');
-  for (let game = 0; game < (map === 'bermuda' ? 2 * GAMES : GAMES); game++) {
+  for (let game = 0; game < (['bermuda', 'night'].includes(map) ? 2 * GAMES : GAMES); game++) {
     const seats = SEATS[game % SEATS.length], seed = (MAPS.indexOf(map) * 100 + game) * 1000;
     luck.seed = seed; luck.fresh(); let G = page.Referee.newGame(seats, R);
     luck.fresh(); page.inside(`G.seats=${JSON.stringify(seats.map(k => SEAT[k]))};start()`); assert.deepEqual(position(page.inside('G')), position(G), 'how a game begins');
