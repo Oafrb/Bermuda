@@ -41,8 +41,6 @@ const STEADY = `
   throwDice=async n=>{luck.fresh();return[n||1+rnd(6)]};
   {const a=choose,b=target4cpu,c=wander,d=begin,e=card;window.told=()=>!!answer&&buttons===1;let buttons=0;card=(t,x,b=[],art)=>{buttons=b.length;return e(t,x,b,art)};choose=()=>{luck.fresh();return a()};target4cpu=i=>{luck.fresh();return b(i)};wander=(i,far,first)=>{if(!first)luck.fresh();return c(i,far,first)};
    window.ended=false;window.play1=s=>{G=s;plan=[];token++;ended=false;tweens=[];tweens.push=t=>{t.f(1);luck.fresh();t.r()};begin=()=>{ended=true};lay();luck.fresh();d()};win=async p=>{G.over=p;ended=true}}
-  /* known difference 1, below: the last step of a jump can go missing. It is put back here, so that the rest can be compared */
-  {const f=run;run=async(b,path,how)=>{let n=0;const on=i=>{n=i+1;how.on(i)};await f(b,path,{...how,on});while(n<path.length)on(n)}}
   enter=banner=()=>{}`;
 
 const SEAT = { human: 'you', bot: 'cpu', off: 'off' }, near = v => Math.round(v * 1e6) / 1e6 + 0;
@@ -113,14 +111,12 @@ test('every map has the same lanes on every screen', () => {
   }
 });
 
-/* Differences there were when this test was written, left as they are until it is decided which side is right. They are shown, but do not fail the run.
-   When one is settled, take away its `todo` (and, for the first, the few lines in STEADY that make up for it). */
-test('known difference 1: a solo ship that jumps on another is told of its last step', { todo: 'a speedster is left one step short' }, async () => {
-  const page = open('bermuda'); page.inside(STEADY.split('/* known difference 1')[0]); page.inside("G.seats=['you','cpu','off','off'];start()"); page.play1(page.inside('G'));
+test('a solo ship that jumps on another is told of its last step', async () => {
+  const page = open('bermuda'); page.inside(STEADY); page.inside("G.seats=['you','cpu','off','off'];start()"); page.play1(page.inside('G'));
   for (const ms of [400, 340, 400 * .88, 340 * .88]) for (let n = 1; n <= 8; n++) {
     page.steps = 0; page.path = [...Array(n).keys()]; await page.inside(`run(G.boats[0],path,{ms:${ms},pounce:models[1],on(){steps++}})`); assert.equal(page.steps, n, `steps of a jump at ${ms} ms a step`);
   }
 });
-test('known difference 2: the pirates’ round is as long on every screen', { todo: 'one go longer on the tallest phones, on the first map' }, () => {
+test('the pirates’ round is as long on every screen', () => {
   for (const map of MAPS) { const page = open(map, tall(1.5)); assert.equal(page.inside('LOOP.length'), page.Referee.MAP.LOOP.length, map); }
 });

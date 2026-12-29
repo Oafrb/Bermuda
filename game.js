@@ -284,7 +284,7 @@ const reach=at=>{const d=Array(N).fill(99),q=[at];d[at]=0;while(q.length){const 
 const DIST=PORTS.map(P=>reach(P.at));
 /* the pirate ship's round: every open step in its own waters, in lane order, then a short hop of its own back to the start.
    The dock step is left out, so a ship tying up is safe */
-const LOOP=(CHART.round?CHART.round.split(' ').flatMap((a,i,all)=>i?WAYS[all[i-1]+' '+a]:[]):STEP.map((_,i)=>i).filter(i=>STEP[i].bay&&!PORTAT.has(i))).map(i=>({i,x:STEP[i].x,z:STEP[i].z,r:STEP[i].r}));if(BAY){const a=LOOP[LOOP.length-1],b=LOOP[0],n=Math.round(Math.hypot(b.x-a.x,b.z-a.z)/2.200),r=-Math.atan2(b.z-a.z,b.x-a.x);for(let k=1;k<n;k++)LOOP.push({i:-1,x:a.x+(b.x-a.x)*k/n,z:a.z+(b.z-a.z)*k/n,r})}
+const LOOP=(CHART.round?CHART.round.split(' ').flatMap((a,i,all)=>i?WAYS[all[i-1]+' '+a]:[]):STEP.map((_,i)=>i).filter(i=>STEP[i].bay&&!PORTAT.has(i))).map(i=>({i,x:STEP[i].x,z:STEP[i].z,r:STEP[i].r}));if(BAY){const a=LOOP[LOOP.length-1],b=LOOP[0],/* counted at one fixed length, like the steps */n=Math.round(Math.hypot(b.x-a.x,(b.z-a.z)*1.200/LONG)/2.200),r=-Math.atan2(b.z-a.z,b.x-a.x);for(let k=1;k<n;k++)LOOP.push({i:-1,x:a.x+(b.x-a.x)*k/n,z:a.z+(b.z-a.z)*k/n,r})}
 const lairs=()=>G.pirate.map(k=>LOOP[k].i),meets=o=>!!o.b.hold.length&&lairs().some(q=>o.path.includes(q)),/* a ship that stops where the pirates go next, or where a rock is about to land */nabbed=o=>o.port==null&&G.pirate.some(k=>LOOP[(k+1)%LOOP.length].i===o.path[o.path.length-1]),scorched=o=>o.port==null&&G.aim.includes(o.path[o.path.length-1]),risky=o=>meets(o)||nabbed(o)||scorched(o);
 
 /* ---------- renderer: a small picture scaled up in hard pixels ---------- */
@@ -969,7 +969,7 @@ async function run(b,path,{ms=300,pounce=null,port=false,on}){const m=models[b.i
       lift=jump?1.900*4*f*(1-f)+.420*f*f:.950*heavy*u,down=Math.sin(g*PI)*(1-g*.300)*heavy,q=jump?u*.110:.180*u;
     m.toil=f<1?.450:.100;m.position.set(x,lift,z);m.rotation.set(0,face[i]+turnTo2(face[i],face[i+1])*e,jump?.520*Math.cos(f*PI)*Math.min(1,f*6):.200*Math.sin(f*PI*2));m.scale.set(BS*(1-q*.400+.170*down),BS*(1+q-.300*down),BS*(1-q*.400+.170*down));
     for(const c of met)if(!c.done&&(i>path.indexOf(c.o.at)||i===path.indexOf(c.o.at)&&f>.800)){c.done=1;shoulder(models[c.o.id],c)}
-    while(step<n&&(step<i||step===i&&f>=1)){on(step);born=clock;if(step<n-1||!pounce){const [a,c]=at(reach[step+1]);splash({x:a,z:c,r:0});drops(a,c,8,.750*heavy);wakeUp(b,a,c)}step++}
+    while(step<n&&(step<i||step===i&&f>1-1e-9)){on(step);born=clock;if(step<n-1||!pounce){const [a,c]=at(reach[step+1]);splash({x:a,z:c,r:0});drops(a,c,8,.750*heavy);wakeUp(b,a,c)}step++}
     count.position.set(x,lift+.950,z-.350);if(born>=0&&count.visible){const k=1+.550*Math.max(0,1-(clock-born)*5)**2;count.scale.set(count.w*k,count.h*k,1)}});
   m.toil=0;m.scale.setScalar(BS);if(!pounce){m.position.set(last.x,0,last.z);m.rotation.set(0,face[n],0);kick(m,-.500,0,-.500)}}
 /* brushing past: water thrown up between the two hulls, the other ship heels over and is pushed off, then drifts back */
@@ -1339,7 +1339,7 @@ function halt(){endWin();[...loose].forEach(land1);scene.position.set(0,0,0);if(
 function showcase(){models.forEach(m=>scene.remove(m));models=[];$('#cover').hidden=false;$('#top').hidden=$('#turn').hidden=$('#pay').hidden=true;frame();drawCover()}
 function lobby(){halt();const s=G.seats;G=fresh();G.seats=s;phase='cover';showcase()}
 /* older saves lack some of what the game now keeps */
-function mend(s){G=s;G.first??=G.turn;G.boats.forEach(b=>{b.hold??=b.cargo?[b.cargo.k]:[];delete b.cargo});if(!Array.isArray(G.pirate))G.pirate=[(G.pirate||0)%LOOP.length];if(!STORMS){G.wet=0;G.more=[];G.tri=[99,99]}G.aim??=[];G.stock??=PORTS.map(P=>P.stock);G.wet||=0;G.hold??=[0,0,0];G.more||=[]}
+function mend(s){G=s;G.first??=G.turn;G.boats.forEach(b=>{b.hold??=b.cargo?[b.cargo.k]:[];delete b.cargo});if(!Array.isArray(G.pirate))G.pirate=[G.pirate||0];G.pirate=G.pirate.map(k=>k%LOOP.length);if(!STORMS){G.wet=0;G.more=[];G.tri=[99,99]}G.aim??=[];G.stock??=PORTS.map(P=>P.stock);G.wet||=0;G.hold??=[0,0,0];G.more||=[]}
 function resume(){const s=going();if(!s)return;const on=s.map||'bermuda';if(on!==CHART.id){try{localStorage.setItem('bermuda-map',on)}catch(e){}return leap2('on')}halt();if(!s.boats.every(b=>b.gone||STEP[b.at]&&(b.port==null||PORTS[b.port]&&b.slot<PORTS[b.port].n))){save();return start()}mend(s);play('open');enter()}
 /* ---------- the chart room: seven maps, each opened by winning the one before. With friends every map is open ---------- */
 const ALL=true/* every map is open while they are being tried out. Make this false to have each one won before the next opens */,wins=()=>{const w=read('bermuda-won');return Array.isArray(w)?w:[]},opened=i=>ALL||!i||wins().includes(MAPS[i-1].id)||wins().includes(MAPS[i].id);
