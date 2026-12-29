@@ -122,3 +122,9 @@ test('a solo ship that jumps on another is told of its last step', async () => {
 test('the pirates’ round is as long on every screen', () => {
   for (const map of MAPS) { const page = open(map, tall(1.5)); assert.equal(page.inside('LOOP.length'), page.Referee.MAP.LOOP.length, map); }
 });
+/* a phone may keep an old copy of a file for a while, unless its address changes with it: the first ten characters of its sha256 */
+test('every stamp matches its file, so that a phone never mixes old files with new', () => {
+  const stamp = name => require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(__dirname, '..', name))).digest('hex').slice(0, 10), page = file('index.html');
+  for (const name of ['art.js', 'maps.js', 'game.js']) assert.equal(page.split(name + '?v=')[1]?.slice(0, 10), stamp(name), `${name} in index.html`);
+  assert.equal(/const STAMP='\?v=(\w+)'/.exec(file('game.js'))?.[1], stamp('referee.js'), 'STAMP in game.js, for referee.js');
+});
