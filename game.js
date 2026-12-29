@@ -109,8 +109,10 @@ const SOUNDS={
   miss(){puff(0,.800,{f:520,g:150,q:2.500,v:.120,a:.120});note(98,0,.700,{g:73,v:.110,type:'triangle',a:.080})},
   caught(){note(1320,0,1.050,{g:165,v:.110,a:.030,wob:.035,rate:8});for(let i=0;i<9;i++){const f=280+Math.random()*420;note(f,.200+i*.095+Math.random()*.040,.080,{g:f*1.900,v:.080})}},
   raid(){for(const [t,f,v] of [[0,98,.300],[.170,98,.200],[.340,87,.340],[.700,98,.300],[.870,98,.200],[1.040,73,.360]])note(f,t,.300,{g:f*.700,v,type:'triangle'});[[0,220,.300],[.340,208,.300],[.700,220,.250],[1.040,165,.650]].forEach(([t,f,l])=>{note(f,t,l,{type:'sawtooth',v:.085,a:.030,cut:1100});note(f*1.189,t,l,{type:'sawtooth',v:.055,a:.030,cut:1100})})},
-  /* the police: a rising and falling siren over the water */
-  siren(){for(let i=0;i<4;i++)note(i%2?587:440,i*.210,.230,{type:'triangle',v:.130,a:.020,cut:2200})},
+  /* the police: a blip of the siren, two quick whoops, each swept up and let fall */
+  siren(){const o=ac.createOscillator(),k=ac.createBiquadFilter(),e=ac.createGain(),t=ac.currentTime+.010,f=o.frequency,g=e.gain;o.type='sawtooth';k.type='bandpass';k.frequency.value=1250;k.Q.value=.800;g.setValueAtTime(.0001,t);
+    for(const [s,l] of [[0,.240],[.260,.280]]){const u=t+s;f.setValueAtTime(620,u);f.exponentialRampToValueAtTime(1500,u+l*.550);f.exponentialRampToValueAtTime(760,u+l);g.setValueAtTime(.0001,u);g.exponentialRampToValueAtTime(.170,u+.018);g.setValueAtTime(.170,u+l*.700);g.exponentialRampToValueAtTime(.0001,u+l)}
+    o.connect(k).connect(e);e.connect(out);e.connect(room);o.start(t);o.stop(t+.600)},
   cannon(hit){if(hit){puff(0,.300,{type:'lowpass',f:900,g:120,q:.600,v:.300});wood(150,0,.200)}else{puff(0,.380,{type:'lowpass',f:520,g:60,q:.500,v:.480});note(82,0,.260,{g:38,v:.340,type:'triangle'})}},
   sink(){[0,.180,.330,.520,.690,.900].forEach((t,i)=>note(260-i*28,t,.130,{g:420-i*36,v:.090}));puff(0,1.200,{type:'lowpass',f:700,g:140,q:.500,v:.200})},
   /* the volcano: a low growl as it takes aim, then the blast, and each rock whistling down */
