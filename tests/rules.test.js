@@ -6,7 +6,7 @@
 'use strict';
 const test = require('node:test'), assert = require('node:assert/strict'), vm = require('node:vm'), fs = require('node:fs'), path = require('node:path');
 const file = name => fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
-const GAMES = 12, LONGEST_GAME = 400; /* and twice as many on the first map, the only one with everything on it: pirates who bargain, chance, the monsoon */
+const GAMES = 12, LONGEST_GAME = 400; /* and twice as many on the first map, the only one with everything on it: pirates who bargain, chance, the monsoon; and on the night map, where catches are rare */
 
 /* a stand-in: whatever is asked of it is another stand-in, unless it has been told otherwise; as a number it is 0, as a list it is empty */
 const nothing = () => {
@@ -39,14 +39,14 @@ function open(map, high = tall(1.2)) {
 /* no waiting, no thrown dice, and a stop at the end of each go */
 const STEADY = `
   throwDice=async n=>{luck.fresh();return[n||1+rnd(6)]};
-  {const a=choose,b=target4cpu,c=wander,d=begin,e=card;window.told=()=>!!answer&&buttons===1;let buttons=0;card=(t,x,b=[],art)=>{buttons=b.length;return e(t,x,b,art)};choose=()=>{luck.fresh();return a()};target4cpu=i=>{luck.fresh();return b(i)};wander=(i,far,first)=>{if(!first)luck.fresh();return c(i,far,first)};
+  {const a=choose,b=target4cpu,c=wander,g=beams,d=begin,e=card;window.told=()=>!!answer&&buttons===1;let buttons=0;card=(t,x,b=[],art)=>{buttons=b.length;return e(t,x,b,art)};choose=()=>{luck.fresh();return a()};target4cpu=i=>{luck.fresh();return b(i)};beams=first=>{if(!first)luck.fresh();return g()};wander=(i,far,first)=>{if(!first)luck.fresh();return c(i,far,first)};
    window.ended=false;window.play1=s=>{G=s;plan=[];token++;ended=false;tweens=[];tweens.push=t=>{t.f(1);luck.fresh();t.r()};begin=()=>{ended=true};lay();luck.fresh();d()};win=async p=>{G.over=p;ended=true}}
   enter=banner=()=>{}`;
 
 const SEAT = { human: 'you', bot: 'cpu', off: 'off' }, near = v => Math.round(v * 1e6) / 1e6 + 0;
 /* everything in a position that the rules look at */
 const position = G => ({
-  turn: G.turn, first: G.first, over: G.over ?? null, last: G.last ?? null, wet: G.wet, cash: [...G.cash], stock: [...G.stock], hold: [...G.hold], pirate: [...G.pirate], aim: [...G.aim], storms: [G.tri, ...G.more].map(q => [...q].map(near)),
+  turn: G.turn, first: G.first, over: G.over ?? null, last: G.last ?? null, wet: G.wet, cash: [...G.cash], stock: [...G.stock], hold: [...G.hold], pirate: [...G.pirate], aim: [...G.aim], cops: G.cops.map(c => ({ at: c.at, to: [...c.to], gone: c.gone || 0, fresh: !!c.fresh })), storms: [G.tri, ...G.more].map(q => [...q].map(near)),
   boats: G.boats.map(b => ({ id: b.id, p: b.p, n: b.n, at: b.at, port: b.port ?? null, slot: b.port == null ? null : b.slot, last: b.last, hold: [...b.hold], tank: !!b.tank, fast: !!b.fast, gone: b.gone || 0, sunk: !!b.sunk, fresh: !!b.fresh })),
 });
 /* let everything under way finish; a card with one button only tells the player something, so press it */
@@ -62,11 +62,11 @@ async function goBoth(page, G, seed) {
     tell(0); go = new Go(G, [], R);
     while (go.need) {
       const need = go.need, n = asked.length + 1; tell(n);
-      /* a ship with one upgrade is only offered the other, on a card with two buttons */
-      const ship = need.k === 'yard' && go.G.boats[need.b], half = ship && (ship.tank || ship.fast);
-      const pick = need.k === 'sail' ? R.rnd(need.opts.length) : need.k === 'yard' ? R.rnd(half ? 2 : 3) : need.k === 'offer' ? Math.min(1, R.rnd(5)) : need.k === 'aim' ? R.rnd(4) : 0;
+      /* the buttons on the yard's card, in order: what this ship can still have done to it, a new ship where they are sold, and no */
+      const ship = need.k === 'yard' && go.G.boats[need.b], can = ship && page.referee('fits')(ship) && go.G.cash[ship.p] >= page.referee('FEE'), buys = !ship ? [] : [...!can ? [] : ship.tank ? [1] : ship.fast ? [0] : [0, 1], ...go.roomy(ship.port, ship) ? [3] : [], 2];
+      const pick = need.k === 'sail' ? R.rnd(need.opts.length) : need.k === 'yard' ? R.rnd(buys.length) : need.k === 'offer' ? Math.min(1, R.rnd(5)) : need.k === 'aim' ? R.rnd(4) : 0;
       luck.fresh(); asked.push({ k: need.k, pick, of: need.k === 'sail' ? need.opts.map(o => [o.b, o.port ?? null, o.slot ?? null, ...o.path]) : null });
-      go.answer(need.k === 'roll' ? {} : need.k === 'sail' ? { o: pick } : need.k === 'aim' ? go.gust(need.i, pick) : { a: !half ? pick : pick ? 2 : ship.tank ? 1 : 0 });
+      go.answer(need.k === 'roll' ? {} : need.k === 'sail' ? { o: pick } : need.k === 'aim' ? go.gust(need.i, pick) : { a: need.k === 'yard' ? buys[pick] : pick });
     }
   } finally { Go.prototype.mark = mark; Go.prototype.auto = auto; }
   /* and the solo game's */
@@ -89,21 +89,23 @@ const seen = {};
 for (const map of MAPS) test(map + ': solo and online play alike', async () => {
   const page = open(map); page.inside(STEADY);
   assert.ok(Math.abs(page.inside('LONG') - page.Referee.MAP.LONG) < 1e-9, 'both boards should be the same length');
-  for (let game = 0; game < (map === 'bermuda' ? 2 * GAMES : GAMES); game++) {
+  for (let game = 0; game < (['bermuda', 'night'].includes(map) ? 2 * GAMES : GAMES); game++) {
     const seats = SEATS[game % SEATS.length], seed = (MAPS.indexOf(map) * 100 + game) * 1000;
     luck.seed = seed; luck.fresh(); let G = page.Referee.newGame(seats, R);
     luck.fresh(); page.inside(`G.seats=${JSON.stringify(seats.map(k => SEAT[k]))};start()`); assert.deepEqual(position(page.inside('G')), position(G), 'how a game begins');
     for (let n = 1; G.over === null && n < LONGEST_GAME; n++) {
       const at = `${map}, game ${game + 1}, go ${n}`; let done;
       try { done = await goBoth(page, G, seed + n); } catch (e) { e.message = `Solo (actual) and online (expected) differ: ${at}\n${e.message}`; throw e; }
-      G = done.G; for (const t of done.tape) seen[t.k] = (seen[t.k] || 0) + 1;
+      const was = G; G = done.G; for (const t of done.tape) seen[t.k] = (seen[t.k] || 0) + 1;
+      if (was.cops.some((c, i) => !c.gone && G.cops[i].gone)) seen['police lost'] = 1; if (G.boats.length > was.boats.length) seen['new ship'] = 1;
+      if (was.boats.some((b, i) => !b.gone && b.port == null && !G.boats[i].gone && G.boats[i].port != null && b.p !== was.turn) && was.cops.length && was.stock[0] < G.stock[0]) seen.caught = 1;
     }
   }
 });
 test('the fixed numbers are the same', () => {
-  for (const map of MAPS) { const page = open(map); for (const k of ['CATCH', 'APART', 'FAN', 'GOAL', 'ROOM', 'SPURT', 'FEE', 'LOST', 'RANSOM', 'SUNK', 'PRICE', 'PAY', 'HEADINGS']) assert.equal(page.inside(`JSON.stringify(${k})`), page.referee(`JSON.stringify(${k})`), `${k} on ${map}`); }
+  for (const map of MAPS) { const page = open(map); for (const k of ['CATCH', 'APART', 'FAN', 'GOAL', 'ROOM', 'SPURT', 'FEE', 'LOST', 'RANSOM', 'SUNK', 'PRICE', 'PAY', 'POLICE', 'BEAT', 'TICKET', 'BOAT', 'MOST', 'HEADINGS']) assert.equal(page.inside(`JSON.stringify(${k})`), page.referee(`JSON.stringify(${k})`), `${k} on ${map}`); }
 });
-test('those games had everything in them', () => { for (const k of ['die', 'sail', 'aim', 'wind', 'luck', 'raid', 'offer', 'mood', 'yard', 'rocks']) assert.ok(seen[k], 'nothing of this kind happened: ' + k); });
+test('those games had everything in them', () => { for (const k of ['die', 'sail', 'aim', 'wind', 'luck', 'raid', 'offer', 'mood', 'yard', 'rocks', 'beam', 'caught', 'police lost', 'new ship']) assert.ok(seen[k], 'nothing of this kind happened: ' + k); });
 test('every map has the same lanes on every screen', () => {
   for (const map of MAPS) for (const long of [1.12, 1.5]) {
     const page = open(map, tall(long)), M = page.Referee.MAP;
