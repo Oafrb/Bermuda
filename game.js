@@ -73,6 +73,9 @@ const SOUNDS={
   thump(v=8){const p=Math.min(1,v/16);note(150,0,.200,{g:62,v:.200+.240*p,type:'triangle',a:.003});puff(0,.140,{f:900,g:260,q:.700,v:.100+.140*p});puff(.030,.260,{f:3800,g:2200,q:.800,v:.030+.040*p})},
   /* a till: the drawer rattles, then the bell. Each crate rings a little higher than the last */
   chaching(i=0){const k=2**(Math.min(i,5)*2/12);for(const [t,f] of [[0,2600],[.035,3400],[.070,2200]])puff(t,.030,{f,q:1.600,v:.200});note(180,0,.060,{g:120,v:.160,type:'triangle',echo:0});ding(1568*k,.120,.130,.75);ding(2093*k,.165,.110,.90)},
+  /* the forklift: a small motor pulling away, and two beeps as it backs up */
+  forklift(){note(92,0,.420,{g:138,v:.070,type:'sawtooth',a:.050,cut:620,wob:.050,rate:27,echo:0})},
+  reverse(){for(const t of [.020,.170])note(1245,t,.090,{v:.045,type:'triangle',a:.008,echo:0});note(120,0,.480,{g:86,v:.060,type:'sawtooth',a:.040,cut:560,wob:.050,rate:24,echo:0})},
   cash(n=1){for(let i=0;i<n;i++){ding(1480,i*.150,.075,.4);ding(1976,i*.150+.055,.075,.5);puff(i*.150,.040,{f:7800,q:2,v:.050})}ding(2349,n*.150,.055,.8)},
   /* a ship lifted off the water, and put back */
   lift(){note(196,0,.460,{g:392,v:.110,type:'triangle',a:.050});puff(0,.460,{f:420,g:1500,q:1.200,v:.130,a:.140})},
@@ -476,7 +479,7 @@ PORTS.forEach((P,n)=>{const A=44,Rg=10,pos=[],uv=[],idx=[],edge=a=>(1.300*1.620/
   for(const k of [...P.rows.map(k=>k-.500),ends]){deck(1.360,.250,2.440,k*GAP,1);under(1.340,.110,2.440,k*GAP);for(const [x,z] of [[3.060,0],[2.300,.150],[2.300,-.150]])if(Math.abs(k)<ends-.100||Math.sign(z)!==-Math.sign(k)||!z)posts.push([P,x,k*GAP+z,x>3?.700:.560])}
   for(const z of [-wide/2+.030,wide/2-.030])posts.push([P,.800,z,.560]);
   /* goods stacked on the quay */
-  const pile=new T3.Group(),shop=P.kind==='market';if(shop)for(const z of P.x>0?[-1.120,0,1.120]:[-.620,.700]){const a=stall(P.x>0);a.position.z=z;pile.add(a)}else if(P.kind==='yard')pile.add(works());else P.goods=[...Array(P.stock)].map((_,i)=>{const u=new T3.Object3D(),row=P.n>3?7:5,k=i%row,up=Math.floor(i/row);u.position.set([.030,-.040,.050,-.030,.020][k%5]+up*.050,up*(P.kind==='oil'?.500:P.kind==='banana'?.330:.300),(k-(row-1)/2)*.660);u.rotation.y=[.050,-.070,.040,.080,-.050][k%5];u.scale.setScalar(P.kind==='oil'?1.420:P.kind==='banana'?1.180:1.220);pile.add(u);return u});pile.position.set(1.180,DECK,0);o.add(pile);P.pile=pile;
+  const pile=new T3.Group(),shop=P.kind==='market';if(shop)for(const z of P.stalls=P.x>0?[-1.120,0,1.120]:[-.620,.700]){const a=stall(P.x>0);a.position.z=z;pile.add(a)}else if(P.kind==='yard')pile.add(works());else P.goods=[...Array(P.stock)].map((_,i)=>{const u=new T3.Object3D(),row=P.n>3?7:5,k=i%row,up=Math.floor(i/row);u.position.set([.030,-.040,.050,-.030,.020][k%5]+up*.050,up*(P.kind==='oil'?.500:P.kind==='banana'?.330:.300),(k-(row-1)/2)*.660);u.rotation.y=[.050,-.070,.040,.080,-.050][k%5];u.scale.setScalar(P.kind==='oil'?1.420:P.kind==='banana'?1.180:1.220);pile.add(u);return u});pile.position.set(1.180,DECK,0);o.add(pile);P.pile=pile;
   /* the island itself */
   const sh=shed();sh.position.set(-.150,.150,-.700);sh.userData.color.set(P.kind==='yard'?0x5d6f7a:!shop?0x3c7ea6:P.x>0?0xe3ab2f:0xb8482f);if(shop)sh.scale.setScalar(1.180);if(P.goods)o.add(sh);
   PALMS.push(...P.kind==="yard"?[{P,x:-1.000,z:.620,k:.700,ry:2.600},{P,x:-.050,z:1.080,k:.720,ry:1.700}]:[{P,x:-.560,z:.320,k:.860,ry:2.800},{P,x:.020,z:1.000,k:.760,ry:1.900}]);P.edge=edge;
@@ -1075,10 +1078,32 @@ async function roll(){phase='busy';let ev=null;if(net){ev=await net.next('die');
 const BUCKS=(()=>{const c=sheet(11,13),g=c.getContext('2d'),on=(x,y)=>DOLLAR[y]?.[x]==='k';for(let y=0;y<13;y++)for(let x=0;x<11;x++){const i=x-2,j=y-2;let near=false;for(let v=-1;v<=1;v++)for(let u=-1;u<=1;u++)if(on(i+u,j+v))near=true;if(on(i,j)||near){g.fillStyle=on(i,j)?!on(i-1,j)||!on(i,j-1)?'#c8ff8a':'#5fd04a':'#0e3b1c';g.fillRect(x,y,1,1)}}const t=new T3.CanvasTexture(c);t.magFilter=t.minFilter=T3.NearestFilter;t.generateMipmaps=false;return new T3.SpriteMaterial({map:t,alphaTest:.5,depthTest:false})})();
 function bucks(p,n){for(let i=0;i<n;i++){const q=new T3.Sprite(BUCKS),a=(i-(n-1)/2)*.520+(Math.random()-.5)*.300,rise=1.050+Math.random()*.500,late=i*95,ms=1500+Math.random()*350,sway=Math.random()*6,big=.420+Math.random()*.100;q.renderOrder=9;q.visible=false;launch(q);
     tween(late+ms,t=>{const u=(t*(late+ms)-late)/ms;if(u<=0)return;q.visible=true;const up=1-(1-u)**1.900,grow=u<.160?1.250*ease(u/.160):u<.280?1.250-.250*ease((u-.160)/.120):1,fade=u>.680?1-ease((u-.680)/.320):1,turn=.350+.650*Math.abs(Math.cos(u*5.500+sway*.300));q.position.copy(p).addScaledVector(EYEY,.300+rise*up).add(speck.position.set(Math.cos(yaw)*(a*up+.100*Math.sin(u*7+sway)),0,-Math.sin(yaw)*(a*up+.100*Math.sin(u*7+sway))));q.scale.set(big*.850*turn*grow*fade,big*grow*fade,1)}).then(()=>land1(q))}}
-/* the market pays: the crates go ashore one at a time, last on first off, and each one rings the till */
-async function haggle(b,all,at){const m=models[b.id],from=V(0,0,0),one=all.length===1;let sum=0;EYEY.set(0,1,0).applyQuaternion(cam.quaternion);for(let j=0;j<all.length;j++){const k=all[all.length-1-j],c=m.cargo.children[m.cargo.children.length-1];(c||m.cargo).getWorldPosition(from);if(c)m.cargo.remove(c);kick(m,.800,(Math.random()-.5)*2,0);dust(from,k,5,.700);
-    const to=at.clone();to.x+=(Math.random()-.5)*.500;to.z+=(Math.random()-.5)*.500;await hop(k,from,to,{y0:m.rotation.y,grow:[BS,.620]});play(k);dust(to,k,8);sum+=PRICE[k];play('chaching',j);bucks(to,k==='oil'?4:k==='coffee'?3:2);await wait(one?420:all.length>3?260:340)}
-  m.laden=0;stow(b);await wait(260);return sum}
+/* the market's forklift: a tiny yellow truck with a driver in a hard hat. It faces along x, and its forks ride up and down the mast by themselves */
+const truck=()=>{const o=new T3.Group(),ends=mould('truck',()=>{const g=new T3.Group(),add=(q,x,y,z,rx=0,rz=0)=>{q.position.set(x,y,z);q.rotation.set(rx,0,rz);g.add(q)},box=(x,y,z,l,h,w,c,rim)=>add(rim?lined(new T3.BoxGeometry(l,h,w),lam(c),1+.050/l,1+.050/h,1+.050/w):mesh(new T3.BoxGeometry(l,h,w),lam(c)),x,y,z);
+    box(-.030,.125,0,.300,.110,.250,0xffb800,1);box(-.165,.170,0,.090,.150,.250,0x2b3a45,1);box(.030,.186,0,.130,.014,.190,0x5b3517);
+    for(const x of [-.120,.080])for(const z of [-.130,.130])add(mesh(new T3.CylinderGeometry(.056,.056,.050,10),lam(0x18222c)),x,.056,z,PI/2);
+    for(const z of [-.075,.075])box(.150,.230,z,.026,.400,.026,0x18222c);box(.150,.425,0,.030,.026,.176,0x18222c);
+    box(-.050,.245,0,.080,.110,.120,0x2253b8);add(lined(new T3.SphereGeometry(.062,8,6),lam(0xfff3d2),1.250,1.250,1.250),-.045,.345,0);return g}),
+  forks=mould('forks',()=>{const g=new T3.Group();for(const [x,y,z,l,h,w] of [[.180,.060,0,.024,.120,.210],[.310,.010,-.066,.260,.022,.044],[.310,.010,.066,.260,.022,.044]]){const q=mesh(new T3.BoxGeometry(l,h,w),lam(0xaebcc6));q.position.set(x,y,z);g.add(q)}return g});o.add(ends,forks);o.forks=forks;return o};
+/* the market pays: the forklift comes out from under the awnings and along the pier beside the ship, turns to face her, lifts a piece off the deck and takes it in under the awnings, the pieces nearest the quay first. Each one rings the till and shows its price */
+const TRUCK=1.150,REACH=.400*TRUCK,HOME=1.100,INDOORS=1.320,HOLDS=[[],[0],[1,0],[1,2,0],[3,1,2,0]];
+async function haggle(b,all,at){const m=models[b.id],P=PORTS[b.port],row=P.rows[b.slot],mid=row*GAP,from=V(0,0,0),crates=m.cargo.children.slice(),order=HOLDS[all.length]||all.map((_,i)=>i).reverse(),brisk=all.length>2?.800:1;let sum=0;EYEY.set(0,1,0).applyQuaternion(cam.quaternion);
+  /* the pier on the side where the next berth is empty, if either is, and the stall it is served from */
+  const taken=k=>G.boats.some(o=>o!==b&&!o.gone&&o.port===b.port&&P.rows[o.slot]===k),free=s=>P.rows.includes(row+s)?taken(row+s)?1:0:2,s=free(1)<=free(-1)?1:-1,pier=mid+s*GAP/2,shop=P.stalls.reduce((a,z)=>Math.abs(z-pier-s*.350)<Math.abs(a-pier-s*.350)?z:a);
+  /* everything here is in the port's own terms: x out along the pier, z across it, a the way the truck faces */
+  const soft=(x,a,c)=>{const t=clamp((x-a)/(c-a),0,1);return t*t*(3-2*t)},car=launch(truck()),park=(x,z,a)=>{const [X,Z]=P.spot(x,z);car.position.set(X,DECK,Z);car.rotation.y=P.turn+a},lane=x=>shop+(pier-shop)*soft(x,HOME,1.800),veer=x=>-Math.atan2(lane(x+.050)-lane(x-.050),.100),face=s*PI/2,forks=y=>car.forks.position.y=(y-DECK)/TRUCK;car.scale.setScalar(TRUCK);
+  for(let j=0;j<order.length;j++){const k=all[order[j]],c=crates[order[j]]||m.cargo;c.getWorldPosition(from);const x=(from.x-P.x)*P.ox+(from.z-P.z)*P.oz,near=mid+s*REACH,low=from.y-.020*TRUCK,high=Math.max(.680,low+.140);
+    play('forklift');await tween(420*brisk,t=>{const u=HOME+(x-HOME)*ease(t);park(u,lane(u),veer(u)*(1-soft(t,.800,1)));forks(DECK+.040)});
+    await tween(280*brisk,t=>{park(x,pier+(near-pier)*soft(t,.500,1),face*soft(t,0,.600));forks(DECK+.040+(low-DECK-.040)*soft(t,0,.500))});
+    /* the forks take the weight: the piece leaves the deck and the ship comes up a little */
+    const load=load2(k);load.rotation.y=PI-face+(k==='coffee'?PI/2:0);load.position.set(REACH/TRUCK,.020,0);load.scale.setScalar(BS/TRUCK);if(c!==m.cargo)m.cargo.remove(c);car.forks.add(load);kick(m,.800,s*1.200,0);dust(from,k,5,.700);play(k);
+    await tween(180*brisk,t=>forks(low+(high-low)*ease(t)));
+    play('reverse');await tween(280*brisk,t=>park(x,near+(pier-near)*soft(t,0,.500),face+(s*PI-face)*soft(t,.350,1)));
+    await tween(460*brisk,t=>{const u=x+(INDOORS-x)*ease(t);park(u,lane(u),s*PI+veer(u)*soft(t,0,.200));forks(high+(DECK+.050-high)*soft(t,.250,.650));load.scale.setScalar((BS+(.700-BS)*ease(t))/TRUCK)});
+    car.forks.remove(load);sum+=PRICE[k];play('chaching',j);bucks(at,k==='oil'?4:k==='coffee'?3:2);price(P,PRICE[k],j);await wait(90)}
+  land1(car);m.laden=0;stow(b);await wait(320);return sum}
+/* what one piece fetched, over the market: it springs up, jiggles and fades */
+const price=(P,n,j)=>{const [x,z]=P.spot(-.300,0);pop(V(x,1.100,z),'+$'+n,' sold',j?j%2?18:-18:0)};
 /* land the goods for money, then load what this port sells */
 /* a crate through the air: a crouch, a spring, a lazy turn, and it comes down square with where it is going. y0, y1: which way it faces to begin with and in the end; grow: its size likewise */
 async function hop(kind,a,c,{y0=0,y1=y0+2.400,grow=[1,1],ms=430}={}){const m=launch(load2(kind)),q=kind==='coffee'?PI/2:0,far=Math.hypot(c.x-a.x,c.z-a.z),high=.850+.160*Math.min(3,far);await tween(ms,t=>{const lift=clamp((t-.140)/.860,0,1),e=lift*lift*(3-2*lift)*.350+lift*.650,down=t<.140?Math.sin(t/.140*PI):0,air=Math.sin(lift*PI),k=grow[0]+(grow[1]-grow[0])*e,s=.110*Math.sin(lift*PI*2.000+.6)*air;
@@ -1162,7 +1187,7 @@ async function raid(b){const corsair=raider(b.at),ev=net&&await net.next('raid')
     else if(net?(await net.next('mood')).take:Math.random()<.340){await deal('Boarded',me?`They take your ${goods} anyway.`:`They take ${name}’s ${goods} anyway.`,['Hand it over']);await lose()}
     else await deal('They let it go',me?`You keep your ${goods}.`:`${name} keeps its ${goods}.`,['Sail on'])}
   if(me)tell(whose(b.p),'',b.p);return won}
-function pop(v,t){const q=seen(v),d=document.createElement('div');d.className='pop';d.append(fit(rimmed(t,25,'#ffc928',INK)));d.style.left=q.x+'px';d.style.top=q.y+'px';document.body.append(d);setTimeout(()=>d.remove(),1500)}
+function pop(v,t,kind='',dx=0){const q=seen(v),d=document.createElement('div');d.className='pop'+kind;d.append(fit(rimmed(t,kind?20:25,'#ffc928',INK)));d.style.left=(kind?clamp(q.x+dx,48,innerWidth-48):q.x)+'px';d.style.top=q.y+'px';document.body.append(d);setTimeout(()=>d.remove(),kind?1900:1500)}
 async function sail(o){phase='busy';if(mine())tell(whose(G.turn),'',G.turn);clearGhosts();const b=o.b;let hops=0;clearTrail();chart([o],b.p);play('toot',b.p);if(!mine())await wait(260);picked=null;await descend(b);
   if(b.port!=null){b.port=null;b.prev=-1;await glide(b,{...pose(b),r:bearing(o.path[0],b.at)},mine()?1350:1100)}
   /* it only stops on the way if the pirates have it */
