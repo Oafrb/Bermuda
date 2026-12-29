@@ -507,11 +507,11 @@ PORTS.forEach((P,n)=>{const A=44,Rg=10,pos=[],uv=[],idx=[],edge=a=>(1.300*1.620/
   /* dock: a broad planked quay, four boarded piers, round piles */
   const deck=(w,d,x,z,across)=>{const g=new T3.BoxGeometry(w,.090,d),t=plank.clone();t.needsUpdate=true;if(across){t.rotation=PI/2;t.repeat.set(d,w*1.050)}else t.repeat.set(w,d*1.050);const q=lined(g,new T3.MeshLambertMaterial({map:t}),1+.090/w,1.350,1+.090/d);q.position.set(x,DECK-.045,z);o.add(q)};
   const under=(w,d,x,z)=>{const q=mesh(new T3.BoxGeometry(w,.110,d),beam);q.position.set(x,DECK-.150,z);o.add(q)};
-  const wide=P.n*GAP+.280,ends=P.n/2;deck(1.060,wide,1.230,0);under(.120,wide+.040,1.740,0);
+  const wide=P.n*GAP+.280,ends=P.n/2;deck(P.kind==='market'||P.kind==='yard'?1.060:1.300,wide,P.kind==='market'||P.kind==='yard'?1.230:1.110,0);under(.120,wide+.040,1.740,0);
   for(const k of [...P.rows.map(k=>k-.500),ends]){deck(1.360,.250,2.440,k*GAP,1);under(1.340,.110,2.440,k*GAP);for(const [x,z] of [[3.060,0],[2.300,.150],[2.300,-.150]])if(Math.abs(k)<ends-.100||Math.sign(z)!==-Math.sign(k)||!z)posts.push([P,x,k*GAP+z,x>3?.700:.560])}
   for(const z of [-wide/2+.030,wide/2-.030])posts.push([P,.800,z,.560]);
   /* goods stacked on the quay */
-  const pile=new T3.Group(),shop=P.kind==='market';if(shop)for(const z of P.stalls=P.x>0?[-1.120,0,1.120]:[-.620,.700]){const a=stall(P.x>0);a.position.z=z;pile.add(a)}else if(P.kind==='yard')pile.add(works());else P.goods=[...Array(P.stock)].map((_,i)=>{const u=new T3.Object3D(),row=P.n>3?7:5,k=i%row,up=Math.floor(i/row);u.position.set([.030,-.040,.050,-.030,.020][k%5]+up*.050,up*(P.kind==='oil'?.500:P.kind==='banana'?.330:.300),(k-(row-1)/2)*.660);u.rotation.y=[.050,-.070,.040,.080,-.050][k%5];u.scale.setScalar(P.kind==='oil'?1.420:P.kind==='banana'?1.180:1.220);pile.add(u);return u});pile.position.set(1.180,DECK,0);o.add(pile);P.pile=pile;
+  const pile=new T3.Group(),shop=P.kind==='market';if(shop)for(const z of P.stalls=P.x>0?[-1.120,0,1.120]:[-.620,.700]){const a=stall(P.x>0);a.position.z=z;pile.add(a)}else if(P.kind==='yard')pile.add(works());else P.goods=[...Array(P.stock)].map((_,i)=>{const u=new T3.Object3D(),row=P.n>3?7:5,k=i%row,up=Math.floor(i/row);u.position.set([.030,-.040,.050,-.030,.020][k%5]+up*.050,up*(P.kind==='oil'?.500:P.kind==='banana'?.330:.300),(k-(row-1)/2)*.660);u.rotation.y=[.050,-.070,.040,.080,-.050][k%5];u.scale.setScalar(P.kind==='oil'?1.420:P.kind==='banana'?1.180:1.220);pile.add(u);return u});pile.position.set(P.goods?.950:1.180,DECK,0);o.add(pile);P.pile=pile;
   /* the island itself */
   const sh=shed();sh.position.set(-.150,.150,-.700);sh.userData.color.set(P.kind==='yard'?0x5d6f7a:!shop?0x3c7ea6:P.x>0?0xe3ab2f:0xb8482f);if(shop)sh.scale.setScalar(1.180);if(P.goods)o.add(sh);
   PALMS.push(...P.kind==="yard"?[{P,x:-1.000,z:.620,k:.700,ry:2.600},{P,x:-.050,z:1.080,k:.720,ry:1.700}]:[{P,x:-.560,z:.320,k:.860,ry:2.800},{P,x:.020,z:1.000,k:.760,ry:1.900}]);P.edge=edge;
@@ -1147,22 +1147,27 @@ const truck=()=>{const o=new T3.Group(),ends=mould('truck',()=>{const g=new T3.G
   forks=mould('forks',()=>{const g=new T3.Group();for(const [x,y,z,l,h,w] of [[.180,.060,0,.024,.120,.210],[.310,.010,-.066,.260,.022,.044],[.310,.010,.066,.260,.022,.044]]){const q=mesh(new T3.BoxGeometry(l,h,w),lam(0xaebcc6));q.position.set(x,y,z);g.add(q)}return g});o.add(ends,forks);o.forks=forks;return o};
 /* the market pays: the forklift comes out from under the awnings and along the pier beside the ship, turns to face her, lifts a piece off the deck and takes it in under the awnings, the pieces nearest the quay first. Each one rings the till and shows its price */
 const TRUCK=1.150,REACH=.400*TRUCK,HOME=1.100,INDOORS=1.320,/* its top speed, the same on every trip however far it goes, and how long it takes to get there or to stop */PACE=3.400,PICKUP=.150,HOLDS=[[],[0],[1,0],[1,2,0],[3,1,2,0]];
-async function haggle(b,all,at){const m=models[b.id],P=PORTS[b.port],row=P.rows[b.slot],mid=row*GAP,from=V(0,0,0),crates=m.cargo.children.slice(),order=HOLDS[all.length]||all.map((_,i)=>i).reverse();let sum=0;EYEY.set(0,1,0).applyQuaternion(cam.quaternion);
-  /* the pier on the side where the next berth is empty, if either is, and the stall it is served from */
-  const taken=k=>G.boats.some(o=>o!==b&&!o.gone&&o.port===b.port&&P.rows[o.slot]===k),free=s=>P.rows.includes(row+s)?taken(row+s)?1:0:2,s=free(1)<=free(-1)?1:-1,pier=mid+s*GAP/2,shop=P.stalls.reduce((a,z)=>Math.abs(z-pier-s*.350)<Math.abs(a-pier-s*.350)?z:a);
+/* drive a truck along a path q, which gives a place for every u from 0 to 1: measured out as it is really driven, bends and all, so that the wheels never turn faster than PACE. f gets u and how much of the way is behind it */
+const drive=(q,f)=>{const N=40,run=[0];for(let i=1,a=q(0);i<=N;i++){const c=q(i/N);run.push(run[i-1]+Math.hypot(c[0]-a[0],c[1]-a[1]));a=c}const all=run[N],top=Math.min(PACE,all/PICKUP),T=all/top+PICKUP;
+  return tween(T*1000,t=>{const s=t*T,d=clamp(s<PICKUP?top*s*s/(2*PICKUP):s>T-PICKUP?all-top*(T-s)**2/(2*PICKUP):top*(s-PICKUP/2),0,all);let i=1;while(i<N&&run[i]<d)i++;f((i-1+(d-run[i-1])/(run[i]-run[i-1]||1))/N,all?d/all:1)})};
+/* from a to c, both between 0 and 1, slow at each end */
+const soft=(x,a,c)=>{const t=clamp((x-a)/(c-a),0,1);return t*t*(3-2*t)};
+/* the side of a ship in dock, 1 or -1, whose pier a truck should use: where the next berth is empty, if either is. Between equals, whichever is nearer to z */
+const pierside=(b,z=99)=>{const P=PORTS[b.port],row=P.rows[b.slot],busy=s=>P.rows.includes(row+s)?G.boats.some(o=>o!==b&&!o.gone&&o.port===b.port&&P.rows[o.slot]===row+s)?1:0:2,off=s=>Math.abs((row+s/2)*GAP-z),d=busy(1)-busy(-1);return d?d<0?1:-1:off(1)<=off(-1)?1:-1};
+async function haggle(b,all,at){const m=models[b.id],P=PORTS[b.port],mid=P.rows[b.slot]*GAP,from=V(0,0,0),crates=m.cargo.children.slice(),order=HOLDS[all.length]||all.map((_,i)=>i).reverse();let sum=0;EYEY.set(0,1,0).applyQuaternion(cam.quaternion);
+  /* the pier it uses, and the stall that serves it */
+  const s=pierside(b),pier=mid+s*GAP/2,shop=P.stalls.reduce((a,z)=>Math.abs(z-pier-s*.350)<Math.abs(a-pier-s*.350)?z:a);
   /* everything here is in the port's own terms: x out along the pier, z across it, a the way the truck faces */
-  const soft=(x,a,c)=>{const t=clamp((x-a)/(c-a),0,1);return t*t*(3-2*t)},car=launch(truck()),park=(x,z,a)=>{const [X,Z]=P.spot(x,z);car.position.set(X,DECK,Z);car.rotation.y=P.turn+a},lane=x=>shop+(pier-shop)*soft(x,HOME,1.800),veer=x=>-Math.atan2(lane(x+.050)-lane(x-.050),.100),face=s*PI/2,forks=y=>car.forks.position.y=(y-DECK)/TRUCK;car.scale.setScalar(TRUCK);
-  /* along the lane from a to c: measured out as it is really driven, bends and all, so that the wheels never turn faster than PACE. f gets the place and how much of the way is behind it */
-  const drive=(a,c,f)=>{const N=40,at=i=>a+(c-a)*i/N,run=[0];for(let i=1;i<=N;i++)run.push(run[i-1]+Math.hypot(at(i)-at(i-1),lane(at(i))-lane(at(i-1))));const all=run[N],T=all/PACE+PICKUP;
-    return tween(T*1000,t=>{const q=t*T,d=clamp(q<PICKUP?PACE*q*q/(2*PICKUP):q>T-PICKUP?all-PACE*(T-q)**2/(2*PICKUP):PACE*(q-PICKUP/2),0,all);let i=1;while(i<N&&run[i]<d)i++;f(at(i-1+(d-run[i-1])/(run[i]-run[i-1])),d/all)})};
+  const car=launch(truck()),park=(x,z,a)=>{const [X,Z]=P.spot(x,z);car.position.set(X,DECK,Z);car.rotation.y=P.turn+a},lane=x=>shop+(pier-shop)*soft(x,HOME,1.800),veer=x=>-Math.atan2(lane(x+.050)-lane(x-.050),.100),face=s*PI/2,forks=y=>car.forks.position.y=(y-DECK)/TRUCK;car.scale.setScalar(TRUCK);
+  const along=(a,c,f)=>drive(u=>[a+(c-a)*u,lane(a+(c-a)*u)],(u,t)=>f(a+(c-a)*u,t));
   for(let j=0;j<order.length;j++){const k=all[order[j]],c=crates[order[j]]||m.cargo;c.getWorldPosition(from);const x=(from.x-P.x)*P.ox+(from.z-P.z)*P.oz,near=mid+s*REACH,low=from.y-.020*TRUCK,high=Math.max(.680,low+.140);
-    play('forklift');await drive(HOME,x,(u,t)=>{park(u,lane(u),veer(u)*(1-soft(t,.800,1)));forks(DECK+.040)});
+    play('forklift');await along(HOME,x,(u,t)=>{park(u,lane(u),veer(u)*(1-soft(t,.800,1)));forks(DECK+.040)});
     await tween(280,t=>{park(x,pier+(near-pier)*soft(t,.500,1),face*soft(t,0,.600));forks(DECK+.040+(low-DECK-.040)*soft(t,0,.500))});
     /* the forks take the weight: the piece leaves the deck and the ship comes up a little */
     const load=load2(k);load.rotation.y=PI-face+(k==='coffee'?PI/2:0);load.position.set(REACH/TRUCK,.020,0);load.scale.setScalar(BS/TRUCK);if(c!==m.cargo)m.cargo.remove(c);car.forks.add(load);kick(m,.800,s*1.200,0);dust(from,k,5,.700);play(k);
     await tween(180,t=>forks(low+(high-low)*ease(t)));
     play('reverse');await tween(280,t=>park(x,near+(pier-near)*soft(t,0,.500),face+(s*PI-face)*soft(t,.350,1)));
-    await drive(x,INDOORS,(u,t)=>{park(u,lane(u),s*PI+veer(u)*soft(t,0,.200));forks(high+(DECK+.050-high)*soft(t,.250,.650));load.scale.setScalar((BS+(.700-BS)*t)/TRUCK)});
+    await along(x,INDOORS,(u,t)=>{park(u,lane(u),s*PI+veer(u)*soft(t,0,.200));forks(high+(DECK+.050-high)*soft(t,.250,.650));load.scale.setScalar((BS+(.700-BS)*t)/TRUCK)});
     car.forks.remove(load);sum+=PRICE[k];play('chaching',j);bucks(at,k==='oil'?4:k==='coffee'?3:2);price(P,PRICE[k],j);await wait(90)}
   land1(car);m.laden=0;stow(b);await wait(320);return sum}
 /* what one piece fetched, over the market: it springs up, jiggles and fades */
@@ -1172,14 +1177,38 @@ const price=(P,n,j)=>{const [x,z]=P.spot(-.300,0);pop(V(x,1.100,z),'+$'+n,' sold
 async function hop(kind,a,c,{y0=0,y1=y0+2.400,grow=[1,1],ms=430}={}){const m=launch(load2(kind)),q=kind==='coffee'?PI/2:0,far=Math.hypot(c.x-a.x,c.z-a.z),high=.850+.160*Math.min(3,far);await tween(ms,t=>{const lift=clamp((t-.140)/.860,0,1),e=lift*lift*(3-2*lift)*.350+lift*.650,down=t<.140?Math.sin(t/.140*PI):0,air=Math.sin(lift*PI),k=grow[0]+(grow[1]-grow[0])*e,s=.110*Math.sin(lift*PI*2.000+.6)*air;
   m.position.set(a.x+(c.x-a.x)*e,a.y+(c.y-a.y)*e+high*4*lift*(1-lift),a.z+(c.z-a.z)*e);m.rotation.set(.300*air*Math.sin(lift*4),y0+q+turnTo2(y0,y1)*ease(lift),.260*Math.sin(lift*PI*2)*air);m.scale.set(k*(1+.160*down-s*.500),k*(1-.260*down+s),k*(1+.160*down-s*.500))});land1(m)}
 /* one more aboard: what is already on deck shuffles up, the new one drops into its own place, gives, and sits */
-async function aboard(b,k,from,y0=0){const m=models[b.id],n=b.hold.length,c=m.cargo,to=V(n?(n%2)*.600-.300:0,n>1?TALL[b.hold[n-2]]:0,0);c.updateWorldMatrix(true,false);c.localToWorld(to);if(n===1&&c.children[0]){const q=c.children[0];tween(300,t=>q.position.x=-.300*ease(t))}
-  dust(from,k,6,.800);await hop(k,from,to,{y0,y1:m.rotation.y,grow:[1,BS]});b.hold.push(k);stow(b);play(k);dust(to,k,10);const q=c.children[n];if(q)tween(380,t=>{const w=Math.exp(-t*4.500)*Math.cos(t*15);q.scale.set(1+.190*w,1-.300*w,1+.190*w)}).then(()=>q.scale.setScalar(1))}
+/* where the next piece will stand, and room made for it */
+function berthOf(b){const m=models[b.id],n=b.hold.length,c=m.cargo,to=V(n?(n%2)*.600-.300:0,n>1?TALL[b.hold[n-2]]:0,0);c.updateWorldMatrix(true,false);c.localToWorld(to);if(n===1&&c.children[0]){const q=c.children[0];tween(300,t=>q.position.x=-.300*ease(t))}return to}
+function settle(b,k,to){const c=models[b.id].cargo,n=b.hold.length;b.hold.push(k);stow(b);play(k);dust(to,k,10);const q=c.children[n];if(q)tween(380,t=>{const w=Math.exp(-t*4.500)*Math.cos(t*15);q.scale.set(1+.190*w,1-.300*w,1+.190*w)}).then(()=>q.scale.setScalar(1))}
+async function aboard(b,k,from,y0=0){const to=berthOf(b);dust(from,k,6,.800);await hop(k,from,to,{y0,y1:models[b.id].rotation.y,grow:[1,BS]});settle(b,k,to)}
+/* a port that supplies goods has a forklift too. It takes n pieces off the stack, one at a time: along the quay with each, out on the pier beside the ship, round to face her, and down on the deck. AISLE is how far out from the island it runs, between the goods and the bows */
+const AISLE=1.420;
+async function lading(b,n){const m=models[b.id],P=PORTS[b.port],k=P.kind,mid=P.rows[b.slot]*GAP,from=V(0,0,0),car=launch(truck()),turned=k==='coffee'?PI/2:0;let x=AISLE,z=0,a=PI,s=0;
+  const park=(X,Z,A)=>{x=X;z=Z;a=A;const [u,v]=P.spot(x,z);car.position.set(u,DECK,v);car.rotation.y=P.turn+a},forks=y=>car.forks.position.y=(y-DECK)/TRUCK,
+    /* turn on the spot to face A, sliding to Z across the pier if need be, while f does whatever else */
+    swing=(ms,A,Z,f)=>{const a0=a,z0=z,x0=x,d=turnTo2(a0,A);return tween(ms,t=>{park(x0,z0+(Z-z0)*(f?soft(t,.500,1):soft(t,0,.500)),a0+d*(f?soft(t,0,.600):soft(t,.350,1)));f?.(t)})},
+    /* from z0 on the quay to x1 on the pier: straight along the lane, then round the corner */
+    way=(z0,pier,x1)=>{const l=Math.abs(pier-z0),r=Math.min(.450,l),c=pier-Math.sign(pier-z0)*r,k=(l-r)/(l-r+r+x1-AISLE);return u=>{if(u<k)return[AISLE,z0+(c-z0)*u/k];const t=(u-k)/(1-k);return[AISLE+(x1-AISLE)*t*t,c+(pier-c)*(1-(1-t)**2)]}},
+    /* driven either way along it, nose first */
+    go=(q,f)=>{const a0=a;return drive(q,(u,t)=>{const [X,Z]=q(u),[x0,z0]=q(Math.max(0,u-.010)),[x1,z1]=q(Math.min(1,u+.010));park(X,Z,a0+turnTo2(a0,Math.atan2(z0-z1,x1-x0))*soft(t,0,.250));f?.(t)})};
+  for(let j=0;j<n;j++){const i=--G.stock[b.port],crate=P.goods[i];crate.getWorldPosition(from);const zc=crate.position.z,low=from.y-.020*TRUCK,to=berthOf(b),x1=(to.x-P.x)*P.ox+(to.z-P.z)*P.oz;s||=pierside(b,zc);const pier=mid+s*GAP/2,face=s*PI/2,sill=to.y-.020*TRUCK,high=Math.max(.680,sill+.120);
+    /* up to the stack: the first time it springs up in front of it, after that it comes back along the pier for more */
+    if(j){await go((q=>u=>q(1-u))(way(zc,pier,x)),t=>forks(high+(low-high)*soft(t,.300,1)));await swing(150,PI,zc)}
+    else{park(AISLE,zc,PI);forks(low);play('forklift');await tween(240,t=>car.scale.setScalar(TRUCK*Math.max(.001,t<.700?1.150*ease(t/.700):1.150-.150*ease((t-.700)/.300))))}
+    const load=load2(k),up=Math.max(low+.140,high);load.rotation.y=turned-PI;load.position.set(REACH/TRUCK,.020,0);load.scale.setScalar(1/TRUCK);car.forks.add(load);shelves();dust(from,k,6,.800);play(k);
+    await tween(180,t=>forks(low+(up-low)*ease(t)));play('forklift');
+    /* the piece is worked round on the forks as it goes, so that it comes down square with the ship */
+    await go(way(zc,pier,x1),t=>{forks(up+(high-up)*t);load.rotation.y=turned-PI+turnTo2(-PI,PI-face)*soft(t,0,.600);load.scale.setScalar((1+(BS-1)*t)/TRUCK)});
+    await swing(280,face,mid+s*REACH,t=>forks(high+(sill-high)*soft(t,.550,1)));
+    car.forks.remove(load);settle(b,k,to);kick(m,0,-s*1.200,0);play('reverse');await swing(220,PI,pier)}
+  /* and away, while the game goes on */
+  const home=x;drive(u=>[home+(AISLE-home)*u,z],(u,t)=>{park(home+(AISLE-home)*u,z,PI);car.scale.setScalar(TRUCK*Math.max(.001,1-soft(t,.550,1)))}).then(()=>land1(car))}
 
 async function trade(b){const P=PORTS[b.port],quay=V(0,0,0);P.pile.getWorldPosition(quay);
   if(P.pays&&b.hold.length){const all=b.hold;b.hold=[];return earn(b,await haggle(b,all,quay),undefined,1)}
   /* one from the port each time it calls, or as many as a tanker can hold, while there is room aboard and any left ashore */
   if(P.kind==='yard')return refit(b);
-  if(P.goods)for(let k=take(b);k&&b.hold.length<cap(b)&&G.stock[b.port]>0;k--){G.stock[b.port]--;P.goods[G.stock[b.port]].getWorldPosition(quay);shelves();await aboard(b,P.kind,quay,P.turn);await wait(b.tank?60:160)}
+  if(P.goods){const n=Math.min(take(b),cap(b)-b.hold.length,G.stock[b.port]);if(n>0)await lading(b,n)}
   return false}
 /* a ship sent back to a port with cargo takes on a fresh load; a market or a shipyard has nothing to give it */
 const restock=async b=>{if(PORTS[b.port].goods&&!b.hold.length)await trade(b)};
