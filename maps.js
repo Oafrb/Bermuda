@@ -2,7 +2,8 @@
    A port: [x, z, which way its dock points x, z, what it is, how much it starts with, berths]. A lane is one way, from the first name to the second:
    P is a dock, any other name a meeting or parting of lanes; then the points it bends through, single steps to mark, and its own headings where it turns off.
    The buoy is scenery: where it floats [x, z], in a corner clear of every lane and dock.
-   Marks: s steers the storm, c deals a chance card, m brings the monsoon, o is oil on the water (it takes two of the dice to cross). */
+   Marks: s steers the storm, c deals a chance card, m brings the monsoon, o is oil on the water (it takes two of the dice to cross).
+   On a night chart: police is how many patrol boats there are and beat how many steps each sails a round; with fill a ship fills up at one call; boat is the price of a new ship at a yard, and fee the price of an upgrade. */
 (() => {
 'use strict';
 const MAPS = [
@@ -81,7 +82,17 @@ const MAPS = [
     ['B', 'P3', [[-3.4, 11.2], [-6.5, 10.4]], { 2: 'c' }, { out: [-.6, .8] }], ['B', 'P6', [[3.2, 11.1], [6.3, 9.8]], {}, { out: [.6, .8] }], ['P3', 'P2', [], { 2: 'c' }], ['P2', 'LM', []], ['LM', 'P1', []], ['P1', 'P0', []], ['P0', 'TM', [[-6.8, -11.9], [-3.6, -13.2]], {}, { in: [.6, .8] }],
     ['P6', 'RM', []], ['RM', 'P5', []], ['P5', 'P4', [], { 2: 'c' }], ['P4', 'TM', [[6.8, -11.6], [3.6, -13.2]], {}, { in: [-.6, .8] }]],
   pirates: 4, round: 'TM C1 C2 B P3 P2 LM P1 P0 TM C1 C2 B P6 RM P5 P4 TM C1 LM P1 P0 TM C1 C2 RM P5 P4 TM',
-  fleet: [['', 5], ['', 0], ['', 2]] }
+  fleet: [['', 5], ['', 0], ['', 2]] },
+
+{ id: 'night', name: 'Midnight Sugar Run', say: 'Stay out of the police spotlights', goal: 200, storms: 1, buoy: [-7, 11], night: 1, police: 3, beat: 1, fill: 1, fee: 10, boat: 10,
+  ports: [[-3.6, 6.4, 1, 0, 'sugar', 80, 4], [3.5, -8.8, 1, 0, 'market'], [-3.6, -8.6, -1, 0, 'market'], [3.4, .2, 1, 0, 'market'], [-3.4, -.4, -1, 0, 'market'], [3.6, 6.9, 1, 0, 'yard', 0, 4]],
+  cross: { B: [0, 10.9], C1: [0, -2.4], C2: [.05, -5.3], T: [0, -12.6], LM: [-7.2, -4.5], RM: [7.2, -3.8] },
+  head: { P0: [0, -1], P1: [0, 1], P2: [0, 1], P3: [0, 1], P4: [0, 1], P5: [0, 1], B: [0, -1], C1: [0, -1], C2: [0, -1], T: [0, -1], LM: [0, 1], RM: [0, 1] },
+  fork: { C1: [-1, -1], C2: [1, -1], T: [0, -1] },
+  lanes: [['B', 'P0', []], ['P0', 'C1', [], { 3: 's' }], ['C1', 'C2', []], ['C1', 'LM', [[-3.6, -4.7]], {}, { out: [-.8, -.6], in: [-.75, .66] }], ['C2', 'RM', [[3.6, -4.9]], {}, { out: [.8, .6], in: [.75, .66] }], ['C2', 'T', [], { 2: 's' }],
+    ['T', 'P2', [[-3.6, -13.2], [-6.7, -11.6]], {}, { out: [-.8, -.6] }], ['T', 'P1', [[3.6, -13.2], [6.7, -11.7]], {}, { out: [.8, -.6] }], ['P2', 'LM', []], ['P1', 'RM', []], ['LM', 'P4', []], ['RM', 'P3', []],
+    ['P4', 'B', [[-7.45, 3.6], [-7.3, 7.6], [-3.8, 11.2]], { 3: 's' }, { in: [.75, -.66] }], ['P3', 'P5', [], { 2: 's' }], ['P5', 'B', [[6.7, 9.9], [3.6, 11.3]], {}, { in: [-.75, -.66] }]],
+  fleet: [['', 0]] }
 ];
 let id = null; try { id = localStorage.getItem('bermuda-map'); } catch (e) {}
 window.MAPS = MAPS; window.CHART = MAPS.find(m => m.id === id) || MAPS[0];
