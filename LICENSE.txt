@@ -1,0 +1,15 @@
+Bermuda
+Copyright (c) 2026 SweetPea Studio. All rights reserved.
+
+You are welcome to play Bermuda where SweetPea Studio publishes it, and to
+read its code.
+
+No other permission is given. You may not copy, change, share, publish or sell
+the game, its code or its artwork without written permission from SweetPea
+Studio, except where the law or GitHub's Terms of Service allow it.
+
+Some files in this repository were made by other people and stay under their
+own terms, which this notice does not change:
+
+- three.min.js and peerjs.min.js: see the third-party-licenses folder
+- fonts/TreasureMapDeadhand.ttf: see fonts/CREDIT.txt
