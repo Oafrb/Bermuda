@@ -99,13 +99,14 @@ for (const map of MAPS) test(map + ': solo and online play alike', async () => {
       const was = G; G = done.G; for (const t of done.tape) seen[t.k] = (seen[t.k] || 0) + 1;
       if (was.cops.some((c, i) => !c.gone && G.cops[i].gone)) seen['police lost'] = 1; if (G.boats.length > was.boats.length) seen['new ship'] = 1;
       if (was.boats.some((b, i) => !b.gone && b.port == null && !G.boats[i].gone && G.boats[i].port != null && b.p !== was.turn) && was.cops.length && was.stock[0] < G.stock[0]) seen.caught = 1;
+      if (was.cops.length && G.turn !== G.first && was.boats.some((b, i) => b.p === was.turn && b.hold.length && !G.boats[i].gone && G.boats[i].port != null) && was.stock[0] < G.stock[0]) seen['caught beside the police'] = 1;
     }
   }
 });
 test('the fixed numbers are the same', () => {
   for (const map of MAPS) { const page = open(map); for (const k of ['CATCH', 'APART', 'FAN', 'GOAL', 'ROOM', 'SPURT', 'DRAG', 'FEE', 'LOST', 'RANSOM', 'SUNK', 'PRICE', 'PAY', 'POLICE', 'BEAT', 'TICKET', 'BOAT', 'MOST', 'HEADINGS']) assert.equal(page.inside(`JSON.stringify(${k})`), page.referee(`JSON.stringify(${k})`), `${k} on ${map}`); }
 });
-test('those games had everything in them', () => { for (const k of ['die', 'sail', 'aim', 'wind', 'luck', 'raid', 'offer', 'mood', 'yard', 'rocks', 'beam', 'caught', 'police lost', 'new ship']) assert.ok(seen[k], 'nothing of this kind happened: ' + k); });
+test('those games had everything in them', () => { for (const k of ['die', 'sail', 'aim', 'wind', 'luck', 'raid', 'offer', 'mood', 'yard', 'rocks', 'beam', 'caught', 'caught beside the police', 'police lost', 'new ship']) assert.ok(seen[k], 'nothing of this kind happened: ' + k); });
 test('every map has the same lanes on every screen', () => {
   for (const map of MAPS) for (const long of [1.12, 1.5]) {
     const page = open(map, tall(long)), M = page.Referee.MAP;
