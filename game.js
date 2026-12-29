@@ -831,9 +831,9 @@ const pose=b=>b.port!=null?dockAt(PORTS[b.port],b):{x:STEP[b.at].x,z:STEP[b.at].
 const put=(b,q)=>{const m=models[b.id];m.position.set(q.x,q.y,q.z);m.rotation.set(0,q.r,0);m.scale.setScalar(BS);m.visible=true};
 function lay(){air.clear();foam.length=0;models.forEach(m=>scene.remove(m));models=G.boats.map(b=>{const m=makeBoat(TINT[b.p],0,kit(b));scene.add(m);return m});G.boats.forEach(b=>{if(b.gone)models[b.id].visible=false;else put(b,pose(b));stow(b)});shelves();embers();tri.position.set(G.tri[0],0,G.tri[1]);G.more.forEach(([x,z],i)=>EYE[i+1].position.set(x,0,z));EYE.forEach((e,i)=>{e.visible=i<STORMS||G.wet>0;e.scale.setScalar(1)});dusk.value=G.wet?1:0}
 /* in or out of a berth, slowly, like the weight it is. Out: the engine labours, it backs clear of the piles, and only then swings its bow round. In: it lines up off the berth, noses in between the piles, touches the quay and rebounds */
-async function glide(b,q,ms,way=[0,0]){const m=models[b.id],a=m.position.clone(),r0=m.rotation.y,z0=m.rotation.z,x0=m.rotation.x,d=turnTo2(r0,q.r),k=ms/1000,inn=b.port!=null,ax=inn?q.r:r0,ux=Math.cos(ax),uz=-Math.sin(ax),dx=q.x-a.x,dz=q.z-a.z,al=dx*ux+dz*uz,sx=dx-al*ux,sz=dz-al*uz,soft=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};play('chug',inn?.600:1);
-  await tween(ms,t=>{const u=clamp((t-.340)/.660,0,1),A=inn?u*u*(2.050-1.050*u):soft((t-.120)/.620),S=inn?soft(t/.480):soft((t-.480)/.520),R=inn?soft((t-.030)/.500):soft((t-.420)/.580),h=t*(1-t)*(1-t)*k,o=Math.max(0,1-t*3);m.toil=inn?(t<.5?.450:.850):t<.800?1:.500;
-    m.position.set(a.x+ux*al*A+sx*S+way[0]*h,a.y+(q.y-a.y)*soft(t*3),a.z+uz*al*A+sz*S+way[1]*h);const heel=inn?Math.sin(clamp(t/.5,0,1)*PI):Math.sin(clamp((t-.420)/.580,0,1)*PI);m.rotation.set(x0*o-.120*heel*Math.sign(d),r0+d*R,z0*o+(inn?.030:-.045)*Math.sin(t*PI))});
+async function glide(b,q,ms){const m=models[b.id],a=m.position.clone(),r0=m.rotation.y,z0=m.rotation.z,x0=m.rotation.x,d=turnTo2(r0,q.r),inn=b.port!=null,ax=inn?q.r:r0,ux=Math.cos(ax),uz=-Math.sin(ax),dx=q.x-a.x,dz=q.z-a.z,al=dx*ux+dz*uz,sx=dx-al*ux,sz=dz-al*uz,soft=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};play('chug',inn?.600:1);
+  await tween(ms,t=>{const u=clamp((t-.340)/.660,0,1),A=inn?u*u*(2.050-1.050*u):soft((t-.120)/.620),S=inn?soft(t/.480):soft((t-.480)/.520),R=inn?soft((t-.030)/.500):soft((t-.420)/.580),o=Math.max(0,1-t*3);m.toil=inn?(t<.5?.450:.850):t<.800?1:.500;
+    m.position.set(a.x+ux*al*A+sx*S,a.y+(q.y-a.y)*soft(t*3),a.z+uz*al*A+sz*S);const heel=inn?Math.sin(clamp(t/.5,0,1)*PI):Math.sin(clamp((t-.420)/.580,0,1)*PI);m.rotation.set(x0*o-.120*heel*Math.sign(d),r0+d*R,z0*o+(inn?.030:-.045)*Math.sin(t*PI))});
   m.toil=0;put(b,q);if(!inn)return;
   berthed(b);play('thump',6);tween(760,t=>{const e=.170*Math.sin(Math.min(1,t*1.250)*PI)*(1-t);m.position.x=q.x-ux*e;m.position.z=q.z-uz*e}).then(()=>{m.position.x=q.x;m.position.z=q.z});await wait(260)}
 /* the short way round from one heading to another */
@@ -853,8 +853,8 @@ let DIGITS=new Map();const digit=n=>{if(!DIGITS.has(n)){const c=rimmed(String(n)
 const count=new T3.Sprite(new T3.SpriteMaterial({alphaTest:.5,depthTest:false,transparent:true}));count.center.set(.5,0);count.renderOrder=10;count.visible=false;scene.add(count);
 const UNIT1=new T3.PlaneGeometry(1,1),flat=(g,o,q,y)=>{const x=new T3.Mesh(g,o);x.rotation.set(-PI/2,0,q.r);x.position.set(q.x,y,q.z);scene.add(x);trail.push(x);return x};
 function splash(q){const o=new T3.MeshBasicMaterial({map:RING,transparent:true,depthWrite:false}),ring=flat(UNIT1,o,q,.060);tween(460,t=>{ring.scale.setScalar(1.500+Math.round(t*8)/8*2.300);o.opacity=1-Math.round(t*5)/5})}
-/* One run along the lane, never stopping between steps. The course is a smooth curve through them; the ship gathers way, lifts over a wave at each step, leans into the bends and eases off at the end.
-   It swings out round any ship lying in the way. pounce: the ship it ends on, which it jumps on from above. on(i) is told as each step is reached; what comes back is the way it still has on */
+/* Along the lane in hops, one to a step: up with a stretch, down with a squash and a splash. The course is a smooth curve through the steps,
+   and it swings out round any ship lying in the way. pounce: the ship it ends on, which it jumps on from high above. on(i) is told as each step is reached */
 async function run(b,path,{ms=300,pounce=null,port=false,on}){const m=models[b.id],k=kit(b),P0=m.position.clone(),r0=m.rotation.y,last=STEP[path[path.length-1]],pts=[P0,...path.map(x=>STEP[x])].map(q=>[q.x,q.z]),n=path.length,heavy=k==='t'?.650:k==='f'?.800:1,end=pose({at:path[n-1],prev:-1,port:null}).r;
   /* the curve, cut into short lengths, with how far along each one is */
   const G0=(i)=>pts[clamp(i,0,n)],line=[],reach=[0];let L=0;for(let i=0;i<n;i++)for(let j=0;j<16;j++){const t=j/16,[a,p,q,z]=[G0(i-1),G0(i),G0(i+1),G0(i+2)],f=c=>.500*(2*p[c]+(q[c]-a[c])*t+(2*a[c]-5*p[c]+4*q[c]-z[c])*t*t+(3*p[c]-a[c]-3*q[c]+z[c])*t*t*t),x=f(0),y=f(1);if(line.length){const w=line[line.length-1];L+=Math.hypot(x-w[0],y-w[1])}if(!j&&i)reach.push(L);line.push([x,y,L])}
@@ -863,18 +863,15 @@ async function run(b,path,{ms=300,pounce=null,port=false,on}){const m=models[b.i
   /* ships lying on the way, and the clearer side to pass each on */
   const met=G.boats.filter(o=>o!==b&&!o.gone&&o.port==null).flatMap(o=>{const i=path.indexOf(o.at);if(i<0||i===n-1)return[];const s=reach[i+1],[x,z]=spot0(s),[u,v]=spot0(s+.200),h=Math.hypot(u-x,v-z)||1,nx=-(v-z)/h,nz=(u-x)/h,room=g=>Math.min(...LANDS.map(q=>Math.hypot(q.x-x-nx*g,q.z-z-nz*g)-q.r),...PORTS.map(q=>Math.hypot(q.x+q.ox*1.500-x-nx*g,q.z+q.oz*1.500-z-nz*g)-1.500),7.700-Math.abs(x+nx*g));return[{o,s,nx,nz,g:room(1.300)>=room(-1.300)?1:-1,done:0}]});
   const at=s=>{let [x,z]=spot0(s);for(const q of met){const u=(s-q.s)/1.900;if(Math.abs(u)<1){const e=q.g*.900*(1-u*u)**2;x+=q.nx*e;z+=q.nz*e}}return[x,z]};
-  /* how fast at each moment: gathering way, and easing off to a stop, or to a crawl before a berth */
-  const T=n*ms+(pounce?120:200),up=Math.min(.350,300/T),down=pounce?0:Math.min(.450,420/T),stop=port?.300:0,pace0=u=>(u<up?.150+.850*ease(u/up):1)*(u>1-down?1-(1-stop)*ease((u-1+down)/down):1),sum=[0];for(let i=0;i<80;i++)sum.push(sum[i]+pace0((i+.500)/80));const full=sum[80],far=u=>{const i=Math.min(79,Math.floor(u*80));return(sum[i]+(sum[i+1]-sum[i])*(u*80-i))/full*L};
-  let step=0,lean=0,born=-1,then=clock,face=r0;const load=b.hold.length?.700:.400;
-  await tween(T,t=>{const s=far(t),v=pace0(t);m.toil=t<up*1.600?load:.120;const [x,z]=at(s),[x1,z1]=at(Math.min(L,s+.480)),[x2,z2]=at(Math.max(0,s-.300));let i=0;while(i<n-1&&s>reach[i+1])i++;const f=clamp((s-reach[i])/Math.max(.1,reach[i+1]-reach[i]),0,1),jump=pounce&&i===n-1;
-    let head=Math.atan2(-(z1-z2),x1-x2);head=r0+turnTo2(r0,head)*ease(Math.min(1,s/.900));if(!port)head+=turnTo2(head,end)*ease(clamp(1-(L-s)/.700,0,1));/* the bow comes round at its own pace, never in a jerk */const dt=clamp(clock-then,.001,.500);then=clock;const bend=turnTo2(face,head)*(1-Math.exp(-dt*(t>.920?20:7.500)));face+=bend;head=face;lean+=(clamp(-bend/dt*.085,-.280,.280)-lean)*(1-Math.exp(-dt*9));
-    const lift=jump?1.900*4*f*(1-f)+.420*f*f:.260*heavy*v*Math.sin(f*PI)**2,nose=jump?.520*Math.cos(f*PI):.075*v+.150*heavy*v*Math.sin(f*2*PI);
-    m.position.set(x,lift,z);m.rotation.set(lean,head,nose);{const q=jump?Math.sin(f*PI)*.110:.030*v*Math.sin(f*2*PI-1);m.scale.set(BS*(1-q*.400),BS*(1+q),BS*(1-q*.400))}
-    for(const q of met){const near=s-q.s;if(!q.done&&near>-.900){q.done=1;shoulder(models[q.o.id],q)}}
-    while(step<n&&(s>=reach[step+1]-.020||t===1)){on(step);born=clock;if(step<n-1||!pounce){const w=STEP[path[step]];splash(w);drops(x,z,step===n-1?9:5,heavy>.7?.700:.900,head);wakeUp(b,x,z)}step++}
-    count.position.set(x,lift+1,z-.350);if(born>=0&&count.visible){const e=1+.550*Math.max(0,1-(clock-born)*5)**2;count.scale.set(count.w*e,count.h*e,1)}});
-  m.toil=0;m.scale.setScalar(BS);const [xa,za]=at(L-.140),va=L/T*1000/(full/80)*stop,l=Math.hypot(last.x-xa,last.z-za)||1;if(!port&&!pounce){m.position.y=0;m.rotation.set(0,end,0);kick(m,-.700,lean*9,-.900)}
-  return[(last.x-xa)/l*va,(last.z-za)/l*va]}
+  /* each step: this much of it in the air, the rest for the squash and a breath */
+  const AIR=.540,big=pounce?ms*1.050:0,T=(pounce?n-1:n)*ms+big,face=[r0,...path.map(x=>bearing(x))];face[n]=pounce?face[n]:port?bearing(path[n-1]):end;let step=0,born=-1;
+  await tween(T,t=>{const now=t*T,i=Math.min(n-1,Math.floor(now/ms+1e-9)),jump=pounce&&i===n-1,part=jump?clamp((now-i*ms)/big,0,1):clamp(now/ms-i,0,1),f=jump?part:Math.min(1,part/AIR),g=jump?0:clamp((part-AIR)/(.860-AIR),0,1),e=ease(f),u=Math.sin(f*PI),[x,z]=at(reach[i]+(reach[i+1]-reach[i])*e),
+      lift=jump?1.900*4*f*(1-f)+.420*f*f:.950*heavy*u,down=Math.sin(g*PI)*(1-g*.300)*heavy,q=jump?u*.110:.180*u;
+    m.toil=f<1?.450:.100;m.position.set(x,lift,z);m.rotation.set(0,face[i]+turnTo2(face[i],face[i+1])*e,jump?.520*Math.cos(f*PI)*Math.min(1,f*6):.200*Math.sin(f*PI*2));m.scale.set(BS*(1-q*.400+.170*down),BS*(1+q-.300*down),BS*(1-q*.400+.170*down));
+    for(const c of met)if(!c.done&&(i>path.indexOf(c.o.at)||i===path.indexOf(c.o.at)&&f>.800)){c.done=1;shoulder(models[c.o.id],c)}
+    while(step<n&&(step<i||step===i&&f>=1)){on(step);born=clock;if(step<n-1||!pounce){const [a,c]=at(reach[step+1]);splash({x:a,z:c,r:0});drops(a,c,8,.750*heavy);wakeUp(b,a,c)}step++}
+    count.position.set(x,lift+.950,z-.350);if(born>=0&&count.visible){const k=1+.550*Math.max(0,1-(clock-born)*5)**2;count.scale.set(count.w*k,count.h*k,1)}});
+  m.toil=0;m.scale.setScalar(BS);if(!pounce){m.position.set(last.x,0,last.z);m.rotation.set(0,face[n],0);kick(m,-.500,0,-.500)}}
 /* brushing past: water thrown up between the two hulls, the other ship heels over and is pushed off, then drifts back */
 function shoulder(m,q){const p=m.position.clone(),g=-q.g;kick(m,-.500,(Math.random()<.500?-1:1)*4.200,1.600);play('slosh',1);const mx=p.x-q.nx*g*.450,mz=p.z-q.nz*g*.450;drops(mx,mz,14,1.150);wash(mx,mz,.260);tween(1100,t=>{const e=Math.sin(Math.PI*Math.min(1,t**.600))*(1-t*.300);m.position.x=p.x+q.nx*g*.420*e;m.position.z=p.z+q.nz*g*.420*e}).then(()=>{m.position.x=p.x;m.position.z=p.z})}
 /* every ship close by feels the wash of one going past, moored or not */
@@ -987,7 +984,7 @@ const LUCK=[[-2,'Harbour toll','You pay a $2 fee.'],[-1,'Customs','You pay $1 to
 async function fortune(b){phase='busy';const [n,title,text]=LUCK[net?(await net.next('luck')).i:rnd(LUCK.length)],me=mine(),name=who(b.p),cash=G.cash[b.p],due=n<0?Math.min(-n,cash):n,at=V(0,0,0);models[b.id].cargo.getWorldPosition(at);play('card');
   const bill=n>0?`${name} gains $${n}.`:due?`${name} pays $${due}.`:`${name} has no money to pay.`;await deal(title,me?text+(n<0&&due<-n?due?` You only have $${due}.`:' You have no money, so they let you off.':''):bill,[n>0?`Take $${n}`:due?`Pay $${due}`:'Sail on'],0,luckArt);
   if(n>0)return earn(b,n,at);if(due){G.cash[b.p]-=due;play('fee');pop(at,'-$'+due);chips();await wait(600)}return false}
-/* a six, or a stop on a swirl: that player sends the storm where they like */
+/* a stop on a swirl: that player sends the storm where they like */
 /* where a storm has been told to go, while the others are still being pointed: a small galaxy turning on the water */
 const pins=[],unpin=()=>pins.splice(0).forEach(q=>{scene.remove(q);q.material.dispose()});
 const pin=(i,to)=>{const [a,c]=eyeAt(i),u=to.x-a,v=to.z-c,w=ways.find(w=>w.dir[0]?Math.abs(u)>Math.abs(v)&&u*w.dir[0]>0:Math.abs(v)>=Math.abs(u)&&v*w.dir[1]>0);if(!w)return;const q=new T3.Sprite(w.material.clone());q.material.color.copy(GILT);q.scale.setScalar(1.400);{const [x,z]=beside(a,c,w.dir,2.700);q.position.set(x,.900,z)}q.renderOrder=10;scene.add(q);pins.push(q)};
@@ -1002,7 +999,7 @@ function wander(i=0,far,begin){const pick=a=>a[rnd(a.length)];if(far){let best=[
   const from=i?G.more[i-1]:G.tri,all=tracks(i),short=all.filter(q=>Math.abs(q[0]-from[0])+Math.abs(q[1]-from[1])<11);return pick(short.length?short:all.length?all:[from])}
 async function roll(){phase='busy';let ev=null;if(net){ev=await net.next('die');if(!ev.n)return idle0()}if(mine())tell(whose(G.turn),'',G.turn);$('#sr').innerHTML='';$('#pay').classList.add('dim');play('shake');G.dice=await throwDice(ev&&ev.n);const n=G.dice[0];play('rolled',n);if(!mine())tell(who(G.turn)+' rolled '+n);OPTS=ev?ev.opts.map(o=>({...o,b:G.boats[o.b]})):afloat(G.turn).flatMap(b=>routes(b,legs(b,n)));await wait(mine()?220:160);
   $('#pay').classList.remove('dim');
-  if(!OPTS.length){shout(afloat(G.turn).length?'No room to move':'No ships to move');await wait(1000);return n===6?steer():pass()}
+  if(!OPTS.length){shout(afloat(G.turn).length?'No room to move':'No ships to move');await wait(1000);return pass()}
   if(net){if(mine())offerShips();const o=OPTS[(await net.next('sail')).o];clearGhosts();picked=null;return sail(o)}
   if(!mine())return sail(choose());
   offerShips()}
@@ -1090,16 +1087,16 @@ function pop(v,t){const q=seen(v),d=document.createElement('div');d.className='p
 async function sail(o){phase='busy';if(mine())tell(whose(G.turn),'',G.turn);clearGhosts();const b=o.b;let hops=0;clearTrail();chart([o],b.p);play('toot',b.p);if(!mine())await wait(260);picked=null;await descend(b);
   if(b.port!=null){b.port=null;b.prev=-1;await glide(b,{...pose(b),r:bearing(o.path[0],b.at)},mine()?1350:1100)}
   /* it only stops on the way if the pirates have it */
-  const foe=rival(o);let way=[0,0],from=0;while(from<o.path.length){let to=from;if(b.hold.length){while(to<o.path.length-1&&!lairs().includes(o.path[to]))to++}else to=o.path.length-1;const leg=o.path.slice(from,to+1),done=to===o.path.length-1;
-    way=await run(b,leg,{ms:(mine()?300:265)*(kit(b)==='f'?.850:1),pounce:done&&foe?models[foe.id]:null,port:done&&o.port!=null,on:i=>{b.prev=b.at;b.at=leg[i];(b.log??=[]).push(b.at);flat(haloG,lights,STEP[b.at],.036).scale.setScalar(.880);play('pop',hops);const [map,w,h]=digit(++hops);count.material.map=map;count.material.needsUpdate=true;count.w=w;count.h=h;count.visible=true}});
-    if(done&&foe)await crunch(b,foe);if(b.hold.length&&lairs().includes(b.at)){count.visible=false;if(await raid(b)){clearTrail();return win(b.p)}way=[0,0]}from=to+1}
+  const foe=rival(o);let from=0;while(from<o.path.length){let to=from;if(b.hold.length){while(to<o.path.length-1&&!lairs().includes(o.path[to]))to++}else to=o.path.length-1;const leg=o.path.slice(from,to+1),done=to===o.path.length-1;
+    await run(b,leg,{ms:(mine()?400:340)*(kit(b)==='f'?.880:1),pounce:done&&foe?models[foe.id]:null,port:done&&o.port!=null,on:i=>{b.prev=b.at;b.at=leg[i];(b.log??=[]).push(b.at);flat(haloG,lights,STEP[b.at],.036).scale.setScalar(.880);play('pop',hops);const [map,w,h]=digit(++hops);count.material.map=map;count.material.needsUpdate=true;count.w=w;count.h=h;count.visible=true}});
+    if(done&&foe)await crunch(b,foe);if(b.hold.length&&lairs().includes(b.at)){count.visible=false;if(await raid(b)){clearTrail();return win(b.p)}}from=to+1}
   if(o.port==null&&!foe)await wait(200);count.visible=false;
-  if(o.port!=null){b.port=o.port;b.slot=o.slot;b.last=o.port;b.prev=-1;b.log=[];await glide(b,pose(b),mine()?1450:1200,way);play('bell');clearTrail();if(await trade(b))return win(b.p)}
+  if(o.port!=null){b.port=o.port;b.slot=o.slot;b.last=o.port;b.prev=-1;b.log=[];await glide(b,pose(b),mine()?1450:1200);play('bell');clearTrail();if(await trade(b))return win(b.p)}
   else if(foe)await ram(b,foe);
   clearTrail();
   const mark=b.port==null&&MARK.get(b.at);
   if(mark==='c'){await wait(200);if(await fortune(b))return win(b.p)}else if(mark==='m'){await wait(200);await monsoon()}
-  if(G.dice[0]===6||mark==='s')return steer();
+  if(mark==='s')return steer();
   await pass()}
 /* open water only: slide a point off any dock it would cover */
 /* everywhere storm i could stop if it moves along one line only: clear of the docks and of the other storms */
@@ -1180,7 +1177,7 @@ const YARD=PORTS.some(P=>P.kind==='yard'),GUIDE=(()=>{const box=f=>{const c=fine
   die=()=>box(g=>g.drawImage(dieShot(DIE),2,0));
   const swirl=()=>plate('#0a1230',g=>eddy(g,0,0,12));
   return[['How to play',[[die,'Tap the dice, tap a ship, tap where it goes.'],[snap('g1',ship(PAINTS[0][1],['oil','banana']),46,30,2.020),'Load cargo at a port.'],[()=>plate('#b77f48',g=>blocks(g,DOLLAR,2)),PORTS.some(P=>P.kind==='oil')?'Sell it at a $ market. Oil pays best.':'Sell it at a $ market.'],[()=>plate('#f2bb30',g=>{const a=type(''+GOAL,19,INK);g.drawImage(a,-Math.round(a.width/2),-Math.round(a.height/2)-1)}),`First to $${GOAL} wins.`]]],
-   ['Watch out',[...STORMS?[[swirl,STORMS>1?'Storms swallow ships. Roll a 6 to move them.':'Storms swallow ships. Roll a 6 to move one.']]:[],...CREWS?[[snap('g5',()=>corsair.clone(true),44,38,2.700,{y:.780,up:.420}),'Pirates take your cargo, or $5.']]:[],...HILL?[[()=>plate('#3a1a14',g=>g.drawImage(SCAR.image,-12,-12,24,24)),'Rocks land on glowing steps. Move away.']]:[],...SLICK?[[()=>plate('#15121f',g=>{for(const [y,c] of [[-6,'#ff78be'],[-1,'#5adcc8'],[4,'#7878ff']]){g.fillStyle=c;g.fillRect(-9,y,12,2);g.fillRect(-3,y+2,12,1)}}),'Oil on the water slows you down.']]:[],
+   ['Watch out',[...STORMS?[[swirl,STORMS>1?'Storms swallow ships. Land on a swirl to steer them.':'Storms swallow ships. Land on a swirl to steer one.']]:[],...CREWS?[[snap('g5',()=>corsair.clone(true),44,38,2.700,{y:.780,up:.420}),'Pirates take your cargo, or $5.']]:[],...HILL?[[()=>plate('#3a1a14',g=>g.drawImage(SCAR.image,-12,-12,24,24)),'Rocks land on glowing steps. Move away.']]:[],...SLICK?[[()=>plate('#15121f',g=>{for(const [y,c] of [[-6,'#ff78be'],[-1,'#5adcc8'],[4,'#7878ff']]){g.fillStyle=c;g.fillRect(-9,y,12,2);g.fillRect(-3,y+2,12,1)}}),'Oil on the water slows you down.']]:[],
     [snap('g4',()=>{const o=new T3.Group(),a=ship(PAINTS[5][1],[])(),b=ship(PAINTS[1][1],['banana'])();a.position.set(-.520,0,.560);b.position.set(.480,0,-.560);o.add(a,b);return o},46,34,3.180),'Land on a ship to rob it and send it home.'],...YARD?[[()=>plate('#fff6dc',g=>blocks(g,HAMMER,2.300)),`Upgrade a ship here for $${FEE}.`]]:[]]]]})();
 let pageAt=0;turnTo=n=>{pageAt=n;const [t,rows]=GUIDE[n];$('#help h2').setAttribute('aria-label',t);$('#help h2').replaceChildren(heading(t,24));$('#guide').replaceChildren(...rows.map(([pic,text])=>{const p=document.createElement('p'),c=pic(),d=fine(c.width,c.height),q=document.createElement('span');d.getContext('2d').drawImage(c,0,0);q.textContent=text;p.append(fit(d),q);return p}));$('#ok').textContent=n<GUIDE.length-1?'Next':'Got it';$('#new').style.visibility=$('#cover').hidden?'':'hidden';$('#help').scrollTop=0};
 /* nothing is lettered in any other hand: the words stay hidden until the font is here, and everything already drawn is drawn again */
@@ -1282,7 +1279,7 @@ function enter(){$('#cover').hidden=true;$('#top').hidden=$('#pay').hidden=false
 /* Every die, price, storm and coin comes from the referee as a list of things that happened. This phone acts them out in order,
    and at the start of each go it takes the referee's position as the truth, whatever it had itself */
 /* the files of one release carry one stamp, so a phone never mixes old ones with new */
-const STAMP='?v=ee3fa74109';const bring=src=>new Promise((yes,no)=>{const e=document.createElement('script');e.src=src;e.onload=yes;e.onerror=no;document.head.append(e)});
+const STAMP='?v=621cadd36a';const bring=src=>new Promise((yes,no)=>{const e=document.createElement('script');e.src=src;e.onload=yes;e.onerror=no;document.head.append(e)});
 const away=code=>{history.replaceState(null,'',location.pathname+location.search+(code?'#'+code:''));location.reload()},flag=(v)=>{try{const was=sessionStorage.getItem('bermuda-in');if(v)sessionStorage.setItem('bermuda-in',v);else sessionStorage.removeItem('bermuda-in');return was}catch(e){return null}};
 /* start a game: this phone makes the code and the key to its own seat, and will be the one that keeps the game */
 function open8(){const b=new Uint8Array(1);let code='';while(code.length<8){crypto.getRandomValues(b);if(b[0]<248)code+=LETTERS[b[0]%31]}const k=[...crypto.getRandomValues(new Uint8Array(24))].map(v=>v.toString(16).padStart(2,'0')).join('');keep(code,k);write('bermuda-hosting-2',{code,token:k.slice(0,20),r:null});away(code)}
@@ -1310,7 +1307,7 @@ function friends(){const kept=read('bermuda-hosting-2'),mine=!!kept&&kept.code==
     show(){G.seats=line.phase==='lobby'?line.who.map((w,p)=>w==='human'?p===line.you?'you':line.here[p]?'pal':'away':w==='bot'?'cpu':w):line.seats();if(!$('#cover').hidden)drawCover();else{chips();if(phase==='over'&&G.over!==null&&!$('#win').hidden&&!!$('#retry')!==line.boss())finale(G.over)}},
     hear(m){
       if(m.t==='seat'&&/^[0-9a-f]{48}$/.test(m.key))keep(INVITE,m.key);
-      else if(m.t==='state'){if(m.v!==13){let once;try{once=sessionStorage.getItem('bermuda-new');sessionStorage.setItem('bermuda-new','1')}catch(e){once=1}if(!once)return location.reload();return line.lose('Please reload the page')}
+      else if(m.t==='state'){if(m.v!==14){let once;try{once=sessionStorage.getItem('bermuda-new');sessionStorage.setItem('bermuda-new','1')}catch(e){once=1}if(!once)return location.reload();return line.lose('Please reload the page')}
         const mapped=k=>{if(!MAPS.some(M=>M.id===k)||k===CHART.id)return false;let once;try{once=sessionStorage.getItem('bermuda-laid')===k;sessionStorage.setItem('bermuda-laid',k);localStorage.setItem('bermuda-map',k)}catch(e){once=true}if(once)return false;location.reload();return true};if(mapped(m.map))return;try{sessionStorage.removeItem('bermuda-laid')}catch(e){}
         state='in';tries=0;Object.assign(line,{you:m.you,host:m.host,who:m.who,here:m.on,count:m.i+m.tape.length});dye(m.paint);
         if(m.phase==='lobby'){line.phase='lobby';if($('#cover').hidden){halt();G=fresh();showcase()}return line.show()}line.load(m)}
