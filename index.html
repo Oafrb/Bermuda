@@ -73,7 +73,7 @@ dialog{border:0;background:var(--scrap) center/100% 100%;image-rendering:pixelat
 @media(min-aspect-ratio:1/1) and (max-height:410px){#help{padding:12px 24px 6px}#help h2{margin:0}#guide{margin-bottom:2px}#guide p{min-height:40px}#help .big{min-height:42px}#help .two button{min-height:36px}}
 @media(min-aspect-ratio:1/1) and (max-height:410px) and (max-width:740px){#guide p{font-size:25px}}
 @media(min-aspect-ratio:1/1) and (max-height:480px){#card>div{width:min(100%,640px);display:grid;grid-template-columns:36% 1fr;gap:0 20px;align-items:center;padding:26px 30px}#card img,#card>div>svg{grid-row:1/span 3}#card h2,#card p,#card .row{grid-column:2}}
-@media(max-width:350px){#card .row button{font-size:27px}#card .row.tri button{font-size:22px}#code{font-size:18px;letter-spacing:0}}
+@media(max-width:350px){#help .two button{font-size:26px;white-space:nowrap}#card .row button{font-size:27px}#card .row.tri button{font-size:22px}#code{font-size:18px;letter-spacing:0}}
 @media(min-aspect-ratio:1/1) and (max-height:410px){#friends{width:min(94vw,600px);padding:16px 28px 8px;font-size:28px}#friends p{margin:0 0 4px}#friends .big{min-height:42px}}
 @media(max-width:372px),(min-aspect-ratio:1/1) and (max-width:760px){#bones{right:auto;left:calc(100% + 2px);top:calc(50% - 30px)}#how{top:calc(50% + 30px)}}
 @media(min-width:341px) and (max-width:372px){#set{margin-right:16px}}
@@ -88,10 +88,10 @@ dialog{border:0;background:var(--scrap) center/100% 100%;image-rendering:pixelat
 <div id="win" role="dialog" aria-label="The end of the game" hidden></div>
 <div id="sr"></div>
 <div id="card" role="dialog" aria-label="Chance card" hidden></div>
-<dialog id="help"><h2></h2><div id="guide"></div><button class="big" id="ok">OK</button><div class="two"><button id="snd">Sound on</button><button id="new">Home</button></div></dialog>
+<dialog id="help"><h2></h2><div id="guide"></div><button class="big" id="ok">OK</button><div class="two"><button id="snd">Sound on</button><button id="mus">Music on</button><button id="new">Home</button></div></dialog>
 <script src="three.min.js"></script>
 <script src="art.js?v=feacb1d3e2"></script>
 <script src="maps.js?v=9d0f14ab1f"></script>
-<script src="game.js?v=9d0f14ab1f"></script>
+<script src="game.js?v=b23ad9b1af"></script>
 </body>
 </html>
