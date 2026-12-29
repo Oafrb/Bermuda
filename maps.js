@@ -21,7 +21,7 @@ const MAPS = [
   bay: { x: -3.3, z: -10.6, rx: 4.4, rz: 3.15 }, pirates: 1,
   fleet: [['', 0], ['', 1], ['', 2]] },
 
-{ id: 'banana', name: 'Banana Paradise', say: 'Bananas, one shop, no storm', goal: 12, storms: 0,
+{ id: 'banana', name: 'Banana Paradise', say: 'Bananas, one shop, no storm', goal: 10, storms: 0,
   ports: [[.3, -8.5, 0, -1, 'banana', 10], [-3.5, 4.5, -1, 0, 'banana', 10], [3.55, 5.7, 1, 0, 'banana', 10], [.1, -1.1, 1, 0, 'market']],
   cross: { A: [7.2, -7.7], M: [4.5, -4.7], B: [-7.15, -2.4], J: [-.6, 10.5] },
   head: { P0: [1, 0], P1: [0, -1], P2: [0, 1], P3: [0, 1], A: [0, 1], M: [0, 1], B: [0, -1], J: [-1, 0] },
@@ -32,7 +32,7 @@ const MAPS = [
   fleet: [['', 0], ['', 1], ['', 2]] },
 
 { id: 'slick', name: 'Oil Slick Lagoon', say: 'A mega port and slow, oily water', goal: 60, storms: 1,
-  ports: [[.2, 6.2, 0, 1, 'oil', 20, 5], [-3.5, -8.2, -1, 0, 'market'], [3.5, -.7, 1, 0, 'market']],
+  ports: [[.2, 6.2, 0, 1, 'oil', 28, 5], [-3.5, -8.2, -1, 0, 'market'], [3.5, -.7, 1, 0, 'market']],
   cross: { K: [7.2, -5.1], W: [-7.2, -1.9] },
   head: { P0: [1, 0], P1: [0, 1], P2: [0, -1], K: [0, -1], W: [0, 1] },
   fork: { K: [-1, -1] },

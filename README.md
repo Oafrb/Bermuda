@@ -44,9 +44,16 @@ Some strict office or school networks block direct links.
 - `sea.jpg`, `isles.jpg`: artwork
 - `music.mp3`: the background music, cut to loop without a gap. If you replace it, change `TURN` and `ROUND` in `game.js` to match
 - `three.min.js` (three.js) and `peerjs.min.js` (PeerJS): 3D drawing and linking phones, both open source (notices in `third-party-licenses/`)
+- `tests/`: checks that solo and online games follow the same rules
 - `fonts/`: Treasure Map Deadhand, by GemFonts / Phoenix Phonts, unmodified (see `fonts/CREDIT.txt`)
 
 The rules are written down twice, in `game.js` for one phone and in `referee.js` for friends. If you change one, change the other.
+
+To check that they still agree, run this with [Node.js](https://nodejs.org) 22 or newer. It plays the same games by both and says where they first differ. There is nothing to install, and GitHub runs it on every change:
+
+```
+node --test
+```
 
 Games are saved in the browser of the phone they are played on.
 

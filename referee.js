@@ -303,7 +303,7 @@ class Go {
     return opts.map((o, i) => {
       const b = G.boats[o.b], w = worth(b), n = take(b), room = cap(b) - b.hold.length, end = o.path[o.path.length - 1], P = o.port != null ? PORTS[o.port] : null, foe = this.rival(o);
       let v = -hope(w, room, b.at, n) + (b.port == null ? chance(b.at) * 12 : 0) + this.R.coin() * .9;
-      if (P) v += P.pays ? w * P.pays * 3 + hope(0, cap(b), end, n) : P.kind === 'yard' ? hope(w, room + 1, end, 2) + (this.wants(b) ? 5 : this.grows(o.port, b) ? 3 : -9) : hope(w + PAY[P.kind] * Math.min(n, room, G.stock[o.port]), room - n, end, n);
+      if (P) v += P.pays ? w * P.pays * 3 + /* selling never counts against a ship, however long the next trip */ Math.max(0, hope(0, cap(b), end, n)) : P.kind === 'yard' ? hope(w, room + 1, end, 2) + (this.wants(b) ? 5 : this.grows(o.port, b) ? 3 : -9) : hope(w + PAY[P.kind] * Math.min(n, room, G.stock[o.port]), room - n, end, n);
       else { const loot = foe ? haul(foe, Math.min(n, room)) : [], x = loot.reduce((t, k) => t + PAY[k], 0); v += hope(w + x, room - loot.length, end, n) - chance(end) * 12 - ({ s: -.8, m: .25 }[MARK.get(end)] || 0) + (foe ? .2 : 0); }
       if (b.hold.length && this.lairs().some(q => o.path.includes(q))) v -= PAY[finest(b)] * 1.1;
       if (b.port == null && G.aim.includes(b.at)) v += 3 + w; if (!P && G.aim.includes(end)) v -= 3 + w;
