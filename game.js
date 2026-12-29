@@ -1193,7 +1193,7 @@ const truck=()=>{const o=new T3.Group(),ends=mould('truck',()=>{const g=new T3.G
     box(-.050,.245,0,.080,.110,.120,0x2253b8);add(lined(new T3.SphereGeometry(.062,8,6),lam(0xfff3d2),1.250,1.250,1.250),-.045,.345,0);return g}),
   forks=mould('forks',()=>{const g=new T3.Group();for(const [x,y,z,l,h,w] of [[.180,.060,0,.024,.120,.210],[.310,.010,-.066,.260,.022,.044],[.310,.010,.066,.260,.022,.044]]){const q=mesh(new T3.BoxGeometry(l,h,w),lam(0xaebcc6));q.position.set(x,y,z);g.add(q)}return g});o.add(ends,forks);o.forks=forks;return o};
 /* the market pays: the forklift comes out from under the awnings and along the pier beside the ship, turns to face her, lifts a piece off the deck and takes it in under the awnings, the pieces nearest the quay first. Each one rings the till and shows its price */
-const TRUCK=1.150,REACH=.400*TRUCK,HOME=1.100,INDOORS=1.320,/* its top speed, the same on every trip however far it goes, and how long it takes to get there or to stop */PACE=3.400,PICKUP=.150,HOLDS=[[],[0],[1,0],[1,2,0],[3,1,2,0]];
+const TRUCK=1.150,REACH=.400*TRUCK,HOME=1.100,INDOORS=1.320,/* its top speed, the same on every trip however far it goes, and how long it takes to get there or to stop */PACE=2.100,PICKUP=.200,HOLDS=[[],[0],[1,0],[1,2,0],[3,1,2,0]];
 /* drive a truck along a path q, which gives a place for every u from 0 to 1: measured out as it is really driven, bends and all, so that the wheels never turn faster than PACE. f gets u and how much of the way is behind it */
 const drive=(q,f)=>{const N=40,run=[0];for(let i=1,a=q(0);i<=N;i++){const c=q(i/N);run.push(run[i-1]+Math.hypot(c[0]-a[0],c[1]-a[1]));a=c}const all=run[N],top=Math.min(PACE,all/PICKUP),T=all/top+PICKUP;
   return tween(T*1000,t=>{const s=t*T,d=clamp(s<PICKUP?top*s*s/(2*PICKUP):s>T-PICKUP?all-top*(T-s)**2/(2*PICKUP):top*(s-PICKUP/2),0,all);let i=1;while(i<N&&run[i]<d)i++;f((i-1+(d-run[i-1])/(run[i]-run[i-1]||1))/N,all?d/all:1)})};
@@ -1201,6 +1201,8 @@ const drive=(q,f)=>{const N=40,run=[0];for(let i=1,a=q(0);i<=N;i++){const c=q(i/
 const soft=(x,a,c)=>{const t=clamp((x-a)/(c-a),0,1);return t*t*(3-2*t)};
 /* the side of a ship in dock, 1 or -1, whose pier a truck should use: where the next berth is empty, if either is. Between equals, whichever is nearer to z */
 const pierside=(b,z=99)=>{const P=PORTS[b.port],row=P.rows[b.slot],busy=s=>P.rows.includes(row+s)?G.boats.some(o=>o!==b&&!o.gone&&o.port===b.port&&P.rows[o.slot]===row+s)?1:0:2,off=s=>Math.abs((row+s/2)*GAP-z),d=busy(1)-busy(-1);return d?d<0?1:-1:off(1)<=off(-1)?1:-1};
+/* its work done, a truck stands where it is and fades slowly away, while the game goes on. Trucks share their paint, so this one is given its own to fade */
+const retire=car=>{const own=[];car.traverse(o=>{if(!o.isMesh)return;o.material=o.material.clone();o.material.transparent=true;own.push(o)});return tween(1800,t=>{const k=1-ease(t);for(const o of own){o.material.opacity=k;o.castShadow=k>.500}}).then(()=>{land1(car);own.forEach(o=>o.material.dispose())})};
 async function haggle(b,all,at){const m=models[b.id],P=PORTS[b.port],mid=P.rows[b.slot]*GAP,from=V(0,0,0),crates=m.cargo.children.slice(),order=HOLDS[all.length]||all.map((_,i)=>i).reverse();let sum=0;EYEY.set(0,1,0).applyQuaternion(cam.quaternion);
   /* the pier it uses, and the stall that serves it */
   const s=pierside(b),pier=mid+s*GAP/2,shop=P.stalls.reduce((a,z)=>Math.abs(z-pier-s*.350)<Math.abs(a-pier-s*.350)?z:a);
@@ -1209,14 +1211,15 @@ async function haggle(b,all,at){const m=models[b.id],P=PORTS[b.port],mid=P.rows[
   const along=(a,c,f)=>drive(u=>[a+(c-a)*u,lane(a+(c-a)*u)],(u,t)=>f(a+(c-a)*u,t));
   for(let j=0;j<order.length;j++){const k=all[order[j]],c=crates[order[j]]||m.cargo;c.getWorldPosition(from);const x=(from.x-P.x)*P.ox+(from.z-P.z)*P.oz,near=mid+s*REACH,low=from.y-.020*TRUCK,high=Math.max(.680,low+.140);
     play('forklift');await along(HOME,x,(u,t)=>{park(u,lane(u),veer(u)*(1-soft(t,.800,1)));forks(DECK+.040)});
-    await tween(280,t=>{park(x,pier+(near-pier)*soft(t,.500,1),face*soft(t,0,.600));forks(DECK+.040+(low-DECK-.040)*soft(t,0,.500))});
+    await tween(400,t=>{park(x,pier+(near-pier)*soft(t,.500,1),face*soft(t,0,.600));forks(DECK+.040+(low-DECK-.040)*soft(t,0,.500))});
     /* the forks take the weight: the piece leaves the deck and the ship comes up a little */
     const load=load2(k);load.rotation.y=PI-face+(k==='coffee'?PI/2:0);load.position.set(REACH/TRUCK,.020,0);load.scale.setScalar(BS/TRUCK);if(c!==m.cargo)m.cargo.remove(c);car.forks.add(load);kick(m,.800,s*1.200,0);dust(from,k,5,.700);play(k);
-    await tween(180,t=>forks(low+(high-low)*ease(t)));
-    play('reverse');await tween(280,t=>park(x,near+(pier-near)*soft(t,0,.500),face+(s*PI-face)*soft(t,.350,1)));
+    await tween(260,t=>forks(low+(high-low)*ease(t)));
+    play('reverse');await tween(400,t=>park(x,near+(pier-near)*soft(t,0,.500),face+(s*PI-face)*soft(t,.350,1)));
     await along(x,INDOORS,(u,t)=>{park(u,lane(u),s*PI+veer(u)*soft(t,0,.200));forks(high+(DECK+.050-high)*soft(t,.250,.650));load.scale.setScalar((BS+(.700-BS)*t)/TRUCK)});
     car.forks.remove(load);sum+=PRICE[k];play('chaching',j);bucks(at,k==='oil'?4:k==='coffee'?3:2);price(P,PRICE[k],j);await wait(90)}
-  land1(car);m.laden=0;stow(b);await wait(320);return sum}
+  /* the last piece in, it rolls back out on the pier and is done */
+  along(HOME,2.050,(u,t)=>{park(u,lane(u),veer(u));forks(DECK+.040)}).then(()=>retire(car));m.laden=0;stow(b);await wait(320);return sum}
 /* what one piece fetched, over the market: it springs up, jiggles and fades */
 const price=(P,n,j)=>{const [x,z]=P.spot(-.300,0);pop(V(x,1.100,z),'+$'+n,' sold',j?j%2?18:-18:0)};
 /* land the goods for money, then load what this port sells */
@@ -1240,16 +1243,16 @@ async function lading(b,n){const m=models[b.id],P=PORTS[b.port],k=P.kind,mid=P.r
     go=(q,f)=>{const a0=a;return drive(q,(u,t)=>{const [X,Z]=q(u),[x0,z0]=q(Math.max(0,u-.010)),[x1,z1]=q(Math.min(1,u+.010));park(X,Z,a0+turnTo2(a0,Math.atan2(z0-z1,x1-x0))*soft(t,0,.250));f?.(t)})};
   for(let j=0;j<n;j++){const i=--G.stock[b.port],crate=P.goods[i];crate.getWorldPosition(from);const zc=crate.position.z,low=from.y-.020*TRUCK,to=berthOf(b),x1=(to.x-P.x)*P.ox+(to.z-P.z)*P.oz;s||=pierside(b,zc);const pier=mid+s*GAP/2,face=s*PI/2,sill=to.y-.020*TRUCK,high=Math.max(.680,sill+.120);
     /* up to the stack: the first time it springs up in front of it, after that it comes back along the pier for more */
-    if(j){await go((q=>u=>q(1-u))(way(zc,pier,x)),t=>forks(high+(low-high)*soft(t,.300,1)));await swing(150,PI,zc)}
+    if(j){await go((q=>u=>q(1-u))(way(zc,pier,x)),t=>forks(high+(low-high)*soft(t,.300,1)));await swing(210,PI,zc)}
     else{park(AISLE,zc,PI);forks(low);play('forklift');await tween(240,t=>car.scale.setScalar(TRUCK*Math.max(.001,t<.700?1.150*ease(t/.700):1.150-.150*ease((t-.700)/.300))))}
     const load=load2(k),up=Math.max(low+.140,high);load.rotation.y=turned-PI;load.position.set(REACH/TRUCK,.020,0);load.scale.setScalar(1/TRUCK);car.forks.add(load);shelves();dust(from,k,6,.800);play(k);
-    await tween(180,t=>forks(low+(up-low)*ease(t)));play('forklift');
+    await tween(260,t=>forks(low+(up-low)*ease(t)));play('forklift');
     /* the piece is worked round on the forks as it goes, so that it comes down square with the ship */
     await go(way(zc,pier,x1),t=>{forks(up+(high-up)*t);load.rotation.y=turned-PI+turnTo2(-PI,PI-face)*soft(t,0,.600);load.scale.setScalar((1+(BS-1)*t)/TRUCK)});
-    await swing(280,face,mid+s*REACH,t=>forks(high+(sill-high)*soft(t,.550,1)));
-    car.forks.remove(load);settle(b,k,to);kick(m,0,-s*1.200,0);play('reverse');await swing(220,PI,pier)}
-  /* and away, while the game goes on */
-  const home=x;drive(u=>[home+(AISLE-home)*u,z],(u,t)=>{park(home+(AISLE-home)*u,z,PI);car.scale.setScalar(TRUCK*Math.max(.001,1-soft(t,.550,1)))}).then(()=>land1(car))}
+    await swing(400,face,mid+s*REACH,t=>forks(high+(sill-high)*soft(t,.550,1)));
+    car.forks.remove(load);settle(b,k,to);kick(m,0,-s*1.200,0);play('reverse');await swing(310,PI,pier)}
+  /* and it is done */
+  retire(car)}
 
 async function trade(b){const P=PORTS[b.port],quay=V(0,0,0);P.pile.getWorldPosition(quay);
   if(P.pays&&b.hold.length){const all=b.hold;b.hold=[];return earn(b,await haggle(b,all,quay),undefined,1)}
