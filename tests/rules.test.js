@@ -1,0 +1,126 @@
+/* The rules are written twice: in game.js for one phone, and in referee.js for friends. This plays the same games by both and
+   stops at the first go where they part. Run it with `node --test`; there is nothing to install.
+
+   Both files run as they are. The screen, the sound and three.js are replaced by a stand-in that swallows everything, and every
+   animation ends the moment it starts. Each go begins from the same position on both sides, with the same dice and the same answers. */
+'use strict';
+const test = require('node:test'), assert = require('node:assert/strict'), vm = require('node:vm'), fs = require('node:fs'), path = require('node:path');
+const file = name => fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
+const GAMES = 12, LONGEST_GAME = 400; /* and twice as many on the first map, the only one with everything on it: pirates who bargain, chance, the monsoon */
+
+/* a stand-in: whatever is asked of it is another stand-in, unless it has been told otherwise; as a number it is 0, as a list it is empty */
+const nothing = () => {
+  const f = Object.setPrototypeOf(function () { }, null); delete f.name; delete f.length;
+  return new Proxy(f, {
+    get: (o, k) => k === 'then' ? undefined : k === Symbol.toPrimitive ? () => 0 : k === Symbol.iterator ? () => [][Symbol.iterator]() : Object.hasOwn(o, k) ? o[k] : o[k] = nothing(),
+    apply: nothing, construct: nothing,
+  });
+};
+
+/* chance, the same for both: a number depends only on the game, the go, the answers so far and how many were drawn since the last fresh start */
+const luck = { seed: 0, k: 0, draw() { let h = Math.imul(luck.seed ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(++luck.k, 0xc2b2ae35); h = Math.imul(h ^ h >>> 15, 0x2c1b3c6d); h = Math.imul(h ^ h >>> 12, 0x297a2d39); return ((h ^ h >>> 15) >>> 0) / 4294967296; }, fresh() { luck.k = 0; } };
+const R = { rnd: n => Math.floor(luck.draw() * n), coin: () => luck.draw() };
+
+/* one page with one map. The solo board is as long as the screen allows, 1.12 to 1.5; the referee's is always 1.2. How tall a phone 1000 wide is for each: */
+const tall = long => 104 + 1000 * (long * 24.5 + 1.35) / 19.45;
+function open(map, high = tall(1.2)) {
+  const store = { 'bermuda-map': map }, page = vm.createContext({
+    THREE: nothing(), document: nothing(), navigator: {}, location: { hash: '', protocol: 'file:', search: '', pathname: '/' }, innerWidth: 1000, innerHeight: high, devicePixelRatio: 1,
+    localStorage: { getItem: k => store[k] ?? null, setItem() { }, removeItem() { } }, sessionStorage: { getItem: () => null, setItem() { }, removeItem() { } }, matchMedia: () => ({ matches: false }), getComputedStyle: () => ({}),
+    crypto, structuredClone, performance, TextEncoder, TextDecoder, console, setTimeout() { }, clearTimeout() { }, setInterval() { }, clearInterval() { }, requestAnimationFrame() { }, addEventListener() { },
+    Image: nothing(), FontFace: class { load() { return new Promise(() => { }); } }, ResizeObserver: nothing(), luck,
+  });
+  page.window = page; vm.runInContext('Math.random = luck.draw', page);
+  /* one line let into each file as it is read, so that the test can see and steer what is inside */
+  const load = (name, after, add) => { const code = file(name); assert.equal(code.split(after).length, 2, `${name} should have exactly one "${after}"`); vm.runInContext(code.replace(after, () => after + add), page, { filename: name }); };
+  load('maps.js', "'use strict';", ''); load('referee.js', "'use strict';", 'window.referee=code=>eval(code);'); load('game.js', 'function main(){', 'window.inside=code=>eval(code);');
+  return page;
+}
+/* no waiting, no thrown dice, and a stop at the end of each go */
+const STEADY = `
+  throwDice=async n=>{luck.fresh();return[n||1+rnd(6)]};
+  {const a=choose,b=target4cpu,c=wander,d=begin,e=card;window.told=()=>!!answer&&buttons===1;let buttons=0;card=(t,x,b=[],art)=>{buttons=b.length;return e(t,x,b,art)};choose=()=>{luck.fresh();return a()};target4cpu=i=>{luck.fresh();return b(i)};wander=(i,far,first)=>{if(!first)luck.fresh();return c(i,far,first)};
+   window.ended=false;window.play1=s=>{G=s;plan=[];token++;ended=false;tweens=[];tweens.push=t=>{t.f(1);luck.fresh();t.r()};begin=()=>{ended=true};lay();luck.fresh();d()};win=async p=>{G.over=p;ended=true}}
+  /* known difference 1, below: the last step of a jump can go missing. It is put back here, so that the rest can be compared */
+  {const f=run;run=async(b,path,how)=>{let n=0;const on=i=>{n=i+1;how.on(i)};await f(b,path,{...how,on});while(n<path.length)on(n)}}
+  enter=banner=()=>{}`;
+
+const SEAT = { human: 'you', bot: 'cpu', off: 'off' }, near = v => Math.round(v * 1e6) / 1e6 + 0;
+/* everything in a position that the rules look at */
+const position = G => ({
+  turn: G.turn, first: G.first, over: G.over ?? null, last: G.last ?? null, wet: G.wet, cash: [...G.cash], stock: [...G.stock], hold: [...G.hold], pirate: [...G.pirate], aim: [...G.aim], storms: [G.tri, ...G.more].map(q => [...q].map(near)),
+  boats: G.boats.map(b => ({ id: b.id, p: b.p, n: b.n, at: b.at, port: b.port ?? null, slot: b.port == null ? null : b.slot, last: b.last, hold: [...b.hold], tank: !!b.tank, fast: !!b.fast, gone: b.gone || 0, sunk: !!b.sunk, fresh: !!b.fresh })),
+});
+/* let everything under way finish; a card with one button only tells the player something, so press it */
+const settle = async page => { do await new Promise(done => setImmediate(done)); while (page.told() && (page.inside('answer(0)'), true)); };
+
+/* the same question, put by both, with the same answer given to both */
+async function goBoth(page, G, seed) {
+  const { Go } = page.Referee, solo = page.inside, tell = k => { luck.seed = seed * 64 + k; luck.fresh(); };
+  /* the referee's go, noting each question and its answer */
+  const mark = Go.prototype.mark, auto = Go.prototype.auto; Go.prototype.mark = function (k, make) { luck.fresh(); return mark.call(this, k, make); }; Go.prototype.auto = function (need) { luck.fresh(); return auto.call(this, need); };
+  const asked = []; let go;
+  try {
+    tell(0); go = new Go(G, [], R);
+    while (go.need) {
+      const need = go.need, n = asked.length + 1; tell(n);
+      /* a ship with one upgrade is only offered the other, on a card with two buttons */
+      const ship = need.k === 'yard' && go.G.boats[need.b], half = ship && (ship.tank || ship.fast);
+      const pick = need.k === 'sail' ? R.rnd(need.opts.length) : need.k === 'yard' ? R.rnd(half ? 2 : 3) : need.k === 'offer' ? Math.min(1, R.rnd(5)) : need.k === 'aim' ? R.rnd(4) : 0;
+      luck.fresh(); asked.push({ k: need.k, pick, of: need.k === 'sail' ? need.opts.map(o => [o.b, o.port ?? null, o.slot ?? null, ...o.path]) : null });
+      go.answer(need.k === 'roll' ? {} : need.k === 'sail' ? { o: pick } : need.k === 'aim' ? go.gust(need.i, pick) : { a: !half ? pick : pick ? 2 : ship.tank ? 1 : 0 });
+    }
+  } finally { Go.prototype.mark = mark; Go.prototype.auto = auto; }
+  /* and the solo game's */
+  const s = structuredClone(G); s.seats = s.seats.map(k => SEAT[k]); s.over = null; s.boats.forEach(b => { b.prev = -1; b.log = []; });
+  tell(0); page.play1(s); await settle(page);
+  for (const [i, q] of asked.entries()) {
+    assert.equal(solo(`ended?'end':answer?'card':phase`), { roll: 'roll', sail: 'pick', yard: 'card', offer: 'card', aim: 'aim' }[q.k], `question ${i + 1} is "${q.k}" for the referee`);
+    if (q.of) assert.deepEqual(JSON.parse(solo('JSON.stringify(OPTS.map(o=>[o.b.id,o.port??null,o.slot??null,...o.path]))')), q.of, 'where the ships can go');
+    tell(i + 1);
+    if (q.k === 'roll') solo('toss()'); else if (q.k === 'sail') solo(`sendOff(OPTS[${q.pick}])`);
+    else if (q.k === 'aim') solo(`{const [x,z]=hurl(aiming,${q.pick});aimers({x,z})}`); else solo(`answer(${q.pick})`);
+    await settle(page);
+  }
+  assert.ok(solo('ended'), 'the solo go should be over when the referee’s is, but it is at "' + solo('phase') + '"');
+  assert.deepEqual(position(solo('G')), position(go.G));
+  return { G: go.G, tape: go.tape };
+}
+const MAPS = open('bermuda').MAPS.map(M => M.id), SEATS = [['human', 'bot', 'bot', 'off'], ['bot', 'bot', 'bot', 'bot'], ['human', 'human', 'off', 'off'], ['off', 'human', 'bot', 'human']];
+const seen = {};
+for (const map of MAPS) test(map + ': solo and online play alike', async () => {
+  const page = open(map); page.inside(STEADY);
+  assert.ok(Math.abs(page.inside('LONG') - page.Referee.MAP.LONG) < 1e-9, 'both boards should be the same length');
+  for (let game = 0; game < (map === 'bermuda' ? 2 * GAMES : GAMES); game++) {
+    const seats = SEATS[game % SEATS.length], seed = (MAPS.indexOf(map) * 100 + game) * 1000;
+    luck.seed = seed; luck.fresh(); let G = page.Referee.newGame(seats, R);
+    luck.fresh(); page.inside(`G.seats=${JSON.stringify(seats.map(k => SEAT[k]))};start()`); assert.deepEqual(position(page.inside('G')), position(G), 'how a game begins');
+    for (let n = 1; G.over === null && n < LONGEST_GAME; n++) {
+      const at = `${map}, game ${game + 1}, go ${n}`; let done;
+      try { done = await goBoth(page, G, seed + n); } catch (e) { e.message = `Solo (actual) and online (expected) differ: ${at}\n${e.message}`; throw e; }
+      G = done.G; for (const t of done.tape) seen[t.k] = (seen[t.k] || 0) + 1;
+    }
+  }
+});
+test('the fixed numbers are the same', () => {
+  for (const map of MAPS) { const page = open(map); for (const k of ['CATCH', 'APART', 'FAN', 'GOAL', 'ROOM', 'SPURT', 'FEE', 'LOST', 'RANSOM', 'SUNK', 'PRICE', 'PAY', 'HEADINGS']) assert.equal(page.inside(`JSON.stringify(${k})`), page.referee(`JSON.stringify(${k})`), `${k} on ${map}`); }
+});
+test('those games had everything in them', () => { for (const k of ['die', 'sail', 'aim', 'wind', 'luck', 'raid', 'offer', 'mood', 'yard', 'rocks']) assert.ok(seen[k], 'nothing of this kind happened: ' + k); });
+test('every map has the same lanes on every screen', () => {
+  for (const map of MAPS) for (const long of [1.12, 1.5]) {
+    const page = open(map, tall(long)), M = page.Referee.MAP;
+    assert.equal(page.inside('JSON.stringify([NEXT,[...MARK],LOOP.map(q=>q.i).filter(i=>i>=0)])'), JSON.stringify([M.NEXT, [...M.MARK], M.LOOP.filter(i => i >= 0)]), map + ' at ' + long);
+  }
+});
+
+/* Differences there were when this test was written, left as they are until it is decided which side is right. They are shown, but do not fail the run.
+   When one is settled, take away its `todo` (and, for the first, the few lines in STEADY that make up for it). */
+test('known difference 1: a solo ship that jumps on another is told of its last step', { todo: 'a speedster is left one step short' }, async () => {
+  const page = open('bermuda'); page.inside(STEADY.split('/* known difference 1')[0]); page.inside("G.seats=['you','cpu','off','off'];start()"); page.play1(page.inside('G'));
+  for (const ms of [400, 340, 400 * .88, 340 * .88]) for (let n = 1; n <= 8; n++) {
+    page.steps = 0; page.path = [...Array(n).keys()]; await page.inside(`run(G.boats[0],path,{ms:${ms},pounce:models[1],on(){steps++}})`); assert.equal(page.steps, n, `steps of a jump at ${ms} ms a step`);
+  }
+});
+test('known difference 2: the pirates’ round is as long on every screen', { todo: 'one go longer on the tallest phones, on the first map' }, () => {
+  for (const map of MAPS) { const page = open(map, tall(1.5)); assert.equal(page.inside('LOOP.length'), page.Referee.MAP.LOOP.length, map); }
+});
