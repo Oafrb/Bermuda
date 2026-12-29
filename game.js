@@ -28,7 +28,7 @@ const fresh=()=>({seats:['you','cpu','cpu','off'],boats:[],cash:[0,0,0,0],turn:0
 let kept=null;const save=()=>{if(net)return;kept=JSON.stringify(G);try{localStorage.setItem(KEY,kept)}catch(e){}},going=()=>{try{const s=JSON.parse(kept);return s&&s.seats&&s.boats&&s.cash&&s.boats.length&&s.over==null?s:null}catch(e){return null}};
 const seated=()=>[0,1,2,3].filter(p=>G.seats[p]!=='off'),mine=()=>G.seats[G.turn]==='you',fleet=p=>G.boats.filter(b=>b.p===p),afloat=p=>fleet(p).filter(b=>!b.gone);
 
-/* ---------- sound: every noise is made here from simple waves, nothing is loaded ---------- */
+/* ---------- sound: every noise is made here from simple waves; only the music is a recording ---------- */
 const LOUD=2.300;let ac=null,out,room,hiss,sea,awake=false;try{sound=localStorage.getItem('bermuda-sound')!=='0'}catch(e){}
 function rig(c){ac=c;out=c.createGain();out.gain.value=sound?LOUD:0;const press=c.createDynamicsCompressor();press.threshold.value=-14;press.ratio.value=5;out.connect(press).connect(c.destination);
   hiss=c.createBuffer(1,c.sampleRate*2,c.sampleRate);const h=hiss.getChannelData(0);for(let i=0;i<h.length;i++)h[i]=Math.random()*2-1;
@@ -116,26 +116,30 @@ const SOUNDS={
   gull(){const n=2+Math.floor(Math.random()*2),f=1250+Math.random()*350;for(let i=0;i<n;i++){note(f,i*.260,.090,{g:f*1.350,v:.016,type:'triangle',a:.020});note(f*1.350,i*.260+.080,.170,{g:f*.820,v:.020,type:'triangle',a:.010,wob:.020,rate:14})}}};
 function play(name,arg){if(!awake||!sound||speed>4||!ac)return;try{SOUNDS[name](arg)}catch(e){}}
 /* browsers allow sound only after a touch, so the first tap starts it; the sea then laps quietly underneath */
-/* four slow chords in a minor key, held by soft strings, with a lone horn note now and then */
-const CHORDS=[[147,220,294,349,440],[117,233,294,349,466],[147,196,294,392,466],[110,220,277,330,440]],TUNE=[[587,698,440],[587,466,698],[392,587,466],[554,440,659]],BAR=9.500;
-function strings(i,at){const c=CHORDS[i%4];c.forEach((f,j)=>{for(const k of [.9965,1.0035])note(f*k,at+j*.120,BAR+2.500,{type:j<2?'triangle':'sawtooth',v:SCORE*(j<2?1.500:.550),a:3.200,cut:j<2?900:760,wob:.0025,rate:4.300,echo:k>1,to:sea})});
-  TUNE[i%4].forEach((f,j)=>{if(Math.random()<.620)note(f,at+1.600+j*2.700+Math.random()*.500,2.600,{type:'triangle',v:SCORE*1.100,a:.500,wob:.004,rate:4.800,cut:1500,to:sea})})}
 function thunder(at){const k=.700+Math.random()*.500;[[0,1.100,1],[.550,1.700,.700],[1.500,2.900,.550]].forEach(([t,l,v])=>{puff(at+t*k,l,{type:'lowpass',f:420,g:70,q:.300,v:BOOM*v,a:.120,to:sea});puff(at+t*k,l*.800,{f:260,g:120,q:.600,v:BOOM*.600*v,a:.200,to:sea})})}
-const SCORE=.0085,BOOM=.200;let sheets=null;let bar=0,nextBar=0,nextBoom=0;
-function weather(){if(!sound||speed>4||ac.state!=='running')return;const t=ac.currentTime;if(t>nextBar-.500){const at=Math.max(.200,nextBar-t);strings(bar++,at);nextBar=t+at+BAR}if(t>nextBoom){if(nextBoom)thunder(.100);nextBoom=t+(nextBoom?20+Math.random()*26:7)}}
+const BOOM=.200;let sheets=null;let nextBoom=0;
+function weather(){if(!sound||speed>4||ac.state!=='running')return;const t=ac.currentTime;if(t>nextBoom){if(nextBoom)thunder(.100);nextBoom=t+(nextBoom?20+Math.random()*26:7)}}
 function airs(){/* waves near and far, wind that rises and falls, and rain */
   for(const [type,f,q,v,rate,sweep] of [['lowpass',380,1,.050,.110,0],['lowpass',900,1,.018,.170,0],['bandpass',430,2.600,.034,.073,190],['bandpass',760,5,.012,.047,260],['highpass',4800,.500,.0036,.090,0]]){const b=ac.createBufferSource(),k=ac.createBiquadFilter(),g=ac.createGain(),w=ac.createOscillator(),d=ac.createGain();b.buffer=hiss;b.loop=true;b.playbackRate.value=.900+Math.random()*.200;k.type=type;k.Q.value=q;k.frequency.value=f;g.gain.value=v;w.frequency.value=rate;d.gain.value=v*.650;w.connect(d).connect(g.gain);if(sweep){const x=ac.createGain();x.gain.value=sweep;w.connect(x).connect(k.frequency)}b.connect(k).connect(g).connect(sea);b.start(0,Math.random());w.start()}}
 /* the monsoon's rain: a wide hiss and a lower drumming, faded in and out */
 function downpour(on){if(!ac||!sea)return;if(!sheets){sheets=ac.createGain();sheets.gain.value=0;sheets.connect(sea);for(const [type,f,q,v] of [['highpass',2600,.400,.052],['bandpass',900,.700,.060],['lowpass',260,.700,.050]]){const b=ac.createBufferSource(),k=ac.createBiquadFilter(),g=ac.createGain();b.buffer=hiss;b.loop=true;k.type=type;k.frequency.value=f;k.Q.value=q;g.gain.value=v;b.connect(k).connect(g).connect(sheets);b.start(0,Math.random())}}sheets.gain.setTargetAtTime(on?.580:0,ac.currentTime,on?.900:1.200)}
+/* the music: one recording, kept well under everything else. It has its own volume, apart from the other sounds, so either can be off without the other.
+   music.mp3 is sixteen bars with the last notes' ringing laid over the first, and half a second of the same loop again at each end, so the turn falls inside the recording and the silence that mp3 adds is never heard */
+const HUM=.200,TURN=.500,ROUND=79.175238;let music=sound,tune=null,tape=null,fetching=false;try{const m=localStorage.getItem('bermuda-music');if(m)music=m!=='0'}catch(e){}
+function band(){if(!ac||!music||tune)return;
+  if(!tape){if(fetching)return;fetching=true;fetch('music.mp3').then(r=>{if(!r.ok)throw r;return r.arrayBuffer()}).then(b=>new Promise((yes,no)=>ac.decodeAudioData(b,yes,no))).then(t=>{tape=t;band()}).catch(()=>{}).then(()=>{fetching=false});return}
+  const b=ac.createBufferSource();tune=ac.createGain();tune.gain.value=0;b.buffer=tape;b.loop=true;b.loopStart=TURN;b.loopEnd=TURN+Math.round(ROUND*tape.sampleRate)/tape.sampleRate;b.connect(tune).connect(ac.destination);b.start(0,TURN);tune.gain.setTargetAtTime(HUM,ac.currentTime,.600)}
+function hush(on){music=!on;try{localStorage.setItem('bermuda-music',music?'1':'0')}catch(e){}if(tune)tune.gain.setTargetAtTime(music?HUM:0,ac.currentTime,.080);else band()}
 function wake(){try{if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;rig(new C())}if(ac.state!=='running')ac.resume().catch(()=>{});awake=true;
-  if(!sea){sea=ac.createGain();sea.gain.value=0;sea.connect(out);airs()}}catch(e){}}
+  if(!sea){sea=ac.createGain();sea.gain.value=0;sea.connect(out);airs()}band()}catch(e){}}
 /* phones cut a page's sound when it is left, and sometimes never truly give it back: it stays "interrupted", or says it is running while its clock stands still. So it is checked on every return, and if it is dead it is thrown away and a new one is made at the next touch */
 let dead=false,afresh=()=>{};const nap=ms=>new Promise(r=>setTimeout(r,ms));
 async function listen(){if(!ac||!awake||document.hidden)return;const was=ac;try{if(was.state!=='running')was.resume().catch(()=>{})}catch(e){}await nap(350);if(ac!==was||document.hidden)return;const t=was.currentTime;await nap(250);if(ac===was&&!document.hidden)dead=was.state!=='running'||was.currentTime===t}
-function touched(){if(dead&&ac){dead=false;const old=ac;ac=null;sea=null;sheets=null;nextBar=nextBoom=0;try{old.close().catch(()=>{})}catch(e){}wake();afresh()}else wake();if(ac&&ac.state!=='running')setTimeout(listen,60)}
+function touched(){if(dead&&ac){dead=false;const old=ac;ac=null;sea=null;sheets=null;tune=null;nextBoom=0;try{old.close().catch(()=>{})}catch(e){}wake();afresh()}else wake();if(ac&&ac.state!=='running')setTimeout(listen,60)}
 for(const k of ['pointerup','touchend','click','keydown'])document.addEventListener(k,touched,true);
 document.addEventListener('visibilitychange',()=>{if(!ac||!awake)return;if(document.hidden)try{ac.suspend().catch(()=>{})}catch(e){}else listen()});for(const k of ['pageshow','focus'])addEventListener(k,()=>listen());
 const lap=on=>{if(sea)sea.gain.setTargetAtTime(on?1:0,ac.currentTime,.800)};
+const dials=()=>{$('#snd').textContent=sound?'Sound on':'Sound off';$('#mus').textContent=music?'Music on':'Music off'};
 function mute(on){sound=!on;try{localStorage.setItem('bermuda-sound',sound?'1':'0')}catch(e){}if(out)out.gain.setTargetAtTime(sound?LOUD:0,ac.currentTime,.030)}
 
 /* ---------- flat bits of interface ---------- */
@@ -153,13 +157,13 @@ function berths(){const row=$('#who');row.replaceChildren(...G.seats.map((k,p)=>
   plate($('#play'),net?net.label():'New Game',net?net.ready():seated().length>1,on?'plain':'red');$('#cont').hidden=!!net;if(!net)plate($('#cont'),'Continue',on,on?'red':'plain',H,15);$('#set').classList.toggle('kept',on);
   if(!$('#mates').hidden)plate($('#mates'),net?'Leave':'Play with friends',true,net?'plain':'blue',low?H:36,19)}
 /* the name in poster type, its last A cut as the black triangle */
-function drawTitle(){const u=grain(),wide=innerWidth>=innerHeight&&innerWidth>=560,W=Math.min(300,Math.floor((wide?innerWidth*.440:innerWidth-14)/u)),
+function drawTitle(){const u=grain(),wide=innerWidth>=innerHeight&&innerWidth>=560,W=Math.min(net&&innerHeight<660?200:300,Math.floor((wide?innerWidth*.440:innerWidth-14)/u)),
   bounds=c=>{const d=c.getContext('2d').getImageData(0,0,c.width*FINE,c.height*FINE).data,w=c.width*FINE,h=c.height*FINE;let a=w,b=0,t=h,e=0;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4+3]){a=Math.min(a,x);b=Math.max(b,x);t=Math.min(t,y);e=Math.max(e,y)}return{x:a/FINE,y:t/FINE,w:(b-a+1)/FINE,h:(e-t+1)/FINE}},per=bounds(type('BERMUD',40,INK)),cap40=bounds(type('E',40,INK));
   const z=Math.max(12,Math.floor(40*(W-38)/(per.w+cap40.h*1.180+3))),t=type('BERMUD',z,INK),m=bounds(t),e=bounds(type('E',z,INK)),cap=e.h,tw=Math.round(cap*1.180),H=Math.ceil(m.h)+36,c=$('#logo');resize(c,W+2,H+3);fit(c);const g=c.getContext('2d'),x=Math.round((W-m.w-tw-3)/2),y=18;lie(g,chartSheet(W,H,12),0,0);g.drawImage(t,x-m.x,y-m.y);
   const tx=x+m.w+3+tw/2,ty=y+e.y-m.y;const F=FINE,dot=v=>Math.round(v*F)/F;for(let j=0;j<=cap;j+=1/F){const h=dot(j/cap*tw/2);g.fillStyle='#0b0d14';g.fillRect(dot(tx-h),dot(ty+j),h*2+1/F,1/F)}for(const [q,col] of [[.210,'#4a1518'],[.150,'#a82a22'],[.090,'#ff6a52'],[.040,'#ffe9c0']]){const k=Math.max(1,dot(cap*q));g.fillStyle=col;for(let j=-k;j<=k;j+=1/F){const h=dot(Math.sqrt(Math.max(0,k*k-j*j)));g.fillRect(dot(tx)-h,dot(ty+cap*.620+j),h*2+1/F,1/F)}}return c.height*u}
 function drawCover(){const room=!!net&&net.phase==='lobby';$('#cover').classList.toggle('shared',!!net);$('#room').hidden=!net;$('#who').hidden=!!net&&!room;roomily(()=>{drawTitle();if(net)drawRoom()});seats()}
 /* the waiting room: the code on a big scrap, and a button that sends it */
-function drawRoom(){const u=grain(),wide=innerWidth>=innerHeight&&innerWidth>=560,W=Math.min(262,Math.floor((wide?innerWidth*.440:innerWidth-40)/u)),[top,foot]=net.words(),open=net.phase==='lobby',c=$('#room canvas'),a=type(top,17,INK),b=open?(q=>{let z=27,t=type(q,z,INK);while(t.width>W-26&&z>13)t=type(q,--z,INK);return t})(INVITE.slice(0,4).split('').join(' ')+'    '+INVITE.slice(4).split('').join(' ')):null,d=foot?type(foot,14,'#7a4a24'):null,H=open?116:84;resize(c,W+2,H+3);fit(c);const g=c.getContext('2d'),mid=(q,y)=>q&&g.drawImage(q,Math.round((W-q.width)/2),Math.round(y-q.height/2));lie(g,chartSheet(W,H,27),0,0);mid(a,open?25:foot?31:42);mid(b,56);mid(d,open?89:55);$('#room .say').textContent=top+(open?'. Code '+INVITE.split('').join(' '):'')+(foot?'. '+foot:'');
+function drawRoom(){const u=grain(),wide=innerWidth>=innerHeight&&innerWidth>=560,W=Math.min(262,Math.floor((wide?innerWidth*(innerWidth<760?.380:.440):innerWidth-40)/u)),[top,foot]=net.words(),open=net.phase==='lobby',c=$('#room canvas'),a=type(top,17,INK),b=open?(q=>{let z=27,t=type(q,z,INK);while(t.width>W-42&&z>13)t=type(q,--z,INK);return t})(W<240?INVITE.slice(0,4)+'  '+INVITE.slice(4):INVITE.slice(0,4).split('').join(' ')+'    '+INVITE.slice(4).split('').join(' ')):null,d=foot?type(foot,14,'#7a4a24'):null,tight=innerHeight<660&&!wide,H=open?tight?98:116:84;resize(c,W+2,H+3);fit(c);const g=c.getContext('2d'),mid=(q,y)=>q&&g.drawImage(q,Math.round((W-q.width)/2),Math.round(y-q.height/2));lie(g,chartSheet(W,H,27),0,0);mid(a,open?tight?22:25:foot?31:42);mid(b,tight?47:56);mid(d,open?tight?74:89:55);$('#room .say').textContent=top+(open?'. Code '+INVITE.split('').join(' '):'')+(foot?'. '+foot:'');
   const s=$('#share');s.hidden=!open;const t=type(net.sent||'Send invite',17,PALE),w=t.width+34,k=fine(w+2,37);lie(k.getContext('2d'),strip(w,34,'blue',23),0,0);k.getContext('2d').drawImage(t,17,Math.round((34-t.height)/2)-1);s.replaceChildren(fit(k))}
 /* who is who: "You" when one person plays, colours when several do, and every computer player is a bot */
 const solo=()=>G.seats.filter(k=>k==='you').length===1,isBot=p=>G.seats[p]==='cpu',who=p=>isBot(p)?NAMES[p]+' bot':G.seats[p]==='pal'?NAMES[p]:solo()?'You':NAMES[p],whose=p=>G.seats[p]==='you'&&solo()?'Your turn':who(p)+'’s turn';
@@ -1312,9 +1316,9 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if(net&&(d.seat!==undefined||['play','new','retry','menu','mates','share'].includes(t.id)))net.press(t.id,d.seat);
   else if(d.seat!==undefined){G.seats[d.seat]=ORDER[(ORDER.indexOf(G.seats[d.seat])+1)%3];seats();$('#who'+d.seat).focus({preventScroll:true});play('seat',ORDER.indexOf(G.seats[d.seat]))}
   else if(d.roll&&phase==='roll')toss();else if(d.a!==undefined&&answer)answer(+d.a);else if(d.s!==undefined&&phase==='pick')pickShip(G.boats[d.s]);else if(d.o!==undefined&&phase==='pick')sendOff(OPTS[d.o]);else if(d.back&&phase==='pick')offerShips();else if(d.w!==undefined)send(ways[d.w]);
-  else if(t.id==='play')chartRoom();else if(d.map!==undefined)choose1(+d.map);else if(t.id==='shut')$('#charts').close();else if(t.id==='cont')resume();else if(t.id==='q'||t.id==='how'){$('#snd').textContent=sound?'Sound on':'Sound off';turnTo(0);$('#help').showModal();play('tap')}
+  else if(t.id==='play')chartRoom();else if(d.map!==undefined)choose1(+d.map);else if(t.id==='shut')$('#charts').close();else if(t.id==='cont')resume();else if(t.id==='q'||t.id==='how'){dials();turnTo(0);$('#help').showModal();play('tap')}
   else if(d.tin!==undefined)palette(+d.tin);else if(d.pot!==undefined)repaint(+d.pot);else if(t.id==='bones')bones();else if(d.die!==undefined)pickDie(+d.die);else if(t.id==='dry')$('#paints').close();
-  else if(t.id==='ok'){if(pageAt<GUIDE.length-1)turnTo(pageAt+1);else $('#help').close();play('tap')}else if(t.id==='snd'){mute(sound);t.textContent=sound?'Sound on':'Sound off';play('banana')}
+  else if(t.id==='ok'){if(pageAt<GUIDE.length-1)turnTo(pageAt+1);else $('#help').close();play('tap')}else if(t.id==='snd'){mute(sound);dials();play('banana')}else if(t.id==='mus'){hush(music);dials();play('tap')}
   else if(t.id==='new'){$('#help').close();lobby()}
   else if(t.id==='retry'){if(phase==='over'){play('tap');start()}}else if(t.id==='menu'){play('tap');lobby()}else if(t.id==='mates'){$('#said').textContent='';titled($('#friends h2'),'Play with friends',20);$('#friends').showModal();play('tap')}else if(t.id==='back')$('#friends').close();else if(t.id==='host'){$('#friends').close();chartRoom(1)}});
 /* choosing paint: every colour on a real ship. One that another player has is swapped with them, but a friend's own choice is theirs */
