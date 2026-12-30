@@ -61,7 +61,7 @@ Some strict office or school networks block direct links.
 | `view.js` | The lanes and their steps, the renderer and its screen effects |
 | `water.js` | The sea, and the lanes drawn on it |
 | `models.js` | Helpers for building models, and small ones: cargo, palms, huts |
-| `islands.js` | Ports, oil slick, volcano, market boards, beaches |
+| `islands.js` | Ports, oil slick, volcano, market boards, beaches, and how foam looks |
 | `ships.js` | The three kinds of ship, smoke, cargo on deck |
 | `storm.js` | The storm's looks and lightning |
 | `dangers.js` | Pirates, police and shark |
@@ -72,7 +72,7 @@ Some strict office or school networks block direct links.
 | `choosing.js` | Where a ship can go, picking one, the pictures on the cards |
 | `events.js` | Pirate raids, eruptions, police rounds, monsoon, chance cards, the end of a game |
 | `trade.js` | Buying, selling, forklifts, the shipyard |
-| `splash.js` | Foam, spray and wakes |
+| `splash.js` | Everything the water does when touched: foam, spray, rings, wakes, and what they rock |
 | `moves.js` | Sailing, robbing a ship, the storm's moves, cards |
 | `bots.js` | How a computer player decides |
 | `screen.js` | Fitting the board to the screen, each frame, the guide |

@@ -60,10 +60,10 @@ function fidget(dt,mineNow){models.forEach((m,i)=>{const b=G.boats[i];if(!b||b.g
 function hover(dt){if(picked&&!air.has(picked.id))air.set(picked.id,0);for(const [id,was] of air){const b=G.boats[id],m=models[id];if(!m||b.gone){air.delete(id);continue}const held=picked===b,h=clamp(was+dt*(held?2.400:-3.600)/gait(b).pace,0,1),q=pose(b);
     if(!held&&h<=0){grounded(b,q);continue}air.set(id,h);const e=h*h*(3-2*h),k=BS*(1+.160*e),y=e*(HIGH+.150*Math.sin(clock*2.100));m.position.set(q.x,q.y+y,q.z);m.rotation.set(e*.090*Math.sin(clock*1.600),q.r+e*.170*Math.sin(clock*1.050),e*.075*Math.sin(clock*2.200+1));m.scale.setScalar(k);m.halo.position.y=.030-y/k;m.halo.material=ringP}}
 /* back on the water */
-function grounded(b,q){const m=models[b.id];air.delete(b.id);put(b,q);m.halo.position.y=.030;m.halo.material=haloM;if(b.port==null)splash(q);kick(m,-1.700,0,.500);drops(q.x,q.z,7,.800);play('drop')}
+function grounded(b,q){const m=models[b.id];air.delete(b.id);put(b,q);m.halo.position.y=.030;m.halo.material=haloM;splash(q,.420,{by:m});kick(m,-1.700,0,.500);play('drop')}
 /* setting off: at sea it comes down first, from a berth it swoops straight out onto the lane */
 async function descend(b){if(!air.has(b.id))return;const m=models[b.id],q=pose(b),y=m.position.y-q.y,a=m.rotation.clone(),k=m.scale.x,low=(e,all)=>{m.scale.setScalar(k+(BS-k)*e);m.halo.position.y=.030-Math.max(0,m.position.y)/m.scale.x;if(all){m.position.y=q.y+y*(1-e);m.rotation.set(a.x*(1-e),q.r+(a.y-q.r)*(1-e),a.z*(1-e))}};
-  if(b.port!=null){air.delete(b.id);tween(420*gait(b).pace,t=>low(ease(t))).then(()=>{m.halo.position.y=.030;m.halo.material=haloM;splash(m.position);play('drop')});return true}
+  if(b.port!=null){air.delete(b.id);tween(420*gait(b).pace,t=>low(ease(t))).then(()=>{m.halo.position.y=.030;m.halo.material=haloM;splash(m.position,.420,{by:m});play('drop')});return true}
   air.delete(b.id);await tween(280*gait(b).pace,t=>low(t*t,1));grounded(b,q)}
 const rival=o=>o.port==null?G.boats.find(x=>x.p!==o.b.p&&x.port==null&&x.at===o.path[o.path.length-1]):null;
 const pointer=(q,k=1,warn=false)=>{const a=arrow(.960*k,warn);/* where the score cards would hide it, it points up from below instead */const v=V(q.x-Math.sin(yaw)*(.420+1.500*k),1.600,q.z-Math.cos(yaw)*(.420+1.500*k)),at=seen(v),t=$('#top').getBoundingClientRect(),x=at.x,up=at.y<t.bottom&&x>t.left-16&&x<t.right+16,d=up?-.420:.420;if(up)a.userData.up=1;a.userData.at.set(q.x-Math.sin(yaw)*d*.300,.500,q.z-Math.cos(yaw)*d*.300);a.name='a';a.userData.born=clock;bounce(a);ghosts.push(a)};
