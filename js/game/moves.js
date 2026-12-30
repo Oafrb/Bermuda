@@ -1,0 +1,75 @@
+/* landing right on another player's ship: take its best cargo, or for a tanker as much as it can hold, and send it back to port. It loses all it had, and loads afresh at the port */
+async function ram(b,foe){const grab=haul(foe,Math.min(seize(b),cap(b)-b.hold.length)),from=V(0,0,0),m=models[foe.id];
+  for(const k of grab){(m.cargo.children[foe.hold.indexOf(k)]||m.cargo).getWorldPosition(from);drop(foe,k);stow(foe);await aboard(b,k,from,m.rotation.y);await wait(grab.length>2?60:grab.length>1?120:320)}
+  if(foe.hold.length){foe.hold=[];stow(foe);splash(m.position);play('drop')}
+  moor(foe);const a=m.position.clone(),q=pose(foe),r0=m.rotation.y;let d=(q.r-r0)%(2*PI);if(d<0)d+=2*PI;play('back');drops(a.x,a.z,14,1.100);wash(a.x,a.z,.300);let shed=0;await tween(900,t=>{const e=ease(t),u=Math.sin(t*PI),k=.120*Math.sin(Math.min(1,t*5)*PI);m.position.set(a.x+(q.x-a.x)*e,a.y+(q.y-a.y)*e+u*2.600,a.z+(q.z-a.z)*e);m.rotation.set(0,r0+(d+2*PI)*e,u*.250);m.scale.set(BS*(1-k*.500),BS*(1+k),BS*(1-k*.500));/* it streams water as it goes */if(t-shed>.050&&t<.700){shed=t;drip(m.position)}});put(foe,q);berthed(foe);drops(q.x,q.z,12,1);play('bell');await restock(foe);await wait(220)}
+async function earn(b,n,at,rung){G.cash[b.p]+=n;await wait(150);const coins=rung?1:clamp(Math.ceil(n/4),1,4);if(!rung)play('cash',coins);if(at)pop(at,'+$'+n);chips();await wait(240+coins*110);return G.cash[b.p]>=GOAL}
+/* chance cards: what happens when the pirates catch a laden ship in their waters */
+let answer=null;
+function card(title,text,buttons=[],art){$('#card').innerHTML=`<div data-paper="chart">${art||''}<h2 aria-label="${title}"></h2><p>${text}</p>${buttons.length?`<div class="row${buttons.length>3?' quad':buttons.length>2?' tri':''}">${buttons.map((t,i)=>`<button data-a="${i}" data-paper="${i?'plain':'red'}">${t}</button>`).join('')}</div>`:''}</div>`;$('#card h2').append(heading(title,24));$('#card').hidden=false;document.querySelectorAll('#card [data-paper]').forEach(dress);$('#card button')?.focus({preventScroll:true});return new Promise(r=>answer=r)}
+const putAway=()=>{$('#card').hidden=true;answer=null};
+/* people press a button; a bot's card is shown long enough to read */
+const deal=async(title,text,buttons,bot,art,ask,as=a=>a)=>{let i=bot;const c=card(title,text,mine()?buttons:[],art);
+  /* with friends: a choice waits for the referee's word, and a card that only tells you something puts itself away */
+  if(net){if(ask){if(mine())c.then(a=>net.ask({t:'answer',a:as(a)}));i=(await Promise.all([net.next(ask),wait(mine()?1:1700)]))[0].a}else await(mine()?Promise.race([c,wait(7000)]):wait(2300));putAway();return i}
+  if(mine())i=as(await c);else await wait(2300);putAway();return i};
+async function raid(b){const corsair=raider(b.at),ev=net&&await net.next('raid'),k=finest(b),goods=WORD[k],me=mine(),name=who(b.p),ship=V(0,0,0);play('raid');shout('Pirates!');await wait(1000);
+  models[b.id].cargo.getWorldPosition(ship);const lose=async()=>{drop(b,k);stow(b);play('robbed');await hop(k,ship,V(corsair.position.x,.700,corsair.position.z))},luck=ev?ev.bid==null?0:1:CREWS>1?0:Math.random();let won=false;
+  if(luck<.330){await deal('Boarded',me?`The pirates take your ${goods}.`:`The pirates take ${name}’s ${goods}.`,['Hand it over'],0,scenic('boarded',b,k));await lose()}
+  else{const bid=ev?ev.bid:LOWBID(k),sell=await deal('An offer',me?`They offer half the market price: $${bid} for your ${goods}. Refuse, and they may just take it.`:`They offer ${name} half price, $${bid}, for its ${goods}.`,[`Sell for $${bid}`,'Refuse'],bid>=PRICE[k]||Math.random()<.300?0:1,scenic('offer',b,k),'offer');
+    if(sell===0){const to=V(corsair.position.x,.700,corsair.position.z);drop(b,k);stow(b);await hop(k,ship,to);won=await earn(b,bid,ship)}
+    else if(net?(await net.next('mood')).take:Math.random()<.340){await deal('Boarded',me?`They take your ${goods} anyway.`:`They take ${name}’s ${goods} anyway.`,['Hand it over'],0,scenic('robbed',b,k));await lose()}
+    else await deal('They let it go',me?`You keep your ${goods}.`:`${name} keeps its ${goods}.`,['Sail on'],0,scenic('spared',b,k))}
+  if(me)tell(whose(b.p),'',b.p);return won}
+function pop(v,t,kind='',dx=0){const q=seen(v),d=document.createElement('div');d.className='pop'+kind;d.append(fit(rimmed(t,kind?20:25,'#ffc928',INK)));d.style.left=(kind?clamp(q.x+dx,48,innerWidth-48):q.x)+'px';d.style.top=q.y+'px';document.body.append(d);setTimeout(()=>d.remove(),kind?1900:1500)}
+async function sail(o){phase='busy';if(mine())tell(whose(G.turn),'',G.turn);clearGhosts();const b=o.b;let hops=0;clearTrail();chart([o],b.p);if(b.tank&&b.port!=null&&PORTS[b.port].kind==='yard')play('foghorn');else noise(b,0,b.p);if(!mine())await wait(260);picked=null;await descend(b);if(b.port==null)noise(b,2,0);
+  if(b.port!=null){b.port=null;b.prev=-1;await glide(b,{...pose(b),r:bearing(o.path[0],b.at)},mine()?1350:1100)}
+  /* it only stops on the way if the pirates have it */
+  const foe=rival(o);let from=0;while(from<o.path.length){let to=from;if(b.hold.length){while(to<o.path.length-1&&!lairs().includes(o.path[to]))to++}else to=o.path.length-1;const leg=o.path.slice(from,to+1),done=to===o.path.length-1;
+    await run(b,leg,{ms:(mine()?400:340)*gait(b).pace,pounce:done&&foe?models[foe.id]:null,port:done&&o.port!=null,on:i=>{b.prev=b.at;b.at=leg[i];(b.log??=[]).push(b.at);flat(haloG,lights,STEP[b.at],.036).scale.setScalar(.880);play('pop',hops);if(i<leg.length-1)noise(b,2,hops);const [map,w,h]=digit(++hops);count.material.map=map;count.material.needsUpdate=true;count.w=w;count.h=h;count.visible=true}});
+    if(done&&foe)await crunch(b,foe);if(b.hold.length&&lairs().includes(b.at)){count.visible=false;if(await raid(b)){clearTrail();return win(b.p)}}from=to+1}
+  if(o.port==null&&!foe)await wait(200);count.visible=false;
+  if(o.port!=null){b.port=o.port;b.slot=o.slot;b.last=o.port;b.prev=-1;b.log=[];await glide(b,pose(b),mine()?1450:1200);play('bell');clearTrail();if(await trade(b))return win(b.p)}
+  else if(foe)await ram(b,foe);
+  if(b.port==null&&watched(b.at))await nick(b);
+  clearTrail();
+  const mark=b.port==null&&MARK.get(b.at);
+  if(mark==='c'){await wait(200);if(await fortune(b))return win(b.p)}else if(mark==='m'){await wait(200);await monsoon()}
+  if(mark==='s')return steer();
+  await pass()}
+/* open water only: slide a point off any dock it would cover */
+/* everywhere storm i could stop if it moves along one line only: clear of the docks and of the other storms */
+const APART=6,eyeAt=i=>i?G.more[i-1]:G.tri;/* the moves settled so far, while the rest are still being chosen */let plan=[];
+const legal=(x,z)=>PORTS.every(P=>Math.hypot(x-P.x-P.ox*1.150,z-P.z-P.oz*1.150)>=(P.n>3?3.900:2.950))&&(!HILL||Math.hypot(x-HILL.x,z-HILL.z)>=HILL.r+1.900),/* the water a storm sweeps over: from where it is to where it has been told to go, if it has. No two of them ever come within six steps of one another */
+  sweep=k=>{const [a,c]=eyeAt(k),p=plan.find(q=>q[0]===k)||[k,a,c];return[Math.min(a,p[1]),Math.max(a,p[1]),Math.min(c,p[2]),Math.max(c,p[2])]},clear=([l,r,t,b],a,c,x,z)=>Math.hypot(Math.max(0,l-Math.max(a,x),Math.min(a,x)-r),Math.max(0,t-Math.max(c,z),Math.min(c,z)-b)),
+  tracks=(i=0,least=2)=>{const [a,c]=eyeAt(i),rest=storms().map((_,k)=>k).filter(k=>k!==i).map(sweep);let out=[];for(const room of [APART,5,4.200]){const ok=(x,z)=>legal(x,z)&&rest.every(q=>clear(q,a,c,x,z)>=room);
+    for(let x=-7.200;x<=7.201;x+=.200)if(Math.abs(x-a)>=least&&ok(x,c))out.push([x,c]);for(let z=TOP+.600;z<=END;z+=.200)if(Math.abs(z-c)>=least&&ok(a,z))out.push([a,z]);if(out.length||!rest.length)break}return out};
+/* a player only points: across or up and down. The storm goes vaguely that way, up to FAN (60 degrees) off the line, and as far as it likes. For each of the four ways, all the places it might end up */
+const cones=(i=0)=>{const [a,c]=eyeAt(i),near=storms().map((_,k)=>k).filter(k=>k!==i).map(sweep),out=[[],[],[],[]];for(let p=0;p<37;p++)for(let q=0;TOP+.600+q*.400<=END;q++){const x=-7.200+p*.400,z=TOP+.600+q*.400,u=x-a,v=z-c,l=Math.hypot(u,v);if(l<1.600||!legal(x,z))continue;const room=Math.min(99,...near.map(n=>clear(n,a,c,x,z)));HEADINGS.forEach((w,k)=>{if((u*w[0]+v*w[1])/l>Math.cos(FAN))out[k].push([x,z,l,room])})}
+  return out.map(all=>{for(const room of [APART,5,4.200]){const ok=all.filter(q=>q[3]>=room),far=ok.filter(q=>q[2]>=3);if(ok.length)return far.length?far:ok}return[]})},
+  hurl=(i,k)=>{const all=cones(i)[k]||[];if(!all.length)return[...eyeAt(i)];const d=3.500+Math.random()*6.500,by=q=>Math.abs(q[2]-d),near=all.filter(q=>by(q)<1),q=near.length?near[rnd(near.length)]:all.reduce((m,q)=>by(q)<by(m)?q:m);return[q[0],q[1]]};
+const lit=(b,x,z)=>!b.gone&&b.port==null&&Math.hypot(STEP[b.at].x-x,STEP[b.at].z-z)<CATCH;
+/* rings that run out over the water */
+function wash(x,z,k0=1){for(const k of [0,1]){const m=new T3.MeshBasicMaterial({map:RING,transparent:true,depthWrite:false}),q=flat(UNIT1,m,{x,z,r:0},.055);q.scale.setScalar(.01);tween(1100,t=>{const u=clamp(t*1.350-k*.300,0,1);q.scale.setScalar(.010+k0*(2.600+5.200*(1-(1-u)**2))*(u>0?1:0));m.opacity=.700*(1-Math.round(u*8)/8)}).then(()=>{scene.remove(q);m.dispose()})}}
+/* move one storm or several, then see which ships they came down on */
+async function fly(list,sent){phase='busy';aimers=null;setTimeout(unpin,600/speed);sky=true;chips();tell(list.length>1?'The storms move':'The storm moves');const many=list.length>1,from=list.map(([i])=>[EYE[i].position.x,EYE[i].position.z]),d=Math.max(...list.map(([,x,z],k)=>Math.hypot(x-from[k][0],z-from[k][1]))),hold=many?1100:sent?1300:1900+Math.random()*400,heat=v=>list.forEach(([i])=>EYE[i].userData.want=v);
+  const trips=list.map(([i,x,z],k)=>{const [a,c]=from[k],l=Math.hypot(x-a,z-c)||1;return{i,a,c,x,z,l,u:(x-a)/l,v:(z-c)/l,back:Math.min(1.100,.350+l*.100),bow:(Math.random()<.5?-1:1)*Math.min(.900,l*.090)}}),place=(q,s,o,y=0)=>EYE[q.i].position.set(q.a+q.u*s-q.v*o,y,q.c+q.v*s+q.u*o);
+  /* it gathers itself: draws slowly back, tight and spinning, away from where it means to go */
+  mood.act='charge';mood.on=list.map(([i])=>i);mood.next=clock+hold/1000*.350;play('dread',hold/1000);await tween(hold,t=>{const e=t*t*(3-2*t);mood.want=.200+3.200*t*t;mood.stare=ease(Math.min(1,t*2));heat(ease(Math.max(0,(t-.120)/.880)));swell.value=1-.220*e;for(const q of trips)place(q,-q.back*e,0)});
+  /* then one violent swoosh from there to here, a little past the mark, and back onto it */
+  const ms=clamp(620+d*52,760,1350);mood.act='go';mood.want=4.200;mood.next=clock+.250;for(const [i] of list)strike(EYE[i],1.300);play('cloud',ms/1000);if(awake&&sea&&sound&&speed<4)thunder(.020);let wake=0;
+  await tween(ms,t=>{const e=t<.420?.420*(t/.420)**2.200:1-.580*((1-t)/.580)**2.400,over=.420*Math.sin(PI*clamp((t-.620)/.380,0,1))**2;swell.value=.780+.500*Math.sin(PI*Math.min(1,t*1.100))**.800+.340*t;mood.stare=1-t;if(!CALM&&t>.220+wake*.220&&wake<3){wake++;for(const q of trips)wash(EYE[q.i].position.x,EYE[q.i].position.z,.450)}for(const q of trips)place(q,-q.back+(q.l+q.back)*e+over*Math.min(1,q.l/4),q.bow*Math.sin(PI*e),.120*Math.sin(t*PI))});
+  list.forEach(([i,x,z])=>{EYE[i].position.set(x,0,z);wash(x,z);if(i)G.more[i-1]=[x,z];else G.tri=[x,z]});calmed();mood.next=clock+.500+Math.random()*.700;play('crash');const big=swell.value;
+  await tween(many?450:650,t=>swell.value=1+(big-1)*(1-t)**2*Math.cos(t*7));await snatch(list);sky=false}
+async function snatch(list){const under=q=>list.find(([,x,z])=>Math.hypot(STEP[q.at].x-x,STEP[q.at].z-z)<CATCH),eye=b=>list.find(([,x,z])=>lit(b,x,z)),got=G.boats.filter(eye),law=G.cops.filter(c=>!c.gone&&under(c)),any=got.length+law.length>0;if(!any)play('miss');await tween(260,t=>swell.value=1+.180*t);
+  if(any){play('caught');const take1=(m,q,[,x,z],k)=>({m,q,k,x,z,r:Math.hypot(q.x-x,q.z-z),a:Math.atan2(q.z-z,q.x-x)}),from=[...got.map(b=>take1(models[b.id],pose(b),eye(b),BS)),...law.map(c=>{const m=COPS[G.cops.indexOf(c)];m.userData.held=1;return take1(m,STEP[c.at],under(c),1.300)})];
+    await tween(1150,t=>from.forEach(f=>{const e=t*t,r=f.r*(1-e),n=f.a+e*7;f.m.position.set(f.x+r*Math.cos(n),.350*Math.sin(t*PI),f.z+r*Math.sin(n));f.m.rotation.set(.4*e,f.q.r-e*9,0);f.m.scale.setScalar(Math.max(.01,f.k*(1-e)))}))}
+  await tween(240,t=>swell.value=1.180-.180*t);
+  for(const c of law){c.at=-9;c.gone=AWOL;c.fresh=true;c.to=[];const u=COPS[G.cops.indexOf(c)];u.visible=false;u.userData.held=u.userData.set=0}
+  if(got.length){for(const b of got){b.at=-9;b.gone=LOST;b.fresh=true;b.log=[];b.hold=[];stow(b);models[b.id].visible=false}chips()}if(any)await wait(300)}
+/* at the end of its owner's go a lost ship is one go nearer; after the last the storm spits it out, empty, onto the nearest clear step to wherever the storm is now */
+const ashore=taken=>{const [x,z]=G.tri;return STEP.map((q,i)=>[Math.hypot(q.x-x,q.z-z),i]).filter(([,i])=>!PORTAT.has(i)&&!shut(i)&&!taken(i)).sort((p,q)=>(p[0]<2.900)-(q[0]<2.900)||p[0]-q[0])[0][1]};/* clear of the ragged edge, so the ship can be seen */
+async function surface(){for(const b of fleet(G.turn))if(b.gone&&!b.fresh&&!--b.gone){delete b.gone;if(b.sunk){await refloat(b);continue}const [x,z]=G.tri;
+    b.at=ashore(i=>G.boats.some(o=>o!==b&&o.port==null&&o.at===i));b.prev=-1;b.log=[b.at];const q=pose(b),m=models[b.id];put(b,q);stow(b);m.scale.setScalar(.01);play('spat');await tween(240,t=>swell.value=1+.200*t);
+    await tween(820,t=>{const e=1-(1-t)**2;swell.value=1.200-.200*t;m.position.set(x+(q.x-x)*e,q.y+Math.sin(t*PI)*2.400,z+(q.z-z)*e);m.rotation.set(0,q.r+(1-e)*11,Math.sin(t*PI)*.500);m.scale.setScalar(Math.max(.01,BS*Math.min(1,t*2.200)))});put(b,q);splash(q);kick(m,-2,2.500,0);drops(q.x,q.z,14,1);play('pop',0);await wait(320);clearTrail()}}
+async function win(p){if(net){const e=await net.next('over');net.adopt(e.G);p=G.over;net.phase='over'}G.over=p;save();const news=!net&&p>=0&&G.seats[p]==='you'&&!wins().includes(CHART.id);if(news)write('bermuda-won',[...wins(),CHART.id]);phase='over';chips();tell('');play(p<0||G.seats[p]==='you'||!G.seats.includes('you')?'win':'lose');finale(p,news&&!ALL&&MAPS.indexOf(CHART)<MAPS.length-1?'new':'yes')}

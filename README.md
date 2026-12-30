@@ -38,18 +38,62 @@ Some strict office or school networks block direct links.
 
 ## Files
 
-- `index.html`, `game.js`: the game
-- `maps.js`: the nine maps, as plain data
-- `referee.js`: the rules, the private room and the locked line between phones
-- `sea.jpg`, `isles.jpg`: artwork
-- `music.mp3`: the background music, "Caribbean Beach" by Music_For_Videos from Pixabay (see `third-party-licenses/music.txt`), cut to loop without a gap. If you replace it, change `TURN` and `ROUND` in `game.js` to match
-- `three.min.js` (three.js) and `peerjs.min.js` (PeerJS): 3D drawing and linking phones, both open source (notices in `third-party-licenses/`)
-- `tests/`: checks that solo and online games follow the same rules
+- `index.html`: the page, which loads everything else
+- `css/game.css`: how the menus, cards and dialogs look
+- `js/maps.js`: the nine maps, as plain data
+- `js/game/`: the game on one phone, one file for each part of it, listed below
+- `js/referee.js`: the rules for a friends' game, the private room and the locked line between phones
+- `js/art.js`: the two pictures in `images/` that the board is painted with, packed as text so that they arrive with the page. If you change a picture, change it here too
+- `js/lib/`: three.js and PeerJS, for 3D drawing and linking phones, both open source (notices in `third-party-licenses/`)
+- `images/`: artwork and icons
+- `audio/music.mp3`: the background music, "Caribbean Beach" by Music_For_Videos from Pixabay (see `third-party-licenses/music.txt`), cut to loop without a gap. If you replace it, change `TURN` and `ROUND` in `js/game/sound.js` to match
 - `fonts/`: Bermuda Fell, a lightly changed IM Fell DW Pica Italic by Igino Marini, under the SIL Open Font License (see `fonts/OFL.txt`)
+- `tests/`: checks that solo and online games follow the same rules, and that every file is where the page expects it
+- `tools/stamp.js`: run it after any change in `js/` or `css/` (see below)
 
-The rules are written down twice, in `game.js` for one phone and in `referee.js` for friends. If you change one, change the other.
+### `js/game/`, in the order the page loads it
 
-To check that they still agree, run this with [Node.js](https://nodejs.org) 22 or newer. It plays the same games by both and says where they first differ. There is nothing to install, and GitHub runs it on every change:
+| File | What is in it |
+| --- | --- |
+| `setup.js` | The numbers of the game (prices, fees, distances), its state, saving |
+| `sound.js` | Every sound, and the music |
+| `paper.js` | Torn paper, lettering, score strip, menu buttons |
+| `view.js` | The lanes and their steps, the renderer and its screen effects |
+| `water.js` | The sea, and the lanes drawn on it |
+| `models.js` | Helpers for building models, and small ones: cargo, palms, huts |
+| `islands.js` | Ports, oil slick, volcano, market boards, beaches |
+| `ships.js` | The three kinds of ship, smoke, cargo on deck |
+| `storm.js` | The storm's looks and lightning |
+| `dangers.js` | Pirates, police and shark |
+| `dice.js` | What the dice look like, and where they float |
+| `scenery.js` | Chance rafts, crossroads, buoy, seagulls |
+| `throwing.js` | A throw of the die, and the arrows for steering a storm |
+| `motion.js` | Animation, and how a ship moves along a lane |
+| `choosing.js` | Where a ship can go, picking one, the pictures on the cards |
+| `events.js` | Pirate raids, eruptions, police rounds, monsoon, chance cards, the end of a game |
+| `trade.js` | Buying, selling, forklifts, the shipyard |
+| `splash.js` | Foam, spray and wakes |
+| `moves.js` | Sailing, robbing a ship, the storm's moves, cards |
+| `bots.js` | How a computer player decides |
+| `screen.js` | Fitting the board to the screen, each frame, the guide |
+| `touch.js` | Taps and buttons, choosing paint and dice, leaving and resuming |
+| `charts.js` | Choosing a map, setting up a new game |
+| `online.js` | Playing with friends |
+| `boot.js` | Starting up |
+
+These files share one scope: a name made at the top of one can be used in all of them, so it can be made only once. While the page loads, a file can use only what is in the files above it.
+
+### After a change
+
+The rules are written down twice, in `js/game/` for one phone and in `js/referee.js` for friends. If you change one, change the other.
+
+Phones keep old copies of files, so the page asks for each one with a stamp made from its contents. After changing anything in `js/` or `css/`, bring the stamps up to date with [Node.js](https://nodejs.org) 22 or newer:
+
+```
+node tools/stamp.js
+```
+
+Then run the tests. They play the same games by both sets of rules and say where they first differ. There is nothing to install, and GitHub runs them on every change. They take two to three minutes:
 
 ```
 node --test

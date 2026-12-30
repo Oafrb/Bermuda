@@ -1,0 +1,28 @@
+const $=s=>document.querySelector(s),KEY='bermuda-8',PI=Math.PI,rnd=n=>Math.floor(Math.random()*n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const PAINTS=[['Red','#d81e0c',.340,.060],['Yellow','#ffb700',.300,.040],['White','#ffffff',0,0],['Black','#1a202b',.420,.180],['Green','#138a2c',.360,.080],['Purple','#7527c4',.400,.120],['Orange','#fb6204',.340,.050],['Pink','#fb4f97',.320,.060]];
+const NAMES=[],TINT=[],HUE=[],hues=h=>Array.isArray(h)&&h.length===4&&h.every(k=>Number.isInteger(k)&&k>=0&&k<PAINTS.length)&&new Set(h).size===4,dye=h=>{(hues(h)?h:[0,1,2,3]).forEach((k,p)=>{HUE[p]=k;NAMES[p]=PAINTS[k][0];TINT[p]=PAINTS[k][1]})};
+let portrait=null,diePic=null;try{dye(JSON.parse(localStorage.getItem('bermuda-paints')))}catch(e){dye()}
+const ORDER=['you','cpu','off'],LABEL={you:'You',cpu:'Bot',off:'Off',pal:'Friend',open:'Open',away:'Away'};
+
+/* ---------- playing with friends: an invite is the page's own address with an eight-letter code after a # ---------- */
+const LETTERS='ABCDEFGHJKMNPQRSTUVWXYZ23456789',INVITE=(/^#([A-HJ-KM-NP-Z2-9]{8})$/.exec(location.hash)||[])[1]||'',MET=typeof RTCPeerConnection==='function'&&!!(window.crypto&&crypto.subtle)&&!window.claude;
+const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},write=(k,v)=>{try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+/* the secret that proves a seat is yours stays on this phone */
+const keys=()=>read('bermuda-seats')||{},keep=(code,key)=>{const k=keys();delete k[code];if(key)k[code]=key;write('bermuda-seats',Object.fromEntries(Object.entries(k).slice(-6)))};
+/* while a friends' game is on, net holds the line to the referee; at any other time it is null */
+let net=null;
+/* ---------- the map: three ports that supply goods, two markets that buy them, and the lanes between ---------- */
+const CATCH=2.050,GOAL=CHART.goal,ROOM=2,SPURT=2,DRAG=2,FEE=CHART.fee||10,LOWBID=k=>Math.ceil(PRICE[k]/2)/* what pirates pay: half the market price, in whole dollars */,/* how many goes a storm keeps a ship: just the one where each player starts with a single ship; and how many rounds it keeps the police */LOST=CHART.fleet.length>1?5:1,AWOL=5,RANSOM=5,SUNK=3,PRICE={oil:10,banana:2,coffee:3,sugar:20},WORD={banana:'bananas',coffee:'coffee',oil:'oil',sugar:'sugar'},/* a night chart: the police, how far they sail a round and what they fine; what a new ship costs, and how many a player may have */NIGHT=!!CHART.night,POLICE=CHART.police||0,BEAT=CHART.beat||0,TICKET=5,BOAT=CHART.boat||0,MOST=3,/* the great white, and how often it goes for a ship within its reach: two times in five */SHARK=CHART.shark||0,BITE=.4;
+const PAY={oil:PRICE.oil/2.500,banana:PRICE.banana/2.500,coffee:PRICE.coffee/2.500,sugar:PRICE.sugar/2.500};/* PAY is what a bot reckons a cargo is worth */
+const worth=b=>b.hold.reduce((t,k)=>t+PAY[k],0),finest=b=>[...b.hold].sort((x,y)=>PAY[y]-PAY[x])[0],drop=(b,k)=>b.hold.splice(b.hold.indexOf(k),1),cap=b=>b.tank?ROOM*2:ROOM,/* how many it loads at one call, and how many it can seize from another ship */take=b=>b.tank?ROOM*2:b.fast||CHART.fill?ROOM:1,seize=b=>b.tank?ROOM*2:CHART.fill?ROOM:1,/* a speedster sails further than it rolled, a heavy tanker less far, but always a step */legs=(b,n)=>Math.max(1,n+(b.fast?SPURT:0)-(b.tank?DRAG:0)),plain=b=>!b.tank&&!b.fast,/* some yards will do both jobs on one ship */fits=b=>CHART.both?!b.tank||!b.fast:plain(b),kit=b=>b.tank?'t':b.fast?'f':'',KIT={t:'Tanker',f:'Speedster','':'Ship'},haul=(b,n)=>[...b.hold].sort((x,y)=>PAY[y]-PAY[x]).slice(0,Math.max(0,n)),listed=b=>b.hold.map(k=>WORD[k]).join(' and ')||'nothing';
+/* the chart now on the table, from maps.js: its ports, crossroads, headings and lanes */
+const PORTS=CHART.ports.map(([x,z,ox,oz,kind,stock=0,n=3])=>({x,z,ox,oz,kind,stock,n,pays:kind==='market'?1:0,turn:-Math.atan2(oz,ox)})),CROSS=Object.fromEntries(Object.entries(CHART.cross).map(([k,v])=>[k,[...v]])),HEAD=CHART.head,LANES=CHART.lanes,FORK=CHART.fork,CREWS=CHART.pirates||0,STORMS=CHART.storms;
+/* the pirates' own waters, a volcano, and oil on the sea, on the charts that have them */
+const BAY=CHART.bay&&{...CHART.bay},HILL=CHART.volcano&&{...CHART.volcano},SLICK=CHART.slick&&{...CHART.slick};
+const DOCKS=PORTS.map((_,i)=>i),SLOTS=n=>[...Array(n).keys()].sort((a,b)=>Math.abs(a-(n-1)/2)-Math.abs(b-(n-1)/2)||b-a);
+
+let G,phase='cover',token=0,speed=1,sound=true,OPTS=[],aimers=null,aiming=0;
+const fresh=()=>({seats:['you','cpu','cpu','off'],boats:[],cash:[0,0,0,0],turn:0,first:0,tri:[0,6.300],wet:0,more:[],hold:[0,0,0],die:null,stock:PORTS.map(P=>P.stock),last:null,dice:null,over:null,pirate:Array(CREWS).fill(0),aim:[],cops:[],shark:null,map:CHART.id});
+/* the game under way, kept as it stood when the last go began, for Continue */
+let kept=null;const save=()=>{if(net)return;kept=JSON.stringify(G);try{localStorage.setItem(KEY,kept)}catch(e){}},going=()=>{try{const s=JSON.parse(kept);return s&&s.seats&&s.boats&&s.cash&&s.boats.length&&s.over==null?s:null}catch(e){return null}};
+const seated=()=>[0,1,2,3].filter(p=>G.seats[p]!=='off'),mine=()=>G.seats[G.turn]==='you',fleet=p=>G.boats.filter(b=>b.p===p),afloat=p=>fleet(p).filter(b=>!b.gone);
