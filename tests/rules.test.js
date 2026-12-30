@@ -167,6 +167,10 @@ test('every stamp matches its file, so that a phone never mixes old files with n
   assert.deepEqual(require('../tools/stamp.js'), [], 'out of date: run `node tools/stamp.js`');
   assert.deepEqual([...file('index.html').matchAll(/(?:src|href)="((?:js\/(?!lib\/)|css\/)[^"]*)"/g)].map(m => m[1]).filter(name => !/\?v=\w{10}$/.test(name)), [], 'files with no stamp');
 });
+/* two scripts may each have a function of the same name without a word of complaint, and the later one quietly takes the place of the earlier. Inside a strict block it is an error */
+test('one after another, the files of the solo game never use a name twice', () => {
+  assert.doesNotThrow(() => new vm.Script(`'use strict';{${['js/maps.js', ...SOLO].map(file).join('\n')}\n}`));
+});
 test('the page loads every file of the solo game, and everything it asks for is there', () => {
   assert.deepEqual([...SOLO].sort(), fs.readdirSync(path.join(__dirname, '..', 'js/game')).map(name => 'js/game/' + name).sort());
   const asked = [...file('index.html').matchAll(/(?:src|href)="([^"?#]+)/g)].map(m => m[1]), icons = JSON.parse(file('manifest.webmanifest')).icons.map(i => i.src);

@@ -131,12 +131,12 @@ function band(){if(!ac||!music||tune)return;
   if(!tape){if(fetching)return;fetching=true;fetch('audio/music.mp3').then(r=>{if(!r.ok)throw r;return r.arrayBuffer()}).then(b=>new Promise((yes,no)=>ac.decodeAudioData(b,yes,no))).then(t=>{tape=t;band()}).catch(()=>{}).then(()=>{fetching=false});return}
   const b=ac.createBufferSource();tune=ac.createGain();tune.gain.value=0;b.buffer=tape;b.loop=true;b.loopStart=TURN;b.loopEnd=TURN+Math.round(ROUND*tape.sampleRate)/tape.sampleRate;b.connect(tune).connect(ac.destination);b.start(0,TURN);tune.gain.setTargetAtTime(HUM,ac.currentTime,.600)}
 function hush(on){music=!on;try{localStorage.setItem('bermuda-music',music?'1':'0')}catch(e){}if(tune)tune.gain.setTargetAtTime(music?HUM:0,ac.currentTime,.080);else band()}
-function wake(){try{if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;rig(new C())}if(ac.state!=='running')ac.resume().catch(()=>{});awake=true;
+function rouse(){try{if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;rig(new C())}if(ac.state!=='running')ac.resume().catch(()=>{});awake=true;
   if(!sea){sea=ac.createGain();sea.gain.value=0;sea.connect(out);airs()}band()}catch(e){}}
 /* phones cut a page's sound when it is left, and sometimes never truly give it back: it stays "interrupted", or says it is running while its clock stands still. So it is checked on every return, and if it is dead it is thrown away and a new one is made at the next touch */
 let dead=false,afresh=()=>{};const nap=ms=>new Promise(r=>setTimeout(r,ms));
 async function listen(){if(!ac||!awake||document.hidden)return;const was=ac;try{if(was.state!=='running')was.resume().catch(()=>{})}catch(e){}await nap(350);if(ac!==was||document.hidden)return;const t=was.currentTime;await nap(250);if(ac===was&&!document.hidden)dead=was.state!=='running'||was.currentTime===t}
-function touched(){if(dead&&ac){dead=false;const old=ac;ac=null;sea=null;sheets=null;tune=null;nextBoom=0;try{old.close().catch(()=>{})}catch(e){}wake();afresh()}else wake();if(ac&&ac.state!=='running')setTimeout(listen,60)}
+function touched(){if(dead&&ac){dead=false;const old=ac;ac=null;sea=null;sheets=null;tune=null;nextBoom=0;try{old.close().catch(()=>{})}catch(e){}rouse();afresh()}else rouse();if(ac&&ac.state!=='running')setTimeout(listen,60)}
 for(const k of ['pointerup','touchend','click','keydown'])document.addEventListener(k,touched,true);
 document.addEventListener('visibilitychange',()=>{if(!ac||!awake)return;if(document.hidden)try{ac.suspend().catch(()=>{})}catch(e){}else listen()});for(const k of ['pageshow','focus'])addEventListener(k,()=>listen());
 const lap=on=>{if(sea)sea.gain.setTargetAtTime(on?1:0,ac.currentTime,.800)};
