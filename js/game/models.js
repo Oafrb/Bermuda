@@ -16,7 +16,13 @@ const weld=list=>{const p=[],n=[];for(const [g,m] of list){const q=(g.index?g.to
 const paint=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'));const t=new T3.CanvasTexture(c);t.wrapS=t.wrapT=T3.RepeatWrapping;t.anisotropy=8;return t};
 
 /* cargo, in miniature: steel oil drums, printed coffee sacks, crates of bananas */
-const DRUM=new T3.CylinderGeometry(.160,.160,.440,12),RIB=new T3.CylinderGeometry(.171,.171,.046,12),LID=new T3.CylinderGeometry(.125,.125,.020,12),CRATE=new T3.BoxGeometry(.500,.120,.480),NANA=(()=>{const g=new T3.TorusGeometry(.215,.058,6,10,PI*.640);g.rotateZ(-PI*.320);g.rotateX(-PI/2);g.translate(-.205,0,0);return g})();
+const DRUM=new T3.CylinderGeometry(.160,.160,.440,12),RIB=new T3.CylinderGeometry(.171,.171,.046,12),LID=new T3.CylinderGeometry(.125,.125,.020,12);
+/* a banana lying on its side: a bent tube, fat in the middle and drawn in to a stem at one end and a tip at the other. fat thickens it, for its outline */
+const nana=(ends,fat=0)=>{const p=[],ix=[],N=6;ends.forEach(([t,r],i)=>{const a=t*.800,R=.240;for(let k=0;k<N;k++){const u=k/N*2*PI,q=R+Math.cos(u)*(r+fat);p.push(q*Math.cos(a)-.200,Math.sin(u)*(r+fat),q*Math.sin(a));if(i){const c=i*N+k,d=i*N+(k+1)%N;ix.push(c-N,d-N,c,d-N,d,c)}}});
+    const cap=(o,flip)=>{for(let k=1;k<N-1;k++)ix.push(o,...(flip?[o+k,o+k+1]:[o+k+1,o+k]))};cap(0,1);cap((ends.length-1)*N);const g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();return g},
+  PEEL=[[-.930,.019],[-.720,.036],[-.350,.049],[.050,.051],[.450,.046],[.780,.027],[.900,.015]],NANA=nana(PEEL),NANAK=nana([[-1.160,.013],...PEEL,[.970,.010]],.012),STEM=nana([[-1.150,.015],[-.900,.017]]),NIB=nana([[.870,.017],[.960,.010]]);
+/* how much higher a crate of bananas stands on top of another: its floor rests on the corner posts of the one below, clear of the fruit */
+const CRATEUP=.210;
 const SACK=(()=>{const g=new T3.BoxGeometry(.600,.240,.420,8,4,6),p=g.attributes.position;for(let i=0;i<p.count;i++){const u=p.getX(i)/.300,w=p.getZ(i)/.210;p.setY(i,p.getY(i)*(.300+.700*Math.sqrt((1-u**4*.98)*(1-w**4*.98))));p.setX(i,p.getX(i)*(.910+.090*w*w));p.setZ(i,p.getZ(i)*(.860+.140*u*u))}g.computeVertexNormals();return g})();
 const burlap=(g,w,h)=>{g.fillStyle='#ecd4a2';g.fillRect(0,0,w,h);g.fillStyle='rgba(140,96,44,.22)';for(let i=0;i<w;i+=4)g.fillRect(i,0,1.500,h);for(let i=0;i<h;i+=4)g.fillRect(0,i,w,1.500)};
 const jute=paint(32,32,g=>burlap(g,32,32)),print=paint(120,84,g=>{burlap(g,120,84);g.fillStyle='#2f6d92';g.fillRect(12,0,7,84);g.fillRect(101,0,7,84);g.translate(60,42);g.rotate(-.500);g.fillStyle='#45240f';g.beginPath();g.ellipse(0,0,29,20,0,0,7);g.fill();g.strokeStyle='#f0dcb0';g.lineWidth=5;g.beginPath();g.moveTo(-27,3);g.bezierCurveTo(-9,-13,9,13,27,-3);g.stroke()});
@@ -26,7 +32,11 @@ function unit0(kind,up){const o=new T3.Group(),add=(q,x,y,z,rx=0,ry=0,rz=0)=>{q.
   if(kind==='oil'){const d=new T3.Group();d.add(lined(DRUM,lam(0x3f86ad),1.260,1.120,1.260));for(const y of [-.195,-.066,.066,.195]){const m=mesh(RIB,lam(Math.abs(y)>.1?0xffd238:0x2c6485));m.position.y=y;d.add(m)}if(up){const l=mesh(LID,lam(0x6fb0d0));l.position.y=.222;d.add(l);const b=mesh(new T3.CylinderGeometry(.036,.036,.030,8),lam(NAVY));b.position.set(.060,.240,0);d.add(b)}add(d,0,up?.230:.165,0,0,0,up?0:PI/2)}
   else if(kind==='coffee')add(lined(SACK,SACKM,1.140,1.260,1.190),0,.125,0);
   else if(kind==='sugar')add(lined(SACK,SUGARM,1.140,1.260,1.190),0,.125,0);
-  else{add(lined(CRATE,lam(0x8a5528),1.140,1.300,1.150),0,.060,0);for(const k of [-1,0,1])add(lined(NANA,lam(0xffe23c),1.260,1.300,1.140),.155*k+.030,.180,0);add(mesh(new T3.BoxGeometry(.440,.060,.075),lam(0x5a3a18)),0,.200,-.200)}
+  else{const box=(x,y,z,l,h,w,c)=>add(mesh(new T3.BoxGeometry(l,h,w),lam(c)),x,y,z),rim=(x,y,z,l,h,w)=>add(new T3.Mesh(new T3.BoxGeometry(l,h,w),dark),x,y,z);
+    /* a shallow crate on four feet, which lift it over the rim of a ship's hold, with the fruit laid side by side */
+    for(const x of [-.137,.137])for(const z of [-.120,.120])box(x,.025,z,.050,.050,.050,0x5a3a18);box(0,.076,0,.460,.052,.400,0x6b4423);box(0,.103,0,.450,.006,.390,0x7d4a22);rim(0,.092,0,.536,.104,.476);
+    for(const k of [-1,1]){for(const [y,c] of [[.069,0x8a5528],[.115,0xa56a34]]){box(0,y,k*.209,.410,.038,.022,c);box(k*.239,y,0,.022,.038,.350,c)}for(const z of [-.197,.197]){box(k*.227,(.050+CRATEUP+.050)/2,z,.040,CRATEUP,.040,0x8a5528);rim(k*.227,(.050+CRATEUP+.050)/2,z,.064,CRATEUP,.064)}}
+    for(const k of [-1,0,1]){const x=k*.132;add(mesh(NANA,lam(0xffe23c)),x,.154,0);add(mesh(STEM,lam(0x8f9a3a)),x,.154,0);add(mesh(NIB,lam(0x4a3018)),x,.154,0);add(new T3.Mesh(NANAK,dark),x,.154,0)}}
   return o}
 /* a working ship's outline: square in the stern and full in the beam almost to the bow, so there is deck for two whole cargoes */
 const shipPath=(c,L,B)=>{c.moveTo(-L*.5,-B*.38);c.lineTo(-L*.5,B*.38);c.quadraticCurveTo(-L*.47,B*.5,-L*.34,B*.5);c.lineTo(L*.150,B*.5);c.quadraticCurveTo(L*.360,B*.440,L*.5,0);c.quadraticCurveTo(L*.360,-B*.440,L*.150,-B*.5);c.lineTo(-L*.34,-B*.5);c.quadraticCurveTo(-L*.47,-B*.5,-L*.5,-B*.38)};
