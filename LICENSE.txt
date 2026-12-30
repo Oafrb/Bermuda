@@ -12,4 +12,5 @@ Some files in this repository were made by other people and stay under their
 own terms, which this notice does not change:
 
 - three.min.js and peerjs.min.js: see the third-party-licenses folder
-- fonts/TreasureMapDeadhand.ttf: see fonts/CREDIT.txt
+- music.mp3: see third-party-licenses/music.txt
+- fonts/BermudaFell-Italic.woff2: see fonts/OFL.txt

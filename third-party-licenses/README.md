@@ -1,6 +1,6 @@
-# Other people's code in Bermuda
+# Other people's work in Bermuda
 
-These notices cover only the libraries below, not the game. The game's own terms are in `LICENSE.txt`.
+These notices cover only the libraries and music below, not the game. The game's own terms are in `LICENSE.txt`.
 
 | File in the game | Contains | Licence | Notice |
 | --- | --- | --- | --- |
@@ -10,3 +10,4 @@ These notices cover only the libraries below, not the game. The game's own terms
 | | webrtc-adapter | BSD 3-Clause | `webrtc-adapter.txt` |
 | | sdp | MIT | `sdp.txt` |
 | | eventemitter3 | MIT | `eventemitter3.txt` |
+| `music.mp3` | "Caribbean Beach" by Music_For_Videos, edited | Pixabay Content License | `music.txt` |
