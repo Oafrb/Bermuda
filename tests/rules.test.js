@@ -122,6 +122,17 @@ test('a storm keeps a ship for one go where players start with one ship, and for
   for (const map of MAPS) { const page = open(map); assert.equal(page.inside('LOST'), ['mayhem', 'night', 'lesson'].includes(map) ? 1 : 5, map); assert.equal(page.inside('AWOL'), 5, map); }
 });
 test('those games had everything in them', () => { for (const k of ['die', 'sail', 'aim', 'wind', 'luck', 'raid', 'offer', 'mood', 'yard', 'rocks', 'beam', 'caught', 'caught beside the police', 'police lost', 'new ship', 'held by an anchor', 'sold for double', 'out of turns', 'a deadly bot', 'shark', 'sunk by the shark']) assert.ok(seen[k], 'nothing of this kind happened: ' + k); });
+test('the shipyard costs what the maps can earn, and both sides know as many colours', () => {
+  const page = open('bermuda'), all = JSON.parse(page.inside('JSON.stringify(WARES)')); assert.equal(Object.values(all).flat().reduce((t, w) => t + w[1], 0), 3 * MAPS.filter(m => m !== 'lesson').length);
+  assert.equal(page.inside('PAINTS.length'), page.referee('PAINTS')); assert.deepEqual([all.f.length, all.s.length], [7, 7], 'an outfit is written as seven times the flag and the sticker');
+  for (const kind of ['FLAGS', 'STICKERS']) for (const [name, , rows] of JSON.parse(page.inside(`JSON.stringify(${kind})`)).slice(1)) assert.ok(rows.length === (kind === 'FLAGS' ? 8 : 9) && rows.every(l => l.length === (kind === 'FLAGS' ? 12 : 9) && /^[.rwkybtogpl]+$/.test(l)), name);
+});
+test('friends see how each ship is dressed', async () => {
+  const { Room, newKey } = open('banana').Referee, key = newKey(), line = () => ({ got: [], say(m) { this.got.push(m); }, bye() { } }), last = l => l.got.filter(m => m.t === 'state').pop().wear;
+  const room = new Room(await Room.fresh(key), () => { }), host = line(), guest = line(); await room.admit(host, JSON.stringify({ t: 'hi', key })); await room.admit(guest, '{"t":"join"}');
+  room.hear(guest, '{"t":"wear","n":10}'); assert.deepEqual([...last(host)], [0, 10, 0, 0]); for (const n of [49, -1, 1.5, '"3"', null]) room.hear(guest, `{"t":"wear","n":${n}}`); assert.deepEqual([...last(host)], [0, 10, 0, 0]);
+  room.hear(guest, '{"t":"leave"}'); assert.deepEqual([...last(host)], [0, 0, 0, 0]);
+});
 test('every map has the same lanes on every screen', () => {
   for (const map of MAPS) for (const long of [1.12, 1.5]) {
     const page = open(map, tall(long)), M = page.Referee.MAP;
