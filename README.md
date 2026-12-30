@@ -81,6 +81,7 @@ Some strict office or school networks block direct links.
 | `lesson.js` | What the tutorial says |
 | `screen.js` | Fitting the board to the screen, each frame, the guide |
 | `touch.js` | Taps and buttons, choosing paint and dice, leaving and resuming |
+| `drydock.js` | The dry dock at the shipyard: workshop, stilts under the ship, swinging lamp |
 | `shipyard.js` | The shipyard in the menu: flags, stickers, spending stars |
 | `charts.js` | Choosing a map, setting up a new game |
 | `online.js` | Playing with friends |
