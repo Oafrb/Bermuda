@@ -129,6 +129,19 @@ test('the shipyard costs what the maps can earn, and both sides know as many col
   assert.equal(page.inside('PAINTS.length'), page.referee('PAINTS')); assert.deepEqual([all.f.length, all.s.length], [7, 7], 'an outfit is written as seven times the flag and the sticker');
   for (const kind of ['FLAGS', 'STICKERS']) for (const [name, , rows] of JSON.parse(page.inside(`JSON.stringify(${kind})`)).slice(1)) assert.ok(rows.length === (kind === 'FLAGS' ? 8 : 9) && rows.every(l => l.length === (kind === 'FLAGS' ? 12 : 9) && /^[.rwkybtogpl]+$/.test(l)), name);
 });
+test('stars unlock the ships one after another, bots know what the map says, and friends know them all', async () => {
+  const page = open('mayhem'), store = {}, see = code => JSON.parse(page.inside(`JSON.stringify(${code})`)); page.inside(STEADY);
+  Object.assign(page.localStorage, { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } });
+  page.inside("G=fresh();G.seats=['you','cpu','cpu','off'];G.boats=[{p:0,hold:[]},{p:1,hold:[]}]"); const win = (...n) => { store['bermuda-stars'] = JSON.stringify(Object.fromEntries(n.map((v, i) => [MAPS[i], v]))); };
+  for (const [won, open] of [[[], []], [[1], []], [[2], [0]], [[3, 1], [0]], [[3, 2], [0, 1]], [[3, 3, 3], [0, 1, 4]], [[3, 3, 3, 3, 2], [0, 1, 4, 5]]]) { win(...won); assert.deepEqual(see('jobs(G.boats[0])'), open, won.join()); assert.deepEqual(see('jobs(G.boats[1])'), [0, 1], 'a bot on the fourth map'); }
+  assert.deepEqual([...page.referee("jobs({p:0},{seats:['human','bot']})")], [0, 1, 4, 5]); assert.deepEqual([...page.referee("jobs({p:1},{seats:['human','bot']})")], [0, 1]);
+  assert.deepEqual([...MAPS.map(m => open(m).CHART.tier || 0)], [0, 0, 0, 2, 0, 0, 3, 4, 4, 0], 'no fewer from one map with a yard to the next');
+});
+test('a win says which ships it has unlocked', async () => {
+  const page = open('bermuda'), store = { 'bermuda-stars': '{"banana":1}', 'bermuda-won': '["banana"]' }; page.inside(STEADY.replace(/;win=async.*?ended=true}/, ''));
+  Object.assign(page.localStorage, { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } });
+  page.inside("finale=(p,o)=>{window.told1=o.opens};G=fresh();G.seats=['you','cpu','off','off']"); await page.inside('win(0)'); assert.deepEqual([...page.told1], ['Tanker']); await page.inside('win(0)'); assert.deepEqual([...page.told1], []);
+});
 test('friends see how each ship is dressed', async () => {
   const { Room, newKey } = open('banana').Referee, key = newKey(), line = () => ({ got: [], say(m) { this.got.push(m); }, bye() { } }), last = l => l.got.filter(m => m.t === 'state').pop().wear;
   const room = new Room(await Room.fresh(key), () => { }), host = line(), guest = line(); await room.admit(host, JSON.stringify({ t: 'hi', key })); await room.admit(guest, '{"t":"join"}');
