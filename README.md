@@ -42,6 +42,7 @@ Some strict office or school networks block direct links.
 - `maps.js`: the nine maps, as plain data
 - `referee.js`: the rules, the private room and the locked line between phones
 - `sea.jpg`, `isles.jpg`: artwork
+- `app/`: the versions to download, for Android and computers
 - `music.mp3`: the background music, "Caribbean Beach" by Music_For_Videos from Pixabay (see `third-party-licenses/music.txt`), cut to loop without a gap. If you replace it, change `TURN` and `ROUND` in `game.js` to match
 - `three.min.js` (three.js) and `peerjs.min.js` (PeerJS): 3D drawing and linking phones, both open source (notices in `third-party-licenses/`)
 - `tests/`: checks that solo and online games follow the same rules

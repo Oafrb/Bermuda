@@ -6,7 +6,7 @@ let portrait=null,diePic=null;try{dye(JSON.parse(localStorage.getItem('bermuda-p
 const ORDER=['you','cpu','off'],LABEL={you:'You',cpu:'Bot',off:'Off',pal:'Friend',open:'Open',away:'Away'};
 
 /* ---------- playing with friends: an invite is the page's own address with an eight-letter code after a # ---------- */
-const LETTERS='ABCDEFGHJKMNPQRSTUVWXYZ23456789',INVITE=(/^#([A-HJ-KM-NP-Z2-9]{8})$/.exec(location.hash)||[])[1]||'',MET=typeof RTCPeerConnection==='function'&&!!(window.crypto&&crypto.subtle)&&!window.claude;
+const LETTERS='ABCDEFGHJKMNPQRSTUVWXYZ23456789',INVITE=(/^#([A-HJ-KM-NP-Z2-9]{8})$/.exec(location.hash)||[])[1]||'',MET=typeof RTCPeerConnection==='function'&&!!(window.crypto&&crypto.subtle)&&!window.claude,/* the paid app, where there is one: a page let in by app/desktop or app/android */APP=window.BermudaApp;
 const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},write=(k,v)=>{try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 /* the secret that proves a seat is yours stays on this phone */
 const keys=()=>read('bermuda-seats')||{},keep=(code,key)=>{const k=keys();delete k[code];if(key)k[code]=key;write('bermuda-seats',Object.fromEntries(Object.entries(k).slice(-6)))};
@@ -1710,7 +1710,7 @@ function friends(){const kept=read('bermuda-hosting-2'),mine=!!kept&&kept.code==
     show(){G.seats=line.phase==='lobby'?line.who.map((w,p)=>w==='human'?p===line.you?'you':line.here[p]?'pal':'away':w==='bot'?'cpu':w):line.seats();if(!$('#cover').hidden)drawCover();else{chips();if(phase==='over'&&G.over!==null&&!$('#win').hidden&&!!$('#retry')!==line.boss())finale(G.over)}},
     hear(m){
       if(m.t==='seat'&&/^[0-9a-f]{48}$/.test(m.key))keep(INVITE,m.key);
-      else if(m.t==='state'){if(m.v!==19){let once;try{once=sessionStorage.getItem('bermuda-new');sessionStorage.setItem('bermuda-new','1')}catch(e){once=1}if(!once)return location.reload();return line.lose('Please reload the page')}
+      else if(m.t==='state'){if(m.v!==19){let once;try{once=sessionStorage.getItem('bermuda-new');sessionStorage.setItem('bermuda-new','1')}catch(e){once=1}if(!once)return location.reload();return line.lose(APP?'Please update the game':'Please reload the page')}
         const mapped=k=>{if(!MAPS.some(M=>M.id===k)||k===CHART.id)return false;let once;try{once=sessionStorage.getItem('bermuda-laid')===k;sessionStorage.setItem('bermuda-laid',k);localStorage.setItem('bermuda-map',k)}catch(e){once=true}if(once)return false;location.reload();return true};if(mapped(m.map))return;try{sessionStorage.removeItem('bermuda-laid')}catch(e){}
         state='in';tries=0;Object.assign(line,{you:m.you,host:m.host,who:m.who,here:m.on,count:m.i+m.tape.length});dye(m.paint);
         if(m.phase==='lobby'){line.phase='lobby';if($('#cover').hidden){halt();G=fresh();showcase()}return line.show()}line.load(m)}
@@ -1735,15 +1735,15 @@ function friends(){const kept=read('bermuda-hosting-2'),mine=!!kept&&kept.code==
       if(p!==undefined){if(line.boss()&&+p!==line.you)line.tell({t:'seat',p:+p})}
       else if(id==='play'){if(state==='lost')return away('');if(state==='in'){if(line.ready())line.tell({t:'start'});return}tries=0;line.connect(true)}
       else if(id==='retry'){if(phase==='over'&&line.boss())line.tell({t:'again'})}
-      else if(id==='share'){const url=location.href;try{if(navigator.share)await navigator.share({title:'Bermuda',text:'Play Bermuda with me. Code '+INVITE,url});else{await navigator.clipboard.writeText(url);line.sent='Copied'}}catch(e){}drawCover()}
+      else if(id==='share'){const url=location.href;try{/* an app has no web address to send, so it sends the code */if(APP){const say='Play Bermuda with me. Code '+INVITE;if(APP.share)APP.share(say);else{await navigator.clipboard.writeText(say);line.sent='Copied'}}else if(navigator.share)await navigator.share({title:'Bermuda',text:'Play Bermuda with me. Code '+INVITE,url});else{await navigator.clipboard.writeText(url);line.sent='Copied'}}catch(e){}drawCover()}
       else{if(state==='in')line.tell({t:'leave'});if(ws){ws.onclose=null}keep(INVITE);if(mine)write('bermuda-hosting-2',null);setTimeout(()=>away(''),500)}}};
   /* a quiet line is checked now and then, and at once when the phone wakes */
   setInterval(()=>{if(!ws||ws.readyState!==1)return;if(!mine&&Date.now()-heard>16000)return ws.close();ws.send('ping')},5000);
-  let lamp=null;const lit=async()=>{try{if(!document.hidden&&(!lamp||lamp.released))lamp=await navigator.wakeLock?.request('screen')}catch(e){}};
+  let lamp=null;const lit=async()=>{try{APP?.awake?.();if(!document.hidden&&(!lamp||lamp.released))lamp=await navigator.wakeLock?.request('screen')}catch(e){}};
   const wake=()=>{if(document.hidden||state==='lost'||state==='invited')return;/* keep the screen on while a friends' game is up */lit();door?.wake?.();if(mine)return;if(!ws){tries=0;line.connect()}else if(ws.readyState===1){const was=heard;ws.send('ping');const w=ws;setTimeout(()=>{if(w===ws&&heard===was&&w.readyState===1){w.onclose({code:0});w.close()}},3500)}};
   document.addEventListener('visibilitychange',wake);addEventListener('online',wake);addEventListener('pointerup',()=>{if(!lamp||lamp.released)lit()});return line}
 /* the button appears only where phones can be linked */
-if(!INVITE&&MET&&/^https?:$/.test(location.protocol)){$('#mates').hidden=false}
+if(!INVITE&&MET&&(APP||/^https?:$/.test(location.protocol))){$('#mates').hidden=false}
 
 /* ---------- boot: carry on with a saved game if there is one ---------- */
 function boot(d){if(INVITE){const held=read('bermuda-hosting-2'),want=held&&held.code===INVITE&&held.r&&(held.r.map||'bermuda');if(want&&want!==CHART.id&&MAPS.some(M=>M.id===want)){try{localStorage.setItem('bermuda-map',want)}catch(e){}if(localStorage.getItem('bermuda-map')===want)return location.reload()}G=fresh();net=friends();$('#mates').hidden=false;$('#new').textContent=(read('bermuda-hosting-2')||{}).code===INVITE?'End game':'Leave game';showcase();return net.connect(flag('')===INVITE)}try{kept=d&&d.game?JSON.stringify(d.game):localStorage.getItem(KEY)}catch(e){}
