@@ -918,12 +918,21 @@ const gull0=part=>{const o=new T3.Group(),W=0xfffaf0,S=0xa9bac6,K=0x2a3440,Y=0xf
 /* where a gull can land: [x, y, z] on something solid, a patch of open water, or the buoy */
 const PERCHES=(()=>{const list=[{buoy:1}];PORTS.forEach(P=>{const on=(x,y,z)=>{const q=P.spot(x,z);list.push({x:q[0],y,z:q[1]})};if(P.kind==='yard')for(const z of [-.500,.900])on(1.600,1.625,z);else if(P.goods)on(-.150,1.310,-.700)});for(const [P,x,z,h] of posts)if(x===.800){const q=P.spot(x,z);list.push({x:q[0],y:h-.050,z:q[1]})}
     const dry=list.length,line=LANE.flatMap(c=>c.line.filter((_,i)=>i%4===0));for(let x=-7;x<=7.010;x+=.700)for(let z=TOP+.700;z<=END-.300;z+=.700){const off=(a,b)=>Math.hypot(a-x,b-z);if(RESTS.every(q=>off(q.x,q.z)>q.r+.900)&&off(FLOAT.o.position.x,FLOAT.o.position.z)>1.300&&(!SLICK||((x-SLICK.x)/SLICK.rx)**2+((z-SLICK.z)/SLICK.rz)**2>1.500)&&line.every(q=>off(q[0],q[1])>1.150))list.push({x,y:0,z,wet:1})}return{dry:list.slice(0,dry),wet:list.slice(dry)}})();
-const roost=V(0,0,0),perchAt=s=>s.buoy?FLOAT.hull.localToWorld(roost.set(0,.790,0)):roost.set(s.x,s.wet?.020+(CALM?0:.026*Math.sin(clock*1.700+s.x*3+s.z)):s.y,s.z);
+/* and, now and then, the bow of a ship lying still at sea; in dock the bow is under the quay. A gull there rides along with every nod of the hull */
+const BOW={'':[.740,.400],t:[.740,.380],f:[.800,.340]},DECKS=[...Array(12)].map((_,i)=>({boat:i,x:0,y:0,z:0})),
+  astir=s=>{const m=models[s.boat],b=G.boats[s.boat];return !m||!b||b.gone||b.port!=null||!m.visible||picked===b||air.has(b.id)||m.position.y>.150||m.scale.x<1},
+  bowOf=s=>{const m=models[s.boat],b=G.boats[s.boat];if(m&&b){const [x,y]=BOW[kit(b)];m.body.updateWorldMatrix(true,false);m.body.localToWorld(roost.set(x,y,0));s.x=roost.x;s.y=roost.y;s.z=roost.z}return roost.set(s.x,s.y,s.z)};
+/* a gull that settles on the water, or springs off it, leaves two tiny rings that widen and are gone */
+const RINGLETS=[...Array(6)].map(()=>{const q=new T3.Mesh(new T3.PlaneGeometry(1,1),new T3.MeshBasicMaterial({map:RING,transparent:true,depthWrite:false}));q.rotation.x=-PI/2;q.position.y=.050;q.renderOrder=2;q.visible=false;q.userData.t=9;scene.add(q);return q}),
+  wavelet=(x,z)=>{if(!CALM)for(const late of [0,.200]){const q=RINGLETS.reduce((a,b)=>b.userData.t>a.userData.t?b:a);q.userData.t=-late;q.position.x=x;q.position.z=z}},
+  widen=dt=>{for(const q of RINGLETS){const t=q.userData.t=Math.min(9,q.userData.t+dt/.950);q.visible=t>=0&&t<1;if(q.visible){q.scale.setScalar(.300+.750*(1-(1-t)**2));q.material.opacity=.600*(1-t)}}};
+const roost=V(0,0,0),perchAt=s=>s.boat>=0?bowOf(s):s.buoy?FLOAT.hull.localToWorld(roost.set(0,.790,0)):roost.set(s.x,s.wet?.020+(CALM?0:.026*Math.sin(clock*1.700+s.x*3+s.z)):s.y,s.z);
 /* everything a gull minds: a ship under way, pirates included, a die in the air, and a storm however still it is */
 const SCARES=[];function alarms(dt){SCARES.length=0;const add=(p,r)=>SCARES.push([p.x,p.z,r]);for(const m of [...models,...CREW,...COPS]){const p=m.position,w=m.userData.near??={x:p.x,z:p.z},d=Math.hypot(p.x-w.x,p.z-w.z);w.x=p.x;w.z=p.z;if(m.visible&&d>.350*dt)add(p,2.100)}if(rolling)add(dice[0].position,2.300);for(const e of EYE)if(e.visible)add(e.position,2.900)}
 const scary=(x,z,more=0)=>SCARES.some(([a,b,r])=>Math.hypot(a-x,b-z)<r+more);
-/* somewhere free and quiet to land: as often on the water as on something dry */
-function haven(g){const free=s=>{if(s===g.spot||GULLS.some(q=>q.spot===s))return false;const p=perchAt(s);return !scary(p.x,p.z,.900)&&!models.some(m=>m.visible&&Math.hypot(m.position.x-p.x,m.position.z-p.z)<1.100)&&!(dice[0].visible&&Math.hypot(dice[0].position.x-p.x,dice[0].position.z-p.z)<1.700)},some=l=>{const a=l.filter(free);return a.length?a[rnd(a.length)]:null};
+/* somewhere free and quiet to land: as often on the water as on something dry, and about one time in five on a ship at rest */
+function haven(g){const free=s=>{if(s===g.spot||GULLS.some(q=>q.spot===s))return false;const p=perchAt(s);return !scary(p.x,p.z,.900)&&!models.some(m=>m.visible&&Math.hypot(m.position.x-p.x,m.position.z-p.z)<1.100)&&!(dice[0].visible&&Math.hypot(dice[0].position.x-p.x,dice[0].position.z-p.z)<1.700)},some1=a=>a.length?a[rnd(a.length)]:null,some=l=>some1(l.filter(free));
+  if(!CALM&&Math.random()<.220){const s=some1(DECKS.filter(s=>s!==g.spot&&!astir(s)&&!(models[s.boat].work>.150)&&GULLS.every(q=>q.spot!==s)).filter(s=>{const p=perchAt(s);return !scary(p.x,p.z,.900)&&!(dice[0].visible&&Math.hypot(dice[0].position.x-p.x,dice[0].position.z-p.z)<1.700)}));if(s)return s}
   const [a,b]=Math.random()<.5?[PERCHES.wet,PERCHES.dry]:[PERCHES.dry,PERCHES.wet];return some(a)||some(b)}
 /* one flight: up and away from whatever is near, a lazy way round over the sea, and a long glide down to the place chosen */
 function takeOff(g){const to=haven(g);if(!to)return false;const p=g.o.position.clone(),near=SCARES.slice().sort((a,b)=>Math.hypot(a[0]-p.x,a[1]-p.z)-Math.hypot(b[0]-p.x,b[1]-p.z))[0],up=!!g.trip,a=up?-g.face:near?Math.atan2(p.z-near[1],p.x-near[0])+(Math.random()-.5)*.800:Math.random()*2*PI,edge=v=>v.set(clamp(v.x,-7.200,7.200),v.y,clamp(v.z,TOP+.400,END-.200)),way=[p,edge(V(p.x+Math.cos(a)*1.500,Math.max(p.y,up?1.300:p.y+1),p.z+Math.sin(a)*1.500))];
@@ -931,20 +940,20 @@ function takeOff(g){const to=haven(g);if(!to)return false;const p=g.o.position.c
   const last=way[way.length-1],d=Math.hypot(end.x-last.x,end.z-last.z)||1,k=Math.min(1.600,d*.5)/d;way.push(V(end.x+(last.x-end.x)*k,end.y+.750,end.z+(last.z-end.z)*k),end);const line=new T3.CatmullRomCurve3(way,false,'centripetal');
   g.trip={line,long:line.getLength(),at:0,v:up?2.600:1.200,flap:Math.random()*6};g.spot=to;g.fright=-1;return true}
 const aim=V(0,0,0),ahead=V(0,0,0);
-function gulls(dt){alarms(dt);for(const g of GULLS){const {o}=g;
+function gulls(dt){alarms(dt);widen(dt);for(const g of GULLS){const {o}=g;
     if(!g.spot){g.spot=haven(g);if(!g.spot)continue;g.rest=clock+4+g.n*5+Math.random()*8;g.face=Math.random()*2*PI;o.visible=true}
-    if(!g.trip){const p=perchAt(g.spot),wet=!!g.spot.wet;o.position.copy(p);o.position.y+=wet?.070:.166;
+    if(!g.trip){const p=perchAt(g.spot),wet=!!g.spot.wet;o.position.copy(p);o.position.y+=wet?.070:.166;/* the water gives under it as it settles, and lifts it again */if(wet&&g.dip!==undefined){g.dip+=dt;if(g.dip<1.500)o.position.y-=.060*Math.sin(g.dip*9)*Math.exp(-g.dip*3.500)}
       /* a start: each a blink after the last, and one of them cries out */
-      if(g.fright<0&&scary(p.x,p.z))g.fright=clock+Math.random()*.220;if(g.fright>=0&&clock>g.fright||!CALM&&clock>g.rest){const cry=g.fright>=0&&clock>startled+4;if(takeOff(g)){if(cry){startled=clock;play('gull')}if(wet&&!CALM)for(let i=0;i<4;i++)fleck(p.x,.060,p.z,(Math.random()-.5)*.800,.700+Math.random()*.500,(Math.random()-.5)*.800,.400,.045)}else{g.fright=-1;g.rest=clock+2}}
+      if(g.fright<0&&(scary(p.x,p.z)||g.spot.boat>=0&&astir(g.spot)))g.fright=clock+Math.random()*.220;if(g.fright>=0&&clock>g.fright||!CALM&&clock>g.rest){const cry=g.fright>=0&&clock>startled+4;if(takeOff(g)){if(cry){startled=clock;play('gull')}if(wet)wavelet(p.x,p.z);if(wet&&!CALM)for(let i=0;i<4;i++)fleck(p.x,.060,p.z,(Math.random()-.5)*.800,.700+Math.random()*.500,(Math.random()-.5)*.800,.400,.045)}else{g.fright=-1;g.rest=clock+2}}
       else{const t=clock*.700+g.n*2.100,look=CALM?0:.350*Math.sin(t)*Math.max(0,Math.sin(t*.370));o.rotation.set(0,g.face+look,wet&&!CALM?.050*Math.sin(clock*1.900+g.n):0)}}
     if(g.trip){const f=g.trip,left=f.long-f.at,to=perchAt(g.spot);
       /* the place is no good any more: go round again */
-      if(left<2.200&&left>.300&&scary(to.x,to.z)&&takeOff(g))continue;
+      if((left<2.200&&left>.300&&scary(to.x,to.z)||g.spot.boat>=0&&astir(g.spot))&&takeOff(g))continue;
       f.v+=(Math.min(2.900,.700+left*1.150)-f.v)*Math.min(1,dt*2.200);f.at=Math.min(f.long,f.at+f.v*dt);const u=f.at/f.long;f.line.getPointAt(u,aim);f.line.getPointAt(Math.min(1,u+.012),ahead);if(left<.700)aim.y+=(to.y+(g.spot.wet?.070:.166)-aim.y)*(1-left/.700);
       const dx=ahead.x-aim.x,dz=ahead.z-aim.z;let turn=0;if(Math.hypot(dx,dz)>.004){turn=-Math.atan2(dz,dx)-g.face;turn=Math.atan2(Math.sin(turn),Math.cos(turn));turn=clamp(turn*Math.min(1,dt*7),-5*dt,5*dt);g.face+=turn}g.bank+=(clamp(turn/Math.max(dt,.001)*.300,-.600,.600)-g.bank)*Math.min(1,dt*5);
       const climb=clamp((ahead.y-aim.y)/(Math.hypot(dx,dz)+.050),-.500,.700),work=left<1.300||climb>.080||f.at<1.500?1:Math.max(0,Math.sin(clock*.900+g.n*2))**.5*.700;f.flap+=dt*(9+9*work);const beatAt=Math.sin(f.flap),big=.120+.650*work;
       o.position.copy(aim);o.rotation.set(-g.bank,g.face,left<1?.250:climb*.500,'YXZ');for(const {root,mid} of g.wings){root.rotation.x=-.140-big*beatAt;mid.rotation.x=.180+big*.800*Math.sin(f.flap+.900)}
-      if(f.at>=f.long){g.trip=null;g.bank=0;g.rest=clock+9+Math.random()*20}}
+      if(f.at>=f.long){if(g.spot.wet){g.dip=CALM?9:0;wavelet(to.x,to.z)}g.trip=null;g.bank=0;g.rest=clock+9+Math.random()*20}}
     const flying=!!g.trip;g.shut.visible=!flying;g.legs.visible=!flying&&!g.spot.wet;for(const w of g.wings)w.side.visible=flying}}
 let startled=0;
 /* its moment: up goes the question mark in a puff of gold */
