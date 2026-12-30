@@ -12,7 +12,7 @@ function finale(p,{fresh,got=0,news}={}){const run=++showing,box=$('#win'),mineT
   let crew=seated();const place=q=>1+crew.filter(o=>G.cash[o]>G.cash[q]).length,most=Math.max(...crew.map(q=>G.sold[q].length)),
     u=grain(),W=Math.floor((Math.min(innerWidth-30,innerWidth>innerHeight&&innerHeight<480?innerWidth*.5:380)-44)/u),ROW=53,c=fine(W,crew.length*ROW),g=c.getContext('2d'),
     /* the ships of each fleet, taken with the same camera as every other likeness */
-    pics=Object.fromEntries(crew.map(q=>[q,fleet(q).map(b=>shoot(['big',coat(TINT[q]),kit(b),b.n].join(),ship(TINT[q],[],kit(b)),56,35,girth(TINT[q])))]));
+    pics=Object.fromEntries(crew.map(q=>[q,fleet(q).map(b=>shoot(['big',coat(TINT[q]),kit(b),b.n].join(),ship(TINT[q],[],kit(b)),56,35,girth(TINT[q]),aloft(TINT[q])))]));
   /* n sales told so far; done: the rest of the money counted in; from: the lowest place shown yet */
   const paint=(n,done,from,lift=0)=>{g.clearRect(0,0,W,c.height);crew.forEach((q,i)=>{const y=i*ROW,sales=G.sold[q],k=Math.min(n,sales.length),sum=sales.slice(0,k).reduce((t,s)=>t+s[1],0),put=place(q),x0=33;if(i){g.fillStyle='#8a6334';for(let x=2;x<W-2;x+=5)g.fillRect(x,y,2,1)}
       if(put>=from){const t=type(NTH[put],put===1?17:14,put===1?RUST:INK);g.drawImage(t,Math.round(16-t.width/2),Math.round(y+25-t.height/2))}
