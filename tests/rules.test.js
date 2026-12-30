@@ -56,7 +56,10 @@ const settle = async page => { do await new Promise(done => setImmediate(done));
 async function goBoth(page, G, seed) {
   const { Go } = page.Referee, solo = page.inside, tell = k => { luck.seed = seed * 64 + k; luck.fresh(); };
   /* the referee's go, noting each question and its answer */
-  const mark = Go.prototype.mark, auto = Go.prototype.auto; Go.prototype.mark = function (k, make) { luck.fresh(); return mark.call(this, k, make); }; Go.prototype.auto = function (need) { luck.fresh(); return auto.call(this, need); };
+  const mark = Go.prototype.mark, auto = Go.prototype.auto, patrol = Go.prototype.patrol, nick = Go.prototype.nick; let out = false;
+  /* and whether the police, out on their round, catch anyone */
+  Go.prototype.patrol = function () { out = true; try { return patrol.call(this); } finally { out = false; } }; Go.prototype.nick = function (b) { if (out) seen.caught = (seen.caught || 0) + 1; return nick.call(this, b); };
+  Go.prototype.mark = function (k, make) { luck.fresh(); return mark.call(this, k, make); }; Go.prototype.auto = function (need) { if (need.k !== 'offer') luck.fresh(); /* solo decides on a pirate's offer in the same breath as the raid */ return auto.call(this, need); };
   const asked = []; let go;
   try {
     tell(0); go = new Go(G, [], R);
@@ -68,7 +71,7 @@ async function goBoth(page, G, seed) {
       luck.fresh(); asked.push({ k: need.k, pick, of: need.k === 'sail' ? need.opts.map(o => [o.b, o.port ?? null, o.slot ?? null, ...o.path]) : null });
       go.answer(need.k === 'roll' ? {} : need.k === 'sail' ? { o: pick } : need.k === 'aim' ? go.gust(need.i, pick) : { a: need.k === 'yard' ? buys[pick] : pick });
     }
-  } finally { Go.prototype.mark = mark; Go.prototype.auto = auto; }
+  } finally { Object.assign(Go.prototype, { mark, auto, patrol, nick }); }
   /* and the solo game's */
   const s = structuredClone(G); s.seats = s.seats.map(k => SEAT[k]); s.over = null; s.boats.forEach(b => { b.prev = -1; b.log = []; });
   tell(0); page.play1(s); await settle(page);
@@ -98,13 +101,15 @@ for (const map of MAPS) test(map + ': solo and online play alike', async () => {
       try { done = await goBoth(page, G, seed + n); } catch (e) { e.message = `Solo (actual) and online (expected) differ: ${at}\n${e.message}`; throw e; }
       const was = G; G = done.G; for (const t of done.tape) seen[t.k] = (seen[t.k] || 0) + 1;
       if (was.cops.some((c, i) => !c.gone && G.cops[i].gone)) seen['police lost'] = 1; if (G.boats.length > was.boats.length) seen['new ship'] = 1;
-      if (was.boats.some((b, i) => !b.gone && b.port == null && !G.boats[i].gone && G.boats[i].port != null && b.p !== was.turn) && was.cops.length && was.stock[0] < G.stock[0]) seen.caught = 1;
       if (was.cops.length && G.turn !== G.first && was.boats.some((b, i) => b.p === was.turn && b.hold.length && !G.boats[i].gone && G.boats[i].port != null) && was.stock[0] < G.stock[0]) seen['caught beside the police'] = 1;
     }
   }
 });
 test('the fixed numbers are the same', () => {
-  for (const map of MAPS) { const page = open(map); for (const k of ['CATCH', 'APART', 'FAN', 'GOAL', 'ROOM', 'SPURT', 'DRAG', 'FEE', 'LOST', 'RANSOM', 'SUNK', 'PRICE', 'PAY', 'POLICE', 'BEAT', 'TICKET', 'BOAT', 'MOST', 'HEADINGS']) assert.equal(page.inside(`JSON.stringify(${k})`), page.referee(`JSON.stringify(${k})`), `${k} on ${map}`); }
+  for (const map of MAPS) { const page = open(map); for (const k of ['CATCH', 'APART', 'FAN', 'GOAL', 'ROOM', 'SPURT', 'DRAG', 'FEE', 'LOST', 'AWOL', 'RANSOM', 'SUNK', 'PRICE', 'PAY', 'POLICE', 'BEAT', 'TICKET', 'BOAT', 'MOST', 'HEADINGS']) assert.equal(page.inside(`JSON.stringify(${k})`), page.referee(`JSON.stringify(${k})`), `${k} on ${map}`); }
+});
+test('a storm keeps a ship for one go where players start with one ship, and for five elsewhere', () => {
+  for (const map of MAPS) { const page = open(map); assert.equal(page.inside('LOST'), ['mayhem', 'night'].includes(map) ? 1 : 5, map); assert.equal(page.inside('AWOL'), 5, map); }
 });
 test('those games had everything in them', () => { for (const k of ['die', 'sail', 'aim', 'wind', 'luck', 'raid', 'offer', 'mood', 'yard', 'rocks', 'beam', 'caught', 'caught beside the police', 'police lost', 'new ship']) assert.ok(seen[k], 'nothing of this kind happened: ' + k); });
 test('every map has the same lanes on every screen', () => {

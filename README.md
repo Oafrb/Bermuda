@@ -6,7 +6,7 @@ Carry oil, bananas, coffee and sugar from port to port, sell them at a market, a
 
 ## Play
 
-Tap the dice, then a ship, then where it goes. A ship never sails further than it rolled: storms and full docks are walls, and ships queue behind them. Land on a swirl and a storm is yours to steer: tap an arrow to send it that way: it goes roughly where you point, and as far as it likes. The **?** button explains the rest.
+Tap the dice, then a ship, then where it goes. A ship never sails further than it rolled: storms and full docks are walls, and ships queue behind them. Land on a swirl and a storm is yours to steer: tap an arrow to send it that way. It only vaguely listens: it can veer well off to either side, and goes as far as it likes. It keeps a ship it swallows for five goes, or for one on the maps where you start with a single ship. The **?** button explains the rest.
 
 Tap the paint pot under a ship on the first screen to change its colour, yours or a bot's.
 
