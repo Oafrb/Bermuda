@@ -4,12 +4,16 @@ const { _android } = require('playwright-core'), { look } = require('./look.js')
 const ID = 'studio.sweetpea.bermuda', adb = (...a) => execFileSync('adb', a, { maxBuffer: 5e7 }), wait = ms => new Promise(r => setTimeout(r, ms)), front = () => /topResumedActivity=ActivityRecord\{[^}]*studio\.sweetpea\.bermuda/.test(adb('shell', 'dumpsys', 'activity', 'activities').toString()), start = () => adb('shell', 'am', 'start', '-W', '-n', ID + '/.Main');
 (async () => {
   const [, , debug, release, to] = process.argv; fs.mkdirSync(to, { recursive: true }); const shot = async n => fs.writeFileSync(path.join(to, n + '.png'), adb('exec-out', 'screencap', '-p'));
+  /* Android's own 'Viewing full screen' note, shown once per phone, covers the game and takes the first press of back */
+  adb('shell', 'settings', 'put', 'secure', 'immersive_mode_confirmations', 'confirmed');
   adb('install', '-r', debug); start(); const [phone] = await _android.devices(); phone.setDefaultTimeout(120000);
   const page = await (await phone.webView({ pkg: ID })).page(), errs = await look(page, shot);
   adb('shell', 'settings', 'put', 'system', 'accelerometer_rotation', '0'); adb('shell', 'settings', 'put', 'system', 'user_rotation', '1'); await wait(6000); await shot('sideways'); adb('shell', 'settings', 'put', 'system', 'user_rotation', '0'); await wait(3000);
   await page.evaluate(() => localStorage.setItem('check', '1')); await wait(1500);
   adb('shell', 'input', 'keyevent', 'BACK'); await wait(2500); assert.ok(!front(), 'the back button puts it away'); start(); await wait(3000); assert.ok(front(), 'it comes back'); 
   adb('shell', 'am', 'force-stop', ID); start(); await wait(4000); const again = await (await phone.webView({ pkg: ID })).page(); await again.waitForSelector('#mates:not([hidden])'); assert.equal(await again.evaluate(() => localStorage.getItem('check')), '1', 'what was saved is still there');
+  if (/^#/.test(await again.evaluate(() => location.hash))) await again.evaluate(() => { location.href = 'index.html'; }); await wait(5000);
+  await again.evaluate(() => document.querySelector('#set button').click()); await wait(1500); await again.evaluate(() => document.querySelector('#list button[data-map="0"]').click()); await wait(9000); await shot('game');
   assert.deepEqual(errs, []); await phone.close();
   /* the version for players, which cannot be looked into: it opens and stays open */
   adb('uninstall', ID); adb('install', release); start(); await wait(15000); await shot('release'); assert.ok(front(), 'the release version is open'); console.log('the Android version works');
