@@ -9,11 +9,11 @@ const useful=(p,b)=>PORTS[p].pays?b.hold.length>0:PORTS[p].kind==='yard'?fits(b)
 const storms=()=>!STORMS?[]:G.wet?[G.tri,...G.more]:[G.tri],shut=x=>storms().some(q=>Math.hypot(STEP[x].x-q[0],STEP[x].z-q[1])<CATCH);
 function routes(b,n){const out=new Map(),keep=(k,o)=>{if(!out.has(k)||out.get(k).path.length>o.path.length)out.set(k,o)},on=x=>G.boats.find(o=>o!==b&&!o.gone&&o.port==null&&o.at===x),
   queue=path=>{let k=path.length;while(k&&on(path[k-1]))k--;if(k)keep('s'+path[k-1],{b,path:path.slice(0,k),port:null})};
-  const walk=(at,path,used)=>{for(const x of NEXT[at]){const way=[...path,x],p=PORTAT.get(x),spent=used+(MARK.get(x)==='o'?2:1);/* oil on the water takes two */
-    if(shut(x)||p!==undefined&&berth(p,b)===undefined){queue(path);continue}
+  const walk=(at,path,used,inside)=>{for(const x of NEXT[at]){const way=[...path,x],p=PORTAT.get(x),spent=used+(MARK.get(x)==='o'?2:1);/* oil on the water takes two */
+    const wall=shut(x);if(wall&&!inside||p!==undefined&&berth(p,b)===undefined){queue(path);continue}
     if(p!==undefined&&useful(p,b)){keep('p'+p,{b,path:way,port:p,slot:berth(p,b)});if(spent>=n)continue}
-    if(spent<n)walk(x,way,spent);else if(on(x)?.p===b.p)queue(path);else keep('s'+x,{b,path:way,port:null})}};
-  walk(b.at,[],0);return[...out.values()]}
+    if(spent<n)walk(x,way,spent,wall);else if(on(x)?.p===b.p)queue(path);else keep('s'+x,{b,path:way,port:null})}};
+  /* a ship that its anchor held may sail out of the storm it is lying in */walk(b.at,[],0,b.port==null&&shut(b.at));return[...out.values()]}
 const ends=o=>pose({at:o.path[o.path.length-1],prev:o.path[o.path.length-2]??o.b.at,port:o.port,slot:o.slot,tank:o.b.tank,fast:o.b.fast});
 let picked=null;
 /* the ships off the water, and how far up each one is */
@@ -30,12 +30,17 @@ const SETS={
   customs(s){quay(s,4.400,1.500,0,.300);for(const [x,z] of [[-1.600,.300],[-1.100,.380],[-1.350,-.080]])s.put(unit('oil',1),x,.370,z,.4*x,1.250);for(const [x,y,z,r] of [[-.250,0,.450,.120],[.480,0,.400,-.100],[.110,.290,.430,.060]])s.put(unit('coffee'),x,.370+y,z,r,1.120);for(const [x,y,z,r] of [[1.230,0,.450,-.200],[1.210,.300,.430,.120],[1.830,0,.300,.300]])s.put(unit('banana'),x,.370+y,z,r,1.150);s.put(s.boat([]),.250,0,-1.150,.080,1.500);return{at:[.050,.640,0],from:[-.700,2.200,6.400],lens:18}},
   repairs(s){const m=s.boat(ABOARD[s.p%4]);m.add(screw());s.put(m,.250,.200,-.100,-.250,1.400).rotation.z=-.300;reef(s);return{at:[.050,.620,.200],from:[-4.300,1.800,4.700],lens:20}},
   rebate(s){quay(s,4.400,1.500,0,.300);for(const [x,z] of [[-1.700,.250],[-1.180,.330],[-1.440,-.150]])s.put(unit('oil',1),x,.370,z,x,1.350);[[-.450,.450,3],[-.030,.300,6],[.390,.500,4],[.810,.280,8],[1.230,.460,5],[1.640,.300,2]].forEach(([x,z,n])=>coins(s,x,.370,z,n,1.600));s.put(s.boat(['oil','oil']),.500,0,-1.150,.080,1.500);return{at:[-.050,.680,0],from:[.500,2.100,6.300],lens:18}},
+  demand(s){quay(s,4.400,1.500,0,.300);s.put(shed(),-1.250,.370,-.200,-1.000,1.150);for(const [x,y,z,r] of [[.250,0,.450,-.200],[.950,0,.380,.150],[.600,.300,.420,.050]])s.put(load2(s.k),x,.370+y,z,r+PI/2,.950);coins(s,1.560,.370,.450,9,1.500);coins(s,1.900,.370,.250,6,1.500);s.put(s.boat([s.k,s.k]),.700,0,-1.150,.080,1.400);return{at:[.050,.700,0],from:[.500,2.100,6.300],lens:19}},
+  anchor(s){s.put(s.boat(ABOARD[s.p%4]),-.950,0,-.300,.250,1.450);const y=raft(s,1.500,.700);s.put(kedge(),1.480,y+.060,.640,-.450,1.250);return{at:[.150,.720,0],from:[.400,1.900,6.800],lens:20}},
   boarded(s){s.rover(-.950,-.500,-.650,1.150);s.put(s.boat([s.k,s.k]),1.050,0,.850,.300,1.250);return{at:[.050,1.050,0],from:[.500,1.900,7.600],lens:21}},
   offer(s){s.rover(-1.350,-.400,-.600,1.150);s.put(s.boat([s.k,s.k]),1.550,0,-.100,PI+.250,1.250);const y=raft(s,.250,.950);coins(s,.030,y,.950,4,1.500);coins(s,.460,y,.900,2,1.500);return{at:[.150,.900,.100],from:[0,2.100,7.600],lens:21}},
   robbed(s){s.rover(.250,.250,-.600,1.300);s.put(load2(s.k),-.620,1.080,.680,-.600,1.050);s.put(s.boat([]),2.700,0,-2.700,.300,1.250);return{at:[.450,1.150,0],from:[.300,1.900,7.300],lens:22}},
   spared(s){s.put(s.boat([s.k,s.k]),.550,0,.900,.200,1.450);s.rover(-2.300,-4.600,2.500,1.150);return{at:[-.150,.780,0],from:[.500,1.800,6.900],lens:20}},
   yard(s){quay(s,3.000,1.500,-1.150,-.350);s.put(works(),-.900,.370,-.350,PI/2,1.050);s.put(makeBoat(s.tint,0,'t'),.300,0,1.350,.150,1.150);s.put(makeBoat(s.tint,0,'f'),1.700,0,-.300,.250,1.150);return{at:[0,.780,0],from:[.900,2.500,7.900],lens:20}}};
 /* the parts of the sets that the board has no model for */
+/* a steel anchor standing on its crown: shank, stock, ring, two curved arms with their flukes */
+function kedge(){const o=new T3.Group(),st=lam(0xaebcc6),dk=lam(0x5d6d78),add=(q,x,y,z,rx=0,rz=0)=>{q.position.set(x,y,z);q.rotation.set(rx,0,rz);o.add(q)};add(lined(new T3.BoxGeometry(.100,.900,.100),st,1.500,1.060,1.500),0,.520,0);add(lined(new T3.BoxGeometry(.520,.070,.070),dk,1.080,1.500,1.500),0,.860,0);add(lined(new T3.TorusGeometry(.100,.030,6,12),dk,1.120,1.120,1.500),0,1.070,0);
+  add(lined(new T3.TorusGeometry(.400,.058,6,14,PI),st,1.080,1.080,1.500),0,.480,0,0,PI);for(const k of [-1,1])add(lined(new T3.ConeGeometry(.120,.240,4),st,1.250,1.150,1.250),k*.400,.560,0,0,k*.300);return o}
 const planks=(w,d)=>{const t=plank.clone();t.needsUpdate=true;t.repeat.set(w,d);return new T3.MeshLambertMaterial({map:t})};
 function quay(s,w,d,x,z){s.put(lined(new T3.BoxGeometry(w,.100,d),planks(w,d),1+.080/w,1.400,1+.080/d),x,.320,z);for(let i=0;i<=4;i++)s.put(lined(new T3.CylinderGeometry(.075,.085,.620,8),beam,1.300,1.050,1.300),x+(i/4-.5)*(w-.160),.180,z+d/2+.020)}
 function raft(s,x,z){s.put(lined(new T3.BoxGeometry(1.100,.100,.560),planks(1.100,.560),1.070,1.400,1.120),x,.080,z);return .130}
