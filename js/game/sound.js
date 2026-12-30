@@ -107,6 +107,8 @@ const SOUNDS={
   spat(){puff(0,.300,{f:240,g:1500,q:1.400,v:.420,a:.120});note(196,.120,.420,{g:784,v:.170,wob:.030,rate:9});puff(.300,.420,{f:2400,g:700,q:.8,v:.260});[784,988,1175].forEach((f,i)=>ding(f,.480+i*.070,.050,.4))},
   hammer(){for(const t of [0,.150,.300,.450]){ding(1420,t,.110,.22);note(2230,t,.060,{v:.090,type:'triangle'});puff(t,.030,{f:3200,q:1.500,v:.260})}},
   launch(){puff(0,.500,{f:1700,g:420,q:.7,v:.320,a:.030});for(const m of [1,1.500,2.010])note(147*m,.120,.900,{type:'sawtooth',v:.150/m,a:.050,cut:1200,wob:.005});[784,988,1319].forEach((f,i)=>ding(f,.350+i*.090,.060,.5))},
+  /* a chain running out, and the anchor biting */
+  anchor(){for(let i=0;i<9;i++){const t=i*.052;note(1500+240*(i%3),t,.060,{v:.060,type:'triangle'});puff(t,.030,{f:2600,q:2,v:.150})}ding(330,.520,.150,.8);puff(.520,.260,{type:'lowpass',f:500,g:90,q:.6,v:.420});wood(131,.530,.240)},
   double(){[523,659,784,1047].forEach((f,i)=>wood(f,i*.075,.170));ding(1568,.320,.060)},
   win(){const b=.135;[[523,0,1],[659,1,1],[587,2,1],[784,3,2],[698,5,1],[880,6,2],[784,8,1],[988,9,1],[1175,10,1],[1047,11,4]].forEach(([f,t,l])=>{wood(f,t*b,.130);note(f,t*b,l*b+.120,{type:'triangle',v:.055})});[[131,0],[196,3],[175,6],[196,8],[131,11]].forEach(([f,t])=>note(f,t*b,.300,{type:'triangle',v:.140}));for(const t of [12,13.500])for(const f of [262,330,392])note(f,t*b,t===12?.130:.420,{type:'sawtooth',v:.045,a:.020,cut:1200});for(let i=0;i<7;i++)ding(SCALE[3+i%7]*2,(11.500+i*.600)*b,.026,.4)},
   /* one gold coin against another */
