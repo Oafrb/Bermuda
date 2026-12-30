@@ -55,10 +55,10 @@ function shed(){const o=new T3.Group(),add=(q,x,y,z,rx=0,ry=0,rz=0)=>{q.position
   for(const x of [-.320,.280])for(const z of [-.360,0,.360])rod(x,.050,z,.035,.200,0x6b4423);add(lined(new T3.BoxGeometry(.720,.050,.880),lam(0x9a6433),1.080,1.500,1.070),-.020,.135,0);for(let i=0;i<5;i++)box(-.020,.162,-.360+i*.180,.720,.004,.012,0x5b3517);
   add(lined(new T3.BoxGeometry(.600,.340,.780),lam(0xb07a3c),1.110,1.060,1.090),-.040,.330,0);for(const z of [-1,1])for(let i=0;i<7;i++)rod(-.300+i*.087,.330,z*.392,.034,.340,i%2?0xd9ae62:0xc4934a);for(const x of [-1,1])for(let i=0;i<9;i++)if(x<0||Math.abs(i-4)>1)rod(-.040+x*.302,.330,-.348+i*.087,.034,.340,i%2?0xd9ae62:0xc4934a);
   box(.262,.310,0,.020,.300,.250,0x2c190d);for(let i=0;i<4;i++)box(.290,.330-(i%2)*.012,-.090+i*.060,.012,.250-(i%2)*.030,.046,i%2?0xe8c476:0xc8973f);rod(.290,.470,0,.020,.330,0x6b4423,PI/2);for(const z of [-1,1]){box(-.040,.350,z*.428,.170,.130,.014,0x2c190d);box(-.040,.424,z*.450,.200,.020,.070,0x8a5a2a)}
-  /* the straw: three plump tiers, each a smooth cone drawn out to eight straight eaves with an inked edge */
-  const tier=(y,h,r,c)=>{const A=64,R=5,p=[],ix=[];for(let i=0;i<=R;i++)for(let k=0;k<A;k++){const t=k/A*2*PI,f=i/R,side=Math.cos(PI/8)/Math.cos((t+PI/8)%(PI/4)-PI/8),q=r*f*(1+(side-.970)*f**3);p.push(q*.940*Math.cos(t),h*(1-f**1.500)-.025*f**4,q*1.060*Math.sin(t));if(i<R){const a=i*A+k,b=i*A+(k+1)%A;ix.push(a,b,a+A,b,b+A,a+A)}}
-    const g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();add(mesh(g,new T3.MeshLambertMaterial({color:c,side:T3.DoubleSide})),-.020,y,0);const k=new T3.Mesh(g,inkM);k.scale.set(1+.045/r,.500,1+.045/r);add(k,-.020,y-.045,0)};
-  tier(.500,.260,.700,0xd99a35);tier(.725,.250,.480,0xf0bb4e);tier(.975,.210,.255,0xffe08a);
+  /* the straw: three plump tiers, each a smooth cone drawn out to eight straight eaves with a soft brown edge */
+  const tier=(y,h,r,c,line)=>{const A=64,R=5,p=[],ix=[];for(let i=0;i<=R;i++)for(let k=0;k<A;k++){const t=k/A*2*PI,f=i/R,side=Math.cos(PI/8)/Math.cos((t+PI/8)%(PI/4)-PI/8),q=r*f*(1+(side-.970)*f**3);p.push(q*.940*Math.cos(t),h*(1-f**1.500)-.025*f**4,q*1.060*Math.sin(t));if(i<R){const a=i*A+k,b=i*A+(k+1)%A;ix.push(a,b,a+A,b,b+A,a+A)}}
+    const g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();add(mesh(g,new T3.MeshLambertMaterial({color:c,side:T3.DoubleSide})),-.020,y,0);const k=new T3.Mesh(g,new T3.MeshBasicMaterial({color:line,side:T3.DoubleSide}));k.scale.set(1+.030/r,.500,1+.030/r);add(k,-.020,y-.045,0)};
+  tier(.500,.260,.700,0xd99a35,0x6b4423);tier(.725,.250,.480,0xf0bb4e,0x96601f);tier(.975,.210,.255,0xffe08a,0xa87028);
   o.userData=lam(0xffffff);return o}
 
 /* a market stall under a striped awning */
