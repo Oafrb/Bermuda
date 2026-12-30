@@ -29,7 +29,7 @@ async function sail(o){phase='busy';if(mine())tell(whose(G.turn),'',G.turn);clea
     await run(b,leg,{ms:(mine()?400:340)*gait(b).pace,pounce:done&&foe?models[foe.id]:null,port:done&&o.port!=null,on:i=>{b.prev=b.at;b.at=leg[i];(b.log??=[]).push(b.at);flat(haloG,lights,STEP[b.at],.036).scale.setScalar(.880);play('pop',hops);if(i<leg.length-1)noise(b,2,hops);const [map,w,h]=digit(++hops);count.material.map=map;count.material.needsUpdate=true;count.w=w;count.h=h;count.visible=true}});
     if(done&&foe)await crunch(b,foe);if(b.hold.length&&lairs().includes(b.at)){count.visible=false;if(await raid(b)){clearTrail();return win(b.p)}}from=to+1}
   if(o.port==null&&!foe)await wait(200);count.visible=false;
-  if(o.port!=null){b.port=o.port;b.slot=o.slot;b.last=o.port;b.prev=-1;b.log=[];await glide(b,pose(b),mine()?1450:1200);play('bell');clearTrail();if(await trade(b))return win(b.p)}
+  if(o.port!=null){b.port=o.port;b.slot=o.slot;b.last=o.port;b.prev=-1;b.log=[];hail(b);await glide(b,pose(b),mine()?1450:1200);play('bell');clearTrail();if(await trade(b))return win(b.p)}
   else if(foe)await ram(b,foe);
   if(b.port==null&&watched(b.at))await nick(b);
   clearTrail();
