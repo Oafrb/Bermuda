@@ -54,7 +54,7 @@ function dock(){if(DOCK)return DOCK;const stuff=c=>new T3.MeshPhongMaterial({col
   for(const x of [-.570,-.120,.140,.580])for(const s of [-1,1])t.rod(x,.270,s*.215,.040,.350,PINE,0,0,8);
   bake(cradle);cradle.add(shadow);
   /* the lamp hangs from a point far up, and its light goes with it */
-  const lamp=new T3.Group(),light=new T3.Group(),shell=new T3.Group(),l=kit(shell,c=>lam(c,{side:T3.DoubleSide})),K=-2.420;l.rod(0,K/2+.300,0,.016,-K-.200,0x2b3238,0,0,6);l.rod(0,K+.160,0,.075,.170,0x4a555c,0,0,12,.050);
+  const lamp=new T3.Group(),light=new T3.Group(),shell=new T3.Group(),l=kit(shell,c=>lam(c,{side:T3.DoubleSide})),K=-2.420;l.rod(0,K/2+.350,0,.016,-K+.300,0x2b3238,0,0,6);l.rod(0,K+.160,0,.075,.170,0x4a555c,0,0,12,.050);
   {const pts=[[.080,.100],[.150,.070],[.250,-.010],[.380,-.120],[.420,-.170],[.420,-.200]].map(([a,b])=>new T3.Vector2(a,b)),hood=mesh(new T3.LatheGeometry(pts,28),lam(0x71808a,{side:T3.DoubleSide}),false);hood.position.y=K;shell.add(hood);l.ring(0,K-.195,0,.420,.020,0xaab6bc,PI/2)}bake(shell);
   const bulb=mesh(new T3.SphereGeometry(.125,14,10),new T3.MeshBasicMaterial({color:0xfff2b8}),false);bulb.position.y=K-.150;
   /* the beam only brightens what is behind it, and leaves the strength alone */
