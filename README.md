@@ -2,7 +2,7 @@
 
 An original sea-trading board game for your phone's browser, for two to four players (any mix of people and bots). Made by SweetPea Studio.
 
-Carry oil, bananas, coffee and sugar from port to port, sell them at a market, and be first to the target. Nine maps, each with its own routes and its own trouble: storms, pirates, an oil slick, a volcano, police with spotlights, a great white shark.
+Carry oil, bananas, coffee and sugar from port to port, sell them at a market, and be first to the target. Nine maps, each with its own routes and its own trouble: storms, pirates, an oil slick, a volcano, police with spotlights, two great white sharks.
 
 ## Play
 

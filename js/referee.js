@@ -40,10 +40,12 @@ const DIST = PORTS.map(P => reach(P.at));
 const LOOP = M.round ? M.round.split(' ').flatMap((a, i, all) => i ? WAYS[all[i - 1] + ' ' + a] : []) : STEP.map((q, i) => ({ ...q, i })).filter(q => q.bay && !PORTAT.has(q.i)).map(q => q.i);
 if (BAY) { const a = STEP[LOOP[LOOP.length - 1]], b = STEP[LOOP[0]], n = Math.round(Math.hypot(b.x - a.x, b.z - a.z) / 2.2); for (let k = 1; k < n; k++) LOOP.push(-1); }
 const YARD = PORTS.findIndex(P => P.kind === 'yard'), DOCKS = PORTS.map((_, i) => i), SLOTS = n => [...Array(n).keys()].sort((a, b) => Math.abs(a - (n - 1) / 2) - Math.abs(b - (n - 1) / 2) || b - a), SEA = STEP.map((_, i) => i).filter(i => !PORTAT.has(i));
+/* on a shark chart: how many steps ahead of any step every other one lies */
+const FAR = M.shark ? STEP.map((_, i) => reach(i)) : [];
 const MAP = { STEP, NEXT, PORTS, MARK, LOOP, LONG };
 
 /* ---------- fixed numbers ---------- */
-const CATCH = 2.05, APART = 6, GOAL = M.goal, ROOM = 2, SPURT = 2, DRAG = 2, FEE = M.fee || 10, /* how many goes a storm keeps a ship: just the one where each player starts with a single ship; and how many rounds it keeps the police */ LOST = M.fleet.length > 1 ? 5 : 1, AWOL = 5, RANSOM = 5, SUNK = 3, BOTTANK = .3, PRICE = { oil: 10, banana: 2, coffee: 3, sugar: 20 }, POLICE = M.police || 0, BEAT = M.beat || 0, TICKET = 5, BOAT = M.boat || 0, MOST = 3, /* the great white, and how often it goes for a ship within its reach: two times in five */ SHARK = M.shark || 0, BITE = .4;
+const CATCH = 2.05, APART = 6, GOAL = M.goal, ROOM = 2, SPURT = 2, DRAG = 2, FEE = M.fee || 10, /* how many goes a storm keeps a ship: just the one where each player starts with a single ship; and how many rounds it keeps the police */ LOST = M.fleet.length > 1 ? 5 : 1, AWOL = 5, RANSOM = 5, SUNK = 3, BOTTANK = .3, PRICE = { oil: 10, banana: 2, coffee: 3, sugar: 20 }, POLICE = M.police || 0, BEAT = M.beat || 0, TICKET = 5, BOAT = M.boat || 0, MOST = 3, /* how many great whites; how far ahead one can smell a ship; and how many steps a hunted ship has to put behind it to be left alone */ SHARK = M.shark || 0, SCENT = 7, FLEE = 4;
 const LUCK = [-2, -1, -3, 2];
 const PAY = { oil: PRICE.oil / 2.5, banana: PRICE.banana / 2.5, coffee: PRICE.coffee / 2.5, sugar: PRICE.sugar / 2.5 };
 const worth = b => b.hold.reduce((t, k) => t + PAY[k], 0), dear = b => [...b.hold].sort((x, y) => PAY[y] - PAY[x]), finest = b => dear(b)[0], drop = (b, k) => b.hold.splice(b.hold.indexOf(k), 1);
@@ -69,7 +71,7 @@ function beams(cops, shut, R) {
 }
 /* ---------- one game: G is everything on the board ---------- */
 function newGame(seats, R = dice) {
-  const at = R.rnd(LOOP.length || 1), G = { map: M.id, seats: [...seats], boats: [], cash: [0, 0, 0, 0], turn: 0, first: 0, tri: [99, 99], wet: 0, more: [], hold: [0, 0, 0], stock: PORTS.map(P => P.stock), last: null, over: null, aim: [], cops: [], shark: null, pirate: [...Array(M.pirates || 0).keys()].map(k => (at + Math.round(k * LOOP.length / M.pirates)) % LOOP.length) };
+  const at = R.rnd(LOOP.length || 1), G = { map: M.id, seats: [...seats], boats: [], cash: [0, 0, 0, 0], turn: 0, first: 0, tri: [99, 99], wet: 0, more: [], hold: [0, 0, 0], stock: PORTS.map(P => P.stock), last: null, over: null, aim: [], cops: [], sharks: Array.from({ length: SHARK }, () => ({ at: -1, prey: -1 })), pirate: [...Array(M.pirates || 0).keys()].map(k => (at + Math.round(k * LOOP.length / M.pirates)) % LOOP.length) };
   const w = [0, 1, 2, 3].filter(p => seats[p] !== 'off');
   if (M.storms) {
     const open = []; for (let i = 0; i < 23; i++) for (let j = 0; j < 49; j++) { const x = -6.6 + i * .6, z = TOP + .6 + j * .6; if (z <= END && legal(x, z) && PORTS.every(P => Math.hypot(STEP[P.at].x - x, STEP[P.at].z - z) >= CATCH + .1)) open.push([STEP.filter(q => Math.hypot(q.x - x, q.z - z) < CATCH).length + R.coin() * .9, x, z]); }
@@ -82,7 +84,6 @@ function newGame(seats, R = dice) {
   }));
   G.first = G.turn = w[R.rnd(w.length)];
   if (POLICE) { const by = R.rnd(SEA.length), shut = x => Math.hypot(STEP[x].x - G.tri[0], STEP[x].z - G.tri[1]) < CATCH; G.cops = [...Array(POLICE).keys()].map(k => { let i = (by + Math.round(k * SEA.length / POLICE)) % SEA.length; while (shut(SEA[i])) i = (i + 1) % SEA.length; return { at: SEA[i], to: [] }; }); beams(G.cops, shut, R).forEach((to, k) => G.cops[k].to = to); }
-  if (SHARK) { const open = SEA.filter(x => Math.hypot(STEP[x].x - G.tri[0], STEP[x].z - G.tri[1]) >= CATCH); G.shark = open[R.rnd(open.length)]; }
   return G;
 }
 
@@ -113,8 +114,8 @@ class Go {
   glare() { return this.G.cops.flatMap(c => c.to); }
   /* the police see as far as the next step on every side: a ship that ends its sail there, or right on top of them, is caught at once */
   watched(at) { return this.G.cops.some(c => !c.gone && (c.at === at || NEXT[c.at].includes(at) || NEXT[at].includes(c.at))); }
-  /* the shark reaches as far as the next step on every side. A ship at sea there may be gone by the end of the go */
-  stalked(at) { const s = this.G.shark; return s !== null && (s === at || NEXT[s].includes(at) || NEXT[at].includes(s)); }
+  /* a hunted ship is taken at the end of its owner's go if a shark is still this close behind it */
+  doomed(b, at) { return this.G.sharks.some(s => s.prey === b.id && s.at >= 0 && FAR[s.at][at] <= FLEE); }
   /* where the pirates are, and where they go next */
   lairs() { return this.G.pirate.map(i => LOOP[i]); }
   next() { return this.G.pirate.map(i => LOOP[(i + 1) % LOOP.length]); }
@@ -222,14 +223,38 @@ class Go {
   }
   /* a caught ship loses its cargo and goes back to port, and its owner pays the fine if they can. What the police seize goes back to the warehouse it came from */
   nick(b) { const G = this.G; for (const k of b.hold) G.stock[PORTS.findIndex(P => P.kind === k)]++; b.hold = []; if (G.cash[b.p] >= TICKET) G.cash[b.p] -= TICKET; this.moor(b); }
-  /* after every go the shark may go for one of the ships within its reach, and then it swims on a step: either way at a parting, and never into the storm */
-  hunt() {
-    const G = this.G, it = this.mark('shark', () => {
-      const near = G.boats.filter(b => !b.gone && b.port == null && this.stalked(b.at)), bite = near.length && this.R.coin() < BITE ? near[this.R.rnd(near.length)] : null;
-      const from = bite ? bite.at : G.shark, ways = NEXT[from].filter(x => !this.shut(x)); return { bite: bite ? bite.id : null, to: ways.length ? ways[this.R.rnd(ways.length)] : from };
+  /* after every go, for each shark in turn. Out of sight, it may come up: anywhere on the lanes, or some way behind a ship. In sight, it wanders, slips under again, or sets off after a ship ahead of it.
+     A hunted ship has its owner's next go to get more than FLEE steps clear, or into a dock; otherwise it is taken. If it gets clear the shark follows, or gives up */
+  stalk() {
+    const G = this.G, R = this.R, now = [], taken = [];
+    G.sharks.forEach((s, k) => {
+      let { at, prey } = s, bite = -1; const rest = [...now, ...G.sharks.slice(k + 1)], afloat = G.boats.filter(b => !b.gone && b.port == null && !taken.includes(b.id)), free = afloat.filter(b => !rest.some(q => q.prey === b.id));
+      const swim = (n, b) => { while (n--) { let ways = NEXT[at].filter(x => !this.shut(x)); if (b) { if (FAR[at][b.at] <= 1) break; const d = Math.min(99, ...ways.map(x => FAR[x][b.at])); ways = d < FAR[at][b.at] ? ways.filter(x => FAR[x][b.at] === d) : []; } if (!ways.length) break; at = ways[R.rnd(ways.length)]; } };
+      if (at >= 0 && this.shut(at)) { at = prey = -1; }
+      else if (at < 0) {
+        if (R.coin() < .35) {
+          const open = SEA.filter(x => !this.shut(x) && !rest.some(q => q.at >= 0 && (FAR[q.at][x] < 4 || FAR[x][q.at] < 4)) && afloat.every(b => FAR[x][b.at] > 2)), b = free.length && R.coin() < .7 ? free[R.rnd(free.length)] : null, by = b ? open.filter(x => FAR[x][b.at] <= 5) : [], spots = by.length ? by : open;
+          if (spots.length) at = spots[R.rnd(spots.length)];
+        }
+      } else if (prey >= 0) {
+        const b = G.boats[prey];
+        if (!afloat.includes(b)) { prey = -1; if (R.coin() < .5) at = -1; }
+        else if (b.p !== G.turn) swim(1, b);
+        else if (FAR[at][b.at] <= FLEE) { bite = prey; taken.push(prey); at = prey = -1; }
+        else if (R.coin() < .35) at = prey = -1;
+        else swim(1 + R.rnd(3), b);
+      } else {
+        const near = free.filter(b => FAR[at][b.at] <= SCENT);
+        if (near.length && R.coin() < .7) prey = near[R.rnd(near.length)].id; else if (R.coin() < .25) at = -1; else swim(1 + R.rnd(3));
+      }
+      now.push({ at, prey, bite });
     });
-    if (it.bite !== null) { const b = G.boats[it.bite]; b.at = -9; b.gone = SUNK; b.fresh = true; b.sunk = true; b.hold = []; }
-    G.shark = it.to;
+    return { now };
+  }
+  hunt() {
+    const G = this.G, { now } = this.mark('shark', () => this.stalk());
+    for (const { bite } of now) if (bite >= 0) { const b = G.boats[bite]; b.at = -9; b.gone = SUNK; b.fresh = true; b.sunk = true; b.hold = []; }
+    G.sharks = now.map(({ at, prey }) => ({ at, prey }));
   }
   /* a police boat the storm has swallowed comes a round nearer to coming back; then every spotlight picks its next steps */
   watch() {
@@ -325,7 +350,7 @@ class Go {
       if (b.port == null && G.aim.includes(b.at)) v += 3 + w; if (!P && G.aim.includes(end)) v -= 3 + w;
       if (BOAT && b.port !== YARD && o.port !== YARD && this.errand(b)) v += .5 * (reach(b.at)[PORTS[YARD].at] - reach(end)[PORTS[YARD].at]);
       if (POLICE) { const hot = this.glare(); if (b.port == null && hot.includes(b.at)) v += 5 + w * 2; if (!P && this.watched(end)) v -= 8 + w * 3; else if (!P && hot.includes(end)) v -= 5 + w * 2; }
-      if (SHARK) { if (b.port == null && this.stalked(b.at)) v += .8 + w * .6; if (!P && this.stalked(end)) v -= .8 + w * .6; }
+      if (SHARK) { if (b.port == null && this.doomed(b, b.at)) v += this.doomed(b, end) && !P ? 0 : 3 + w * 1.5; if (!P && !G.sharks.some(s => s.prey === b.id) && G.sharks.some(s => s.at >= 0 && FAR[s.at][end] <= SCENT)) v -= .4; }
       if (!P && this.next().includes(end)) v -= w ? w * 1.1 : 5;
       if (P && P.pays && G.cash[b.p] + b.hold.reduce((t, k) => t + PRICE[k], 0) >= GOAL) v += 50;
       return [v, i];
@@ -345,8 +370,8 @@ const whole = (v, most) => Number.isInteger(v) && v >= 0 && v <= most;
 
 class Room {
   /* r is what gets saved: seats [{who:'human'|'bot'|'open'|'off', key}], phase, snap, tape, count, due, used */
-  constructor(r, save) { this.r = r; r.paint ??= [0, 1, 2, 3]; if (r.v !== 19) { r.v = 19; r.tape = []; r.map ??= 'bermuda'; const G = r.snap; if (G) { G.map = r.map; G.aim ??= []; G.cops ??= []; G.shark ??= null; G.hold ??= [0, 0, 0]; if (!Array.isArray(G.pirate)) G.pirate = [G.pirate || 0]; } } this.save = save; this.go = null; this.lines = new Map(); this.knock = new Set(); this.absent = new Set(); this.last = Date.now(); this.timer = setInterval(() => this.tick(), 1000); }
-  static async fresh(key) { return { v: 19, map: M.id, phase: 'lobby', seats: [{ who: 'human', key: await digest(key) }, { who: 'open' }, { who: 'open' }, { who: 'off' }], snap: null, tape: [], count: 0, due: null, used: Date.now() }; }
+  constructor(r, save) { this.r = r; r.paint ??= [0, 1, 2, 3]; if (r.v !== 20) { r.v = 20; r.tape = []; r.map ??= 'bermuda'; const G = r.snap; if (G) { G.map = r.map; G.aim ??= []; G.cops ??= []; G.sharks ??= Array.from({ length: SHARK }, () => ({ at: -1, prey: -1 })); delete G.shark; G.hold ??= [0, 0, 0]; if (!Array.isArray(G.pirate)) G.pirate = [G.pirate || 0]; } } this.save = save; this.go = null; this.lines = new Map(); this.knock = new Set(); this.absent = new Set(); this.last = Date.now(); this.timer = setInterval(() => this.tick(), 1000); }
+  static async fresh(key) { return { v: 20, map: M.id, phase: 'lobby', seats: [{ who: 'human', key: await digest(key) }, { who: 'open' }, { who: 'open' }, { who: 'off' }], snap: null, tape: [], count: 0, due: null, used: Date.now() }; }
 
   /* ---- the door: a first message is either the key to a seat or a request to join ---- */
   async admit(line, text) { this.knock.add(line); try { await this.check(line, text); } finally { this.knock.delete(line); } }
@@ -444,7 +469,7 @@ class Room {
 
   /* ---- telling phones ---- */
   present() { const on = [false, false, false, false]; for (const at of this.lines.values()) on[at.seat] = true; return on; }
-  view(seat, bare) { const r = this.r; return { t: 'state', v: 19, map: M.id, paint: r.paint, you: seat, host: 0, phase: r.phase, who: r.seats.map(s => s.who), on: this.present(), snap: r.snap, i: r.count - (bare ? 0 : r.tape.length), tape: bare ? [] : r.tape }; }
+  view(seat, bare) { const r = this.r; return { t: 'state', v: 20, map: M.id, paint: r.paint, you: seat, host: 0, phase: r.phase, who: r.seats.map(s => s.who), on: this.present(), snap: r.snap, i: r.count - (bare ? 0 : r.tape.length), tape: bare ? [] : r.tape }; }
   tellLobby() { this.cast(p => this.view(p)); }
   here() { this.cast(() => ({ t: 'here', on: this.present(), host: 0, who: this.r.seats.map(s => s.who) })); }
   cast(make) { for (const [l, at] of [...this.lines]) l.say(make(at.seat)); }
