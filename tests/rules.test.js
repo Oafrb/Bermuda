@@ -183,3 +183,14 @@ test('the page loads every file of the solo game, and everything it asks for is 
 test('the files of the solo game load one after another on every map', () => {
   for (const map of MAPS) { const page = blank(map); for (const name of ['js/maps.js', ...SOLO]) vm.runInContext(file(name), page, { filename: name }); }
 });
+test('three saves keep apart, and the first is the one from when there was only one', () => {
+  const store = { 'bermuda-stars': '{"bermuda":3}', 'bermuda-won': '["bermuda"]' }, page = open('bermuda');
+  Object.assign(page.localStorage, { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } });
+  const see = code => JSON.parse(page.inside(`JSON.stringify(${code})`)), all = () => see('[1,2,3].map(n=>[used(n),tally(n).maps,tally(n).stars])');
+  assert.deepEqual(all(), [[true, 1, 3], [false, 0, 0], [false, 0, 0]]);
+  page.inside("openSlot(2);award('volcano',2);write('bermuda-won',['volcano']);G=fresh();G.boats=[{}];save()");
+  assert.deepEqual(all(), [[true, 1, 3], [true, 1, 2], [false, 0, 0]]); assert.deepEqual(see('[slot,!!going()]'), [2, true]);
+  page.inside('openSlot(1)'); assert.deepEqual(see('[slot,!!going(),stars()]'), [1, false, { bermuda: 3 }]);
+  page.inside('wipe(1)'); assert.deepEqual(all(), [[false, 0, 0], [true, 1, 2], [false, 0, 0]]);
+  page.inside('turnSlot(2)'); assert.equal(see('!!going()'), true);
+});

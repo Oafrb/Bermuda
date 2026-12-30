@@ -27,7 +27,7 @@ function finale(p,{fresh,got=0,news}={}){const run=++showing,box=$('#win'),mineT
     const worst=Math.max(...crew.map(q=>G.lost[q]));if(worst){const d=make('p','shoddy'),who1=crew.filter(q=>G.lost[q]===worst),k=fine(40,28),q=k.getContext('2d'),pic=shoot(['end',coat(TINT[who1[0]]),'',0].join(),ship(TINT[who1[0]],[]),46,29,2.06);q.save();q.translate(20,17);q.rotate(.55);q.drawImage(pic,-22,-15);q.restore();q.fillStyle='#2f6fdc';for(let x=0;x<40;x++)q.fillRect(x,21+Math.round(1.4*Math.sin(x*.7)),1,8);const t=make('span');t.textContent=`Shoddy Sailor: ${who1.map(who).join(' and ')}, ${worst} ship${worst>1?'s':''} lost`;d.append(fit(k),t);side.append(d)}
     if(LESSON&&!net){const q=make('p','small');q.textContent='That is all there is to it. Pick a map and set sail.';side.append(q)}
     if(news){const q=make('p');q.textContent='New map unlocked!';side.append(q)}else if(!host){const q=make('p');q.textContent='Waiting for a retry';side.append(q)}
-    const row=make('div','row');for(const [id,t] of [...host?[['retry','Retry']]:[],['menu','Menu']]){const b=make('button');b.id=id;b.textContent=t;if(id==='retry')b.className='go';row.append(b)}side.append(row);
+    const row=make('div','row');for(const [id,t] of [...host?[['retry','Retry']]:[],['menu',net?'Menu':'Maps']]){const b=make('button');b.id=id;b.textContent=t;if(id==='retry')b.className='go';row.append(b)}side.append(row);
     if(fresh){play(mineToo||!G.seats.includes('you')?'win':'lose');if(mineToo)shower(box,card)}};
   if(!fresh)return after();
   title('Cargo sold');paint(0,0,9);play('card');{const row=make('div','row'),b=make('button');b.textContent='Skip';b.onclick=()=>hurry=true;row.append(b);side.append(row)}
