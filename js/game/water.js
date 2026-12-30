@@ -7,22 +7,25 @@ const mesh=(g,m,cast=true)=>{const o=new T3.Mesh(g,m);o.castShadow=cast;o.receiv
 /* heavy outline: the same shape, slightly larger, turned inside out */
 const lined=(g,m,x=1.12,y=1.12,z=1.12)=>{const a=new T3.Group(),b=mesh(g,m);g.computeBoundingBox();const c=g.boundingBox.getCenter(V(0,0,0)),o=new T3.Mesh(g,dark);o.scale.set(x,y,z);o.position.set(c.x*(1-x),c.y*(1-y),c.z*(1-z));a.add(b,o);return a};
 const water=mesh(new T3.PlaneGeometry(120,120),new T3.MeshLambertMaterial({map:tex('sea.jpg',3,['#2f7fa6','#3d90ae','#4a9fb4','#5cb0ba','#74c0bd'])}),false);water.rotation.x=-PI/2;water.scale.y=LONG;scene.add(water);
-/* the painted sea is never quite still: the picture itself sways, faint crests travel over it, and both grow stronger round a storm */
+/* the painted sea is never quite still: the picture itself sways, faint crests travel over it, and both grow stronger round a storm.
+   It is all drawn like an old game: in square pixels, sixteen to the unit as on the printed lanes, moving ten steps a second, with a 4x4 dither in place of soft edges */
 const swayT={value:0},EDDIES=[0,1,2].map(()=>V(0,0,0));water.material.onBeforeCompile=k=>{k.uniforms.wt=swayT;k.uniforms.wS={value:EDDIES};k.uniforms.wild=dusk;
   k.vertexShader='varying vec2 wp;\n'+k.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nwp=(modelMatrix*vec4(position,1.)).xz;');
-  k.fragmentShader='varying vec2 wp;uniform float wt,wild;uniform vec3 wS[3];float hp(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float np(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hp(i),hp(i+vec2(1,0)),f.x),mix(hp(i+vec2(0,1)),hp(i+vec2(1,1)),f.x),f.y);}\n'+k.fragmentShader.replace('#include <map_fragment>',`float st=0.;for(int i=0;i<3;i++){float d=distance(wp,wS[i].xy);st=max(st,wS[i].z*(1.-smoothstep(1.6,5.6,d)));}
-    vec2 sw=vec2(sin(wp.y*1.30+wt*.70)+.6*sin(wp.x*.90-wp.y*2.10+wt*1.05),cos(wp.x*1.10-wt*.60)+.6*sin(wp.x*2.30+wp.y*.80-wt*.95));
-    sw+=st*1.5*vec2(sin(wp.y*3.10+wt*2.3),cos(wp.x*2.90-wt*2.1));
+  k.fragmentShader='varying vec2 wp;uniform float wt,wild;uniform vec3 wS[3];float d2(vec2 a){a=floor(a);return fract(a.x*.5+a.y*a.y*.75);}float hp(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float np(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hp(i),hp(i+vec2(1,0)),f.x),mix(hp(i+vec2(0,1)),hp(i+vec2(1,1)),f.x),f.y);}\n'+k.fragmentShader.replace('#include <map_fragment>',`vec2 cell=floor(wp*16.),wq=(cell+.5)/16.,cm=mod(cell,4.);float ws=floor(wt*10.)*.1,di=d2(cm*.5)*.25+d2(cm)+.03;float st=0.;for(int i=0;i<3;i++){float d=distance(wq,wS[i].xy);st=max(st,wS[i].z*(1.-smoothstep(1.6,5.6,d)));}
+    vec2 sw=vec2(sin(wq.y*1.30+ws*.70)+.6*sin(wq.x*.90-wq.y*2.10+ws*1.05),cos(wq.x*1.10-ws*.60)+.6*sin(wq.x*2.30+wq.y*.80-ws*.95));
+    sw+=st*1.5*vec2(sin(wq.y*3.10+ws*2.3),cos(wq.x*2.90-ws*2.1));
     /* the monsoon: short steep seas driven slantwise, each with a dark trough, a pale back and a torn white crest, on the same small grid as everything else */
-    float steep=0.,tall=0.,rip=0.,sea1=0.,cap=0.,lace=0.;if(wild>.004){vec2 g=floor(wp*14.)/14.;float run=dot(g,vec2(.50,.87)),side=dot(g,vec2(.87,-.50)),tk=wt*.62,bend=1.5*np(vec2(side*.55,run*.30-tk*.3))+.5*np(g*1.7+tk*.4),ph=run*.82-tk+bend,row=floor(ph);sea1=fract(ph);steep=pow(sea1,2.2)*(1.-smoothstep(.93,1.,sea1));tall=smoothstep(.30,.62,np(vec2(side*.62+row*5.3,row*3.7+wt*.10)));
+    float steep=0.,tall=0.,rip=0.,sea1=0.,cap=0.,lace=0.;if(wild>.004){vec2 g=wq;float run=dot(g,vec2(.50,.87)),side=dot(g,vec2(.87,-.50)),tk=wt*.62,bend=1.5*np(vec2(side*.55,run*.30-tk*.3))+.5*np(g*1.7+tk*.4),ph=run*.82-tk+bend,row=floor(ph);sea1=fract(ph);steep=pow(sea1,2.2)*(1.-smoothstep(.93,1.,sea1));tall=smoothstep(.30,.62,np(vec2(side*.62+row*5.3,row*3.7+wt*.10)));
     float ph2=run*1.9-side*.55-tk*1.7+np(g*1.3-tk*.5)*1.6;rip=pow(fract(ph2),3.)*smoothstep(.45,.75,np(vec2(side*1.3+floor(ph2)*3.1,floor(ph2)*7.7)));
     float torn=np(vec2(side*3.1+row*9.,run*7.-tk*3.));cap=smoothstep(.80,.90,sea1)*(1.-smoothstep(.955,.99,sea1))*step(.34,torn)*tall;lace=smoothstep(.50,.80,sea1)*(1.-step(.80,sea1))*step(.70,torn)*tall;}
-    sw+=wild*2.6*vec2(sin(wp.y*2.30+wt*1.7)+.5*sin(wp.x*3.7+wt*2.6),cos(wp.x*2.10-wt*1.5)+steep*1.6);
-    vec4 texelColor=mapTexelToLinear(texture2D(map,vUv+sw*vec2(.0016,-.0016/${LONG.toFixed(3)})));
-    float cr=sin(wp.y*2.10+wp.x*.75+1.7*sin(wp.x*.62+wt*.22)+.8*sin(wp.y*.47-wt*.17)-wt*.85),brk=sin(wp.x*1.70-wp.y*.60+wt*.31)*sin(wp.x*.53+wp.y*.91-wt*.23);
-    float lift=smoothstep(.80,.97,cr)*smoothstep(.05,.45,brk);
-    float ch=sin(wp.x*3.30+2.2*sin(wp.y*1.10+wt*.9)-wt*1.9)*sin(wp.y*2.90-wt*1.4);
-    texelColor.rgb*=1.+.022*cr;texelColor.rgb+=lift*vec3(.085,.095,.085)+st*(smoothstep(.62,.86,ch)*vec3(.12,.14,.15)-smoothstep(.35,.9,-ch)*.055);
+    sw+=wild*2.6*vec2(sin(wq.y*2.30+wt*1.7)+.5*sin(wq.x*3.7+wt*2.6),cos(wq.x*2.10-wt*1.5)+steep*1.6);
+    /* the picture is read one pixel at a time and sways by whole pixels */
+    vec2 to=(wq-wp+floor(sw*1.024+.5)/16.)*.025;vec4 texelColor=mapTexelToLinear(texture2D(map,vUv+to*vec2(1.,-1./${LONG.toFixed(3)})));
+    float cp=wq.y*2.10+wq.x*.75+1.7*sin(wq.x*.62+ws*.22)+.8*sin(wq.y*.47-ws*.17)-ws*.85,cr=sin(cp),brk=sin(wq.x*1.70-wq.y*.60+ws*.31)*sin(wq.x*.53+wq.y*.91-ws*.23);
+    /* a crest: a hard pale line that breaks up into loose pixels at its ends, a thin wash trailing behind it and a line of shade under its front */
+    float ends=step(di,smoothstep(.05,.42,brk)),top=step(.980,cr),front=step(cos(cp),0.),lift=ends*max(top,.42*(1.-front)*step(di,smoothstep(.80,.99,cr))),shade=ends*(1.-top)*front*step(.900,cr);
+    float ch=sin(wq.x*3.30+2.2*sin(wq.y*1.10+ws*.9)-ws*1.9)*sin(wq.y*2.90-ws*1.4);
+    texelColor.rgb*=1.+.022*cr;texelColor.rgb+=lift*vec3(.135,.145,.125)-shade*vec3(.050,.045,.030)+st*(step(di,smoothstep(.62,.86,ch))*vec3(.12,.14,.15)-step(di,smoothstep(.35,.9,-ch))*.055);
     texelColor.rgb*=1.+wild*(.30*steep*tall+.12*rip-.26*tall*(1.-smoothstep(0.,.34,sea1)));
     texelColor.rgb=mix(texelColor.rgb,vec3(.90,.97,1.),wild*clamp(cap*.70+lace*.24+step(.80,rip)*.26,0.,.92));
     diffuseColor*=texelColor;`)};
