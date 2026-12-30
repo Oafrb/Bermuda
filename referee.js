@@ -43,12 +43,12 @@ const YARD = PORTS.findIndex(P => P.kind === 'yard'), DOCKS = PORTS.map((_, i) =
 const MAP = { STEP, NEXT, PORTS, MARK, LOOP, LONG };
 
 /* ---------- fixed numbers ---------- */
-const CATCH = 2.05, APART = 6, GOAL = M.goal, ROOM = 2, SPURT = 2, DRAG = 2, FEE = M.fee || 10, LOST = 5, RANSOM = 5, SUNK = 3, BOTTANK = .3, PRICE = { oil: 10, banana: 2, coffee: 3, sugar: 20 }, POLICE = M.police || 0, BEAT = M.beat || 0, TICKET = 5, BOAT = M.boat || 0, MOST = 3;
+const CATCH = 2.05, APART = 6, GOAL = M.goal, ROOM = 2, SPURT = 2, DRAG = 2, FEE = M.fee || 10, /* how many goes a storm keeps a ship: just the one where each player starts with a single ship; and how many rounds it keeps the police */ LOST = M.fleet.length > 1 ? 5 : 1, AWOL = 5, RANSOM = 5, SUNK = 3, BOTTANK = .3, PRICE = { oil: 10, banana: 2, coffee: 3, sugar: 20 }, POLICE = M.police || 0, BEAT = M.beat || 0, TICKET = 5, BOAT = M.boat || 0, MOST = 3;
 const LUCK = [-2, -1, -3, 2];
 const PAY = { oil: PRICE.oil / 2.5, banana: PRICE.banana / 2.5, coffee: PRICE.coffee / 2.5, sugar: PRICE.sugar / 2.5 };
 const worth = b => b.hold.reduce((t, k) => t + PAY[k], 0), dear = b => [...b.hold].sort((x, y) => PAY[y] - PAY[x]), finest = b => dear(b)[0], drop = (b, k) => b.hold.splice(b.hold.indexOf(k), 1);
 const cap = b => b.tank ? ROOM * 2 : ROOM, /* how many it loads at one call, and how many it can seize from another ship */ take = b => b.tank ? ROOM * 2 : b.fast || M.fill ? ROOM : 1, seize = b => b.tank ? ROOM * 2 : M.fill ? ROOM : 1, /* a speedster sails further than it rolled, a heavy tanker less far, but always a step */ pace = (b, n) => Math.max(1, n + (b.fast ? SPURT : 0) - (b.tank ? DRAG : 0)), plain = b => !b.tank && !b.fast, /* some yards will do both jobs on one ship */ fits = b => M.both ? !b.tank || !b.fast : plain(b), haul = (b, n) => dear(b).slice(0, Math.max(0, n));
-const HEADINGS = [[1, 0], [-1, 0], [0, 1], [0, -1]], FAN = .56, clear = ([l, r, t, b], a, c, x, z) => Math.hypot(Math.max(0, l - Math.max(a, x), Math.min(a, x) - r), Math.max(0, t - Math.max(c, z), Math.min(c, z) - b));
+const HEADINGS = [[1, 0], [-1, 0], [0, 1], [0, -1]], FAN = 1.05, clear = ([l, r, t, b], a, c, x, z) => Math.hypot(Math.max(0, l - Math.max(a, x), Math.min(a, x) - r), Math.max(0, t - Math.max(c, z), Math.min(c, z) - b));
 const legal = (x, z) => PORTS.every(P => Math.hypot(x - P.x - P.ox * 1.15, z - P.z - P.oz * 1.15) >= (P.n > 3 ? 3.9 : 2.95)) && (!HILL || Math.hypot(x - HILL.x, z - HILL.z) >= HILL.r + 1.9);
 
 /* ---------- chance: from the starting phone's own secure source, never from anyone else's ---------- */
@@ -145,12 +145,12 @@ class Go {
     }
     return out;
   }
-  /* a player only points. The storm goes roughly that way, up to FAN off the line, and as far as it likes: for each of the four ways, all the places it might end up */
+  /* a player only points. The storm goes vaguely that way, up to FAN (60 degrees) off the line, and as far as it likes: for each of the four ways, all the places it might end up */
   cones(i = 0) {
     const [a, c] = this.eye(i), near = this.storms().map((_, k) => k).filter(k => k !== i).map(k => this.sweep(k)), out = [[], [], [], []];
     for (let p = 0; p < 37; p++) for (let q = 0; TOP + .6 + q * .4 <= END; q++) {
       const x = -7.2 + p * .4, z = TOP + .6 + q * .4, u = x - a, v = z - c, l = Math.hypot(u, v); if (l < 1.6 || !legal(x, z)) continue;
-      const k = HEADINGS.findIndex(w => (u * w[0] + v * w[1]) / l > Math.cos(FAN)); if (k >= 0) out[k].push([x, z, l, Math.min(99, ...near.map(n => clear(n, a, c, x, z)))]);
+      const room = Math.min(99, ...near.map(n => clear(n, a, c, x, z))); HEADINGS.forEach((w, k) => { if ((u * w[0] + v * w[1]) / l > Math.cos(FAN)) out[k].push([x, z, l, room]); });
     }
     return out.map(all => { for (const room of [APART, 5, 4.2]) { const ok = all.filter(q => q[3] >= room), far = ok.filter(q => q[2] >= 3); if (ok.length) return far.length ? far : ok; } return []; });
   }
@@ -253,7 +253,7 @@ class Go {
   }
   fly(list) { const G = this.G; for (const [i, x, z] of list) if (i) G.more[i - 1] = [x, z]; else G.tri = [x, z]; this.snatch(list); }
   snatch(list) { for (const b of this.G.boats) if (list.some(([, x, z]) => this.lit(b, x, z))) { b.at = -9; b.gone = LOST; b.fresh = true; b.hold = []; }
-    for (const c of this.G.cops) if (!c.gone && list.some(([, x, z]) => Math.hypot(STEP[c.at].x - x, STEP[c.at].z - z) < CATCH)) { c.at = -9; c.gone = LOST; c.fresh = true; c.to = []; } }
+    for (const c of this.G.cops) if (!c.gone && list.some(([, x, z]) => Math.hypot(STEP[c.at].x - x, STEP[c.at].z - z) < CATCH)) { c.at = -9; c.gone = AWOL; c.fresh = true; c.to = []; } }
   monsoon() {
     const G = this.G, on = G.wet > 0; G.wet = this.seated().length * 2 + 1; if (on) return;
     G.more = []; G.hold[1] = G.hold[2] = 0; for (const i of [1, 2]) { const q = this.drift(i, true); G.more.push([q.x, q.z]); } this.snatch(G.more.map((q, i) => [i + 1, ...q]));
@@ -332,8 +332,8 @@ const whole = (v, most) => Number.isInteger(v) && v >= 0 && v <= most;
 
 class Room {
   /* r is what gets saved: seats [{who:'human'|'bot'|'open'|'off', key}], phase, snap, tape, count, due, used */
-  constructor(r, save) { this.r = r; r.paint ??= [0, 1, 2, 3]; if (r.v !== 17) { r.v = 17; r.tape = []; r.map ??= 'bermuda'; const G = r.snap; if (G) { G.map = r.map; G.aim ??= []; G.cops ??= []; G.hold ??= [0, 0, 0]; if (!Array.isArray(G.pirate)) G.pirate = [G.pirate || 0]; } } this.save = save; this.go = null; this.lines = new Map(); this.knock = new Set(); this.last = Date.now(); this.timer = setInterval(() => this.tick(), 1000); }
-  static async fresh(key) { return { v: 17, map: M.id, phase: 'lobby', seats: [{ who: 'human', key: await digest(key) }, { who: 'open' }, { who: 'open' }, { who: 'off' }], snap: null, tape: [], count: 0, due: null, used: Date.now() }; }
+  constructor(r, save) { this.r = r; r.paint ??= [0, 1, 2, 3]; if (r.v !== 18) { r.v = 18; r.tape = []; r.map ??= 'bermuda'; const G = r.snap; if (G) { G.map = r.map; G.aim ??= []; G.cops ??= []; G.hold ??= [0, 0, 0]; if (!Array.isArray(G.pirate)) G.pirate = [G.pirate || 0]; } } this.save = save; this.go = null; this.lines = new Map(); this.knock = new Set(); this.last = Date.now(); this.timer = setInterval(() => this.tick(), 1000); }
+  static async fresh(key) { return { v: 18, map: M.id, phase: 'lobby', seats: [{ who: 'human', key: await digest(key) }, { who: 'open' }, { who: 'open' }, { who: 'off' }], snap: null, tape: [], count: 0, due: null, used: Date.now() }; }
 
   /* ---- the door: a first message is either the key to a seat or a request to join ---- */
   async admit(line, text) { this.knock.add(line); try { await this.check(line, text); } finally { this.knock.delete(line); } }
@@ -431,7 +431,7 @@ class Room {
 
   /* ---- telling phones ---- */
   present() { const on = [false, false, false, false]; for (const at of this.lines.values()) on[at.seat] = true; return on; }
-  view(seat, bare) { const r = this.r; return { t: 'state', v: 17, map: M.id, paint: r.paint, you: seat, host: 0, phase: r.phase, who: r.seats.map(s => s.who), on: this.present(), snap: r.snap, i: r.count - (bare ? 0 : r.tape.length), tape: bare ? [] : r.tape }; }
+  view(seat, bare) { const r = this.r; return { t: 'state', v: 18, map: M.id, paint: r.paint, you: seat, host: 0, phase: r.phase, who: r.seats.map(s => s.who), on: this.present(), snap: r.snap, i: r.count - (bare ? 0 : r.tape.length), tape: bare ? [] : r.tape }; }
   tellLobby() { this.cast(p => this.view(p)); }
   here() { this.cast(() => ({ t: 'here', on: this.present(), host: 0, who: this.r.seats.map(s => s.who) })); }
   cast(make) { for (const [l, at] of [...this.lines]) l.say(make(at.seat)); }
