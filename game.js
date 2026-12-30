@@ -312,20 +312,25 @@ const canvas=$('#sea');let gl;try{gl=new T3.WebGLRenderer({canvas,antialias:fals
 gl.autoClear=false;gl.shadowMap.enabled=true;gl.shadowMap.autoUpdate=false;gl.shadowMap.type=T3.PCFShadowMap;gl.setClearColor(0xf5d687);
 const scene=new T3.Scene(),above=new T3.Scene(),cam=new T3.PerspectiveCamera(17,1,1,160);
 const target=new T3.WebGLRenderTarget(8,8,{minFilter:T3.NearestFilter,magFilter:T3.NearestFilter});
-const post=new T3.Scene(),lens=new T3.OrthographicCamera(-1,1,1,-1,0,1),dusk={value:0},bolt={value:0},hour={value:0},SHINE=PORTS.length*2+15+Math.max(1,CREWS)+POLICE,BEAMS=Math.max(1,POLICE*(BEAT+1)),SPOTS=[...Array(BEAMS)].map(()=>V(0,0,0)),LAMPS=[...Array(SHINE)].map(()=>V(0,0,0)),ink=new T3.ShaderMaterial({uniforms:{t:{value:target.texture},night:dusk,flash:bolt,tm:hour,L:{value:LAMPS},B:{value:SPOTS}},depthTest:false,vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
+const post=new T3.Scene(),lens=new T3.OrthographicCamera(-1,1,1,-1,0,1),dusk={value:0},bolt={value:0},hour={value:0},SHINE=PORTS.length*2+15+Math.max(1,CREWS)+POLICE,/* for each police searchlight: the lamp, the water it falls on, and how strongly it burns */BEAMS=Math.max(1,POLICE),SPOTS=[...Array(BEAMS*2)].map(()=>V(0,0,0)),BURN=Array(BEAMS).fill(0),LAMPS=[...Array(SHINE)].map(()=>V(0,0,0)),ink=new T3.ShaderMaterial({uniforms:{t:{value:target.texture},night:dusk,flash:bolt,tm:hour,L:{value:LAMPS},B:{value:SPOTS},W:{value:BURN}},depthTest:false,vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
   /* ordered dither onto few colours, with a little paper grain: an old painted screen */
   fragmentShader:`varying vec2 u;uniform sampler2D t;float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}
   float b2(vec2 a){a=floor(a);return fract(a.x*.5+a.y*a.y*.75);}float b4(vec2 a){return b2(a*.5)*.25+b2(a);}
-  uniform float night,flash,tm;uniform vec3 L[${SHINE}],B[${BEAMS}];
+  uniform float night,flash,tm;uniform vec3 L[${SHINE}],B[${BEAMS*2}];uniform float W[${BEAMS}];
   /* one sheet of rain: slanted streaks in columns, each falling at its own pace */
   float rain(vec2 p,float w,float l,float v){p.x+=p.y*.24;float k=floor(p.x/w),r=h(vec2(k,w)),y=p.y/l+tm*v*(.85+.3*r)+r*37.,c=floor(y);return step(.52,h(vec2(k,c)))*step(fract(y),.30+.30*h(vec2(c,k)))*step(mod(floor(p.x),w),.5);}
-  void main(){vec3 c=texture2D(t,u).rgb;vec2 p=gl_FragCoord.xy;
+  float mist(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+  void main(){vec3 c=texture2D(t,u).rgb;vec2 p=gl_FragCoord.xy;float s=0.;
   if(night>.002){float a=0.;for(int i=0;i<${SHINE};i++){vec2 d=(p-L[i].xy)/max(L[i].z,.01);float q=max(0.,1.-dot(d,d));a+=q*q;}a=min(a,1.);
     float g=dot(c,vec3(.3,.59,.11));vec3 k=mix(vec3(g),c,.62)*vec3(.25,.34,.62)+vec3(.0,.012,.045);k+=smoothstep(.66,.92,g)*vec3(.17,.19,.22);k=mix(k,c*vec3(.80,.74,.72),.82*smoothstep(.20,.46,c.r-c.b));${NIGHT?'k*=vec3(.66,.68,.80);':''}k=mix(k,c*vec3(1.04,.88,.66),a*.80);
-    ${POLICE?`/* the police spotlights: a beam of white light from each boat through every step it will sail, opening out as it goes */float s=0.;for(int j=0;j<${POLICE};j++)for(int i=0;i<${BEAT};i++){vec3 q=B[j*${BEAT+1}+i],e=B[j*${BEAT+1}+i+1];if(e.z>0.){vec2 v=e.xy-q.xy;float m=clamp(dot(p-q.xy,v)/max(dot(v,v),.01),0.,1.);s=max(s,1.-smoothstep(.86,1.,length(p-q.xy-v*m)/mix(q.z,e.z,m)));}}k=mix(k,c*vec3(1.22,1.18,1.)+vec3(.09,.08,.03),s*.90);`:''}
+    ${POLICE?`/* the police searchlights. Each is a straight shaft as wide as the lamp where it starts, faint there and gathering as it goes, with no hard edge, and a bright pool on the water where it lands, drawn out along the beam. Mist drifts through it and it is full of grain */
+    for(int j=0;j<${POLICE};j++){vec3 q=B[j*2],e=B[j*2+1];if(W[j]<.01)continue;vec2 v=e.xy-q.xy;float l=max(length(v),1.);v/=l;vec2 d=p-q.xy;float m=dot(d,v)/l,r=dot(d,vec2(-v.y,v.x)),x=r/mix(q.z,e.z,clamp(m,0.,1.4));
+      float shaft=(1.-smoothstep(.30,1.05,abs(x)))*smoothstep(-.06,.32,m)*(1.-smoothstep(.92,1.42,m))*.74,a2=length(vec2((m-1.)*l/1.30,r))/e.z,pool=(1.-smoothstep(.15,1.10,a2))*.54+exp(-a2*a2*.95)*.24;
+      float haze=.72+.56*mist(vec2(m*l,r)*.085+vec2(-tm*1.1,float(j)*9.));s=max(s,(1.-(1.-shaft*haze)*(1.-pool*(.80+.20*haze)))*W[j]);}
+    if(s>.004){s*=.74+.44*h(floor(p)+floor(tm*14.)*vec2(7.,13.));k=mix(k,mix(vec3(g),c,.62)*vec3(1.32,1.20,.92)+vec3(.42,.36,.20)*(1.-min(g,1.)),min(s,1.)*.94);}`:''}
     k+=flash*(.10+.45*g)*vec3(.75,.85,1.);
     vec2 e=floor(p/23.);float z=floor(tm*6.+h(e)*9.);vec2 o=e*23.+3.+17.*vec2(h(e+z),h(e*1.7+z+4.)),b=abs(floor(p)-floor(o));k+=vec3(.20,.28,.36)*(1.-step(1.5,b.y))*step(1.5,b.x)*(1.-step(3.5,b.x))*step(.5,h(e+z*3.));
-    k+=vec3(.42,.55,.70)*(rain(p,7.,46.,7.5)*.42+rain(p*1.35+40.,8.,40.,5.2)*.24);c=mix(c,k,night);}
+    k+=vec3(.42,.55,.70)*(1.+1.1*s)*(rain(p,7.,46.,7.5)*.42+rain(p*1.35+40.,8.,40.,5.2)*.24);c=mix(c,k,night);}
   c*=.975+.05*h(floor(p*.5));c=floor(c*19.+b4(p)*.92+.04)/19.;gl_FragColor=vec4(c,1.);}`});
 post.add(new T3.Mesh(new T3.PlaneGeometry(2,2),ink));
 const surf={value:0},shape={value:1},waters=new T3.Scene();waters.add(new T3.Mesh(new T3.PlaneGeometry(2,2),new T3.ShaderMaterial({uniforms:{t:surf,a:shape},depthTest:false,vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`precision highp float;varying vec2 u;uniform float t,a;
@@ -803,17 +808,12 @@ const COPS=[...Array(POLICE)].map(()=>{const c=new T3.Group(),o=mould('cop',()=>
     box(.060,.220,.060,0x24384a,.440,.440,0);box(.170,.150,.170,0x24384a,.440,.590,0,1.200,1.200,1.200);box(.030,.340,.030,0x24384a,-.480,.740,0);return o});
   c.add(o);const lens0=new T3.Mesh(new T3.BoxGeometry(.030,.110,.120),new T3.MeshBasicMaterial({color:0xfff6c8}));lens0.position.set(.540,.590,0);c.add(lens0);
   c.userData.flash=[[0xff3524,-.095],[0x3f8cff,.095]].map(([k,z])=>{const q=new T3.Mesh(new T3.BoxGeometry(.130,.110,.160),new T3.MeshBasicMaterial({color:k}));q.position.set(-.180,.650,z);c.add(q);return q});c.scale.setScalar(1.300);scene.add(c);return c});
-/* where each spotlight falls: a beam on the water that opens out along the steps the boat will sail, with a pool at the end of it */
-const RAYS=COPS.map(()=>{const m=new T3.Mesh(new T3.BufferGeometry(),new T3.MeshBasicMaterial({color:0xfff3b8,transparent:true,opacity:.200,side:T3.DoubleSide,depthFunc:T3.LessDepth}));m.renderOrder=1;m.frustumCulled=false;scene.add(m);return m});
 const glare=()=>G.cops.flatMap(c=>c.gone?[]:c.to),spotlit=o=>o.port==null&&glare().includes(o.path[o.path.length-1]),
   /* the police see as far as the next step on every side: a ship that ends its sail there, or right on top of them, is caught at once */watched=at=>G.cops.some(c=>!c.gone&&(c.at===at||NEXT[c.at].includes(at)||NEXT[at].includes(c.at))),hailed=o=>o.port==null&&watched(o.path[o.path.length-1]);
-function shine(){RAYS.forEach((m,k)=>{const c=G.cops[k];m.visible=!!c&&!c.gone&&c.to.length>0;if(!m.visible)return;const p=[STEP[c.at],...c.to.map(i=>STEP[i])],n=p.length-1,pos=[],tri=(...v)=>v.forEach(([x,z])=>pos.push(x,.052,z)),side=p.map((q,i)=>{const a=p[Math.max(0,i-1)],b=p[Math.min(n,i+1)],l=Math.hypot(b.x-a.x,b.z-a.z)||1,w=.180+.520*i/n;return[[q.x-(b.z-a.z)/l*w,q.z+(b.x-a.x)/l*w],[q.x+(b.z-a.z)/l*w,q.z-(b.x-a.x)/l*w]]});
-  for(let i=0;i<n;i++){const [a,b]=side[i],[d,e]=side[i+1];tri(a,b,d,b,e,d)}const q=p[n];for(let i=0;i<20;i++){const at=a=>[q.x+.700*Math.cos(a*PI/10),q.z+.700*Math.sin(a*PI/10)];tri([q.x,q.z],at(i),at(i+1))}
-  m.geometry.dispose();m.geometry=new T3.BufferGeometry();m.geometry.setAttribute('position',new T3.Float32BufferAttribute(pos,3))})}
-/* each frame: the boats ride the swell and ease from step to step, their roof lamps take turns, and the beams tremble a little */
+/* each frame: the boats ride the swell and ease from step to step, and their roof lamps take turns */
 function beat1(dt){COPS.forEach((c,k)=>{const q=G.cops[k];if(!q){c.visible=false;return}if(q.gone){c.userData.set=0;if(!c.userData.held)c.visible=false;return}if(c.userData.held)return;c.visible=true;const s=STEP[q.at],p=c.position,e=1-Math.exp(-dt*7),first=!c.userData.set,go=q.to.length&&q.to[0]!==q.at&&STEP[q.to[0]],r=go?Math.atan2(s.z-go.z,go.x-s.x):s.r/* the bow points down the beam */;let x=s.x,z=s.z;if(G.boats.some(b=>!b.gone&&b.port==null&&b.at===q.at)){x+=Math.sin(s.r)*1.150;z+=Math.cos(s.r)*1.150}
     c.scale.setScalar(1.300);if(first){c.userData.set=1;p.set(x,0,z);c.rotation.y=r}p.set(p.x+(x-p.x)*e,.030*Math.sin(clock*2.200+k*2),p.z+(z-p.z)*e);c.rotation.set(.060*Math.sin(clock*1.700+k),c.rotation.y+turnTo2(c.rotation.y,r)*e,.030*Math.sin(clock*2.300+k));
-    c.userData.flash.forEach((m,i)=>m.scale.setScalar(CALM||Math.floor(clock*3+k*.500)%2===i?1:.550))});for(const m of RAYS)if(m.visible)m.material.opacity=.190+.040*Math.sin(clock*3)}
+    c.userData.flash.forEach((m,i)=>m.scale.setScalar(CALM||Math.floor(clock*3+k*.500)%2===i?1:.550))})}
 
 /* ---------- dice: real tumbling cubes over the board ---------- */
 const floor=new T3.Mesh(new T3.PlaneGeometry(80,80),new T3.ShadowMaterial({color:0x071c4a,opacity:.38}));floor.rotation.x=-PI/2;floor.receiveShadow=true;above.add(floor);
@@ -1022,7 +1022,7 @@ const dockAt=(P,b)=>{const q=P.berths[b.slot],k=b.tank?.050:b.fast?.010:-.060;re
 const bearing=at=>STEP[at].r;
 const pose=b=>b.port!=null?dockAt(PORTS[b.port],b):{x:STEP[b.at].x,z:STEP[b.at].z,y:0,r:bearing(b.at,b.prev)};
 const put=(b,q)=>{const m=models[b.id];m.position.set(q.x,q.y,q.z);m.rotation.set(0,q.r,0);m.scale.setScalar(BS);m.visible=true};
-function lay(){air.clear();foam.length=0;models.forEach(m=>scene.remove(m));models=G.boats.map(b=>{const m=makeBoat(TINT[b.p],0,kit(b));scene.add(m);return m});G.boats.forEach(b=>{if(b.gone)models[b.id].visible=false;else put(b,pose(b));stow(b)});shelves();embers();for(const c of COPS)c.userData.set=c.userData.held=0;shine();tri.position.set(G.tri[0],0,G.tri[1]);G.more.forEach(([x,z],i)=>EYE[i+1].position.set(x,0,z));EYE.forEach((e,i)=>{e.visible=i<STORMS||G.wet>0;e.scale.setScalar(1)});dusk.value=NIGHT||G.wet?1:0}
+function lay(){air.clear();foam.length=0;models.forEach(m=>scene.remove(m));models=G.boats.map(b=>{const m=makeBoat(TINT[b.p],0,kit(b));scene.add(m);return m});G.boats.forEach(b=>{if(b.gone)models[b.id].visible=false;else put(b,pose(b));stow(b)});shelves();embers();for(const c of COPS)c.userData.set=c.userData.held=0;tri.position.set(G.tri[0],0,G.tri[1]);G.more.forEach(([x,z],i)=>EYE[i+1].position.set(x,0,z));EYE.forEach((e,i)=>{e.visible=i<STORMS||G.wet>0;e.scale.setScalar(1)});dusk.value=NIGHT||G.wet?1:0}
 /* in or out of a berth, slowly, like the weight it is. Out: the engine labours, it backs clear of the piles, and only then swings its bow round. In: it lines up off the berth, noses in between the piles, touches the quay and rebounds */
 async function glide(b,q,ms){const w=gait(b),m=models[b.id],a=m.position.clone(),r0=m.rotation.y,z0=m.rotation.z,x0=m.rotation.x,d=turnTo2(r0,q.r),inn=b.port!=null,ax=inn?q.r:r0,ux=Math.cos(ax),uz=-Math.sin(ax),dx=q.x-a.x,dz=q.z-a.z,al=dx*ux+dz*uz,sx=dx-al*ux,sz=dz-al*uz,soft=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};noise(b,1,inn?.600:1);
   await tween(ms*w.pace,t=>{const u=clamp((t-.340)/.660,0,1),A=inn?u*u*(2.050-1.050*u):soft((t-.120)/.620),S=inn?soft(t/.480):soft((t-.480)/.520),R=inn?soft((t-.030)/.500):soft((t-.420)/.580),o=Math.max(0,1-t*3);m.toil=inn?(t<.5?.450:.850):t<.800?1:.500;
@@ -1178,14 +1178,13 @@ let beams=()=>{const ends=new Set();return G.cops.map(c=>{if(c.gone)return[];con
 async function patrol(){const seen=new Set(),live=G.cops.filter(c=>!c.gone&&c.to.length);if(!live.length)return;tell('The police move');play('creep');
   for(let j=0;j<BEAT;j++){let any=false;for(const c of live)if(j<c.to.length&&!c.halt){if(shut(c.to[j]))c.halt=true;else{seen.add(c.at=c.to[j]);any=true}}if(any)await wait(300)}
   for(const c of G.cops){delete c.halt;c.to=[]}
-  for(const b of G.boats)if(!b.gone&&b.port==null&&seen.has(b.at))await nick(b);
-  shine()}
+  for(const b of G.boats)if(!b.gone&&b.port==null&&seen.has(b.at))await nick(b);}
 /* a caught ship loses its cargo and goes back to port, and its owner pays the fine if they can. What the police seize goes back to the warehouse it came from */
 async function nick(b){const you=who(b.p)==='You',m=models[b.id],at=V(0,0,0),had=b.hold.length;m.cargo.getWorldPosition(at);play('siren');shout(you?'The police have you!':`The police catch ${who(b.p)}`);await tween(700,t=>m.rotation.z=.260*Math.sin(t*PI*4)*(1-t));
     for(const k of b.hold)G.stock[PORTS.findIndex(P=>P.kind===k)]++;b.hold=[];stow(b);shelves();if(had)splash(m.position);const pays=G.cash[b.p]>=TICKET;if(pays){G.cash[b.p]-=TICKET;pop(at,'-$'+TICKET)}play(pays?'fee':'drop');chips();shout(you?`Back to port${pays?`, and a $${TICKET} fine`:''}`:`${who(b.p)} goes back to port`);await wait(900);await sendHome(b);chips();shout('')}
 /* a police boat the storm has swallowed comes a round nearer to coming back; then every spotlight picks its next steps */
 async function watch(){for(const c of G.cops)if(c.gone){if(c.fresh)delete c.fresh;else if(!--c.gone){delete c.gone;c.at=ashore(()=>false);splash(STEP[c.at]);play('spat')}}
-  (net?(await net.next('beam')).to:beams()).forEach((to,k)=>G.cops[k].to=to);shine();play('flick');await wait(260)}
+  (net?(await net.next('beam')).to:beams()).forEach((to,k)=>G.cops[k].to=to);play('flick');await wait(260)}
 /* a sunk ship comes back at the dock it last left */
 async function refloat(b){delete b.sunk;moor(b);const q=pose(b),m=models[b.id];put(b,q);stow(b);splash(q);play('back');await tween(700,t=>{const e=ease(t);m.position.y=q.y-1.200*(1-e);m.rotation.z=.400*Math.sin(t*PI*3)*(1-t)});put(b,q);berthed(b);play('bell');await restock(b);chips();await wait(220)}
 async function pass(){const free=[0,1,2].filter(i=>!G.hold[i]);G.hold=G.hold.map(n=>Math.max(0,n-1));const s=seated();if(!s.includes(G.first))G.first=s[0];const n=s[(s.indexOf(G.turn)+1)%s.length];await creep();await plunder();if(POLICE&&n===G.first)await patrol();if(HILL&&n===G.first)await erupt();
@@ -1436,7 +1435,7 @@ async function snatch(list){const under=q=>list.find(([,x,z])=>Math.hypot(STEP[q
   if(any){play('caught');const take1=(m,q,[,x,z],k)=>({m,q,k,x,z,r:Math.hypot(q.x-x,q.z-z),a:Math.atan2(q.z-z,q.x-x)}),from=[...got.map(b=>take1(models[b.id],pose(b),eye(b),BS)),...law.map(c=>{const m=COPS[G.cops.indexOf(c)];m.userData.held=1;return take1(m,STEP[c.at],under(c),1.300)})];
     await tween(1150,t=>from.forEach(f=>{const e=t*t,r=f.r*(1-e),n=f.a+e*7;f.m.position.set(f.x+r*Math.cos(n),.350*Math.sin(t*PI),f.z+r*Math.sin(n));f.m.rotation.set(.4*e,f.q.r-e*9,0);f.m.scale.setScalar(Math.max(.01,f.k*(1-e)))}))}
   await tween(240,t=>swell.value=1.180-.180*t);
-  for(const c of law){c.at=-9;c.gone=AWOL;c.fresh=true;c.to=[];const u=COPS[G.cops.indexOf(c)];u.visible=false;u.userData.held=u.userData.set=0}if(law.length)shine();
+  for(const c of law){c.at=-9;c.gone=AWOL;c.fresh=true;c.to=[];const u=COPS[G.cops.indexOf(c)];u.visible=false;u.userData.held=u.userData.set=0}
   if(got.length){for(const b of got){b.at=-9;b.gone=LOST;b.fresh=true;b.log=[];b.hold=[];stow(b);models[b.id].visible=false}chips()}if(any)await wait(300)}
 /* at the end of its owner's go a lost ship is one go nearer; after the last the storm spits it out, empty, onto the nearest clear step to wherever the storm is now */
 const ashore=taken=>{const [x,z]=G.tri;return STEP.map((q,i)=>[Math.hypot(q.x-x,q.z-z),i]).filter(([,i])=>!PORTAT.has(i)&&!shut(i)&&!taken(i)).sort((p,q)=>(p[0]<2.900)-(q[0]<2.900)||p[0]-q[0])[0][1]};/* clear of the ragged edge, so the ship can be seen */
@@ -1481,7 +1480,11 @@ function night(dt){const on=dusk.value>.01;if(damp!==on){damp=on;document.body.c
   const n=QUAYS.length;QUAYS.forEach(([x,z,u,v],i)=>{put(i,x,.500,z,2.900+.080*Math.sin(clock*7+i));put(i+n,u,.300,v,2.300)});for(let i=0;i<12;i++){const m=models[i],j=n*2+i;if(m&&m.visible)put(j,m.position.x,m.position.y+.300,m.position.z,1.750);else LAMPS[j].z=0}
   /* the buoy's lamp comes after the pirates' and before the police boats' */{const p=FLOAT.o.position;put(SHINE-POLICE-1,p.x,.900,p.z,1.050+2.500*FLOAT.shine.material.opacity)}
   const d=dice[0].position,j=n*2+12;if(dice[0].visible)put(j,d.x,d.y,d.z,2.300);else LAMPS[j].z=0;if(nod.visible)put(j+1,nod.position.x,nod.position.y+.500,nod.position.z,1.300);else LAMPS[j+1].z=0;CREW.forEach((c,k)=>put(j+2+k,c.position.x,.500,c.position.z,1.900));
-  COPS.forEach((c,k)=>{const i=SHINE-POLICE+k,q=G.cops[k];if(c.visible)put(i,c.position.x,.500,c.position.z,1.900);else LAMPS[i].z=0;for(let n=0;n<=BEAT;n++){const u=SPOTS[k*(BEAT+1)+n],s=q&&!q.gone&&(n?STEP[q.to[n-1]]:q.to.length&&c.position);if(!s){u.z=0;continue}spot3.set(s.x,.050,s.z).project(cam);u.set((spot3.x+1)/2*w,(spot3.y+1)/2*h,(n?n===q.to.length?.800:.450+.300*n/BEAT:.200)*lampK*h)}})}
+  COPS.forEach((c,k)=>{const i=SHINE-POLICE+k,q=G.cops[k];if(c.visible)put(i,c.position.x,.500,c.position.z,1.900);else LAMPS[i].z=0;const a=SPOTS[k*2],e=SPOTS[k*2+1],u=c.userData,to=q&&!q.gone&&c.visible&&q.to.length?q.to[q.to.length-1]:-1;
+    /* a lamp that is pointed somewhere new strikes up again over half a second. After that it wavers, and now and then it dips, unless the player has asked for less movement */
+    if(to!==u.to){u.to=to;u.lit=0}if(to<0){BURN[k]=0;return}u.lit=Math.min(1,(u.lit||0)+dt*2);const s=STEP[to],t=clock*17+k*5.300,n=Math.floor(clock*15)+k*31,r=Math.abs(Math.sin(n*12.9898)*43758.545)%1;
+    BURN[k]=ease(u.lit)*clamp(Math.hypot(s.x-c.position.x,s.z-c.position.z)/1.100,0,1)*(CALM?1:.930+.045*Math.sin(t)+.035*Math.sin(t*2.330)-(r<.070?.300:r<.220?.120:0));
+    const aim=(o,r)=>{spot3.project(cam);o.set((spot3.x+1)/2*w,(spot3.y+1)/2*h,r*lampK*h)};c.localToWorld(spot3.set(.560,.590,0));aim(a,.260);spot3.set(s.x,.050,s.z);aim(e,.980)})}
 const spot3=V(0,0,0),QUAYS=PORTS.map(P=>[...P.spot(-.100,-.200),...P.spot(2.200,0)]);
 
 /* ---------- each frame ---------- */
