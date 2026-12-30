@@ -129,6 +129,19 @@ test('a solo ship that jumps on another is told of its last step', async () => {
 test('the pirates’ round is as long on every screen', () => {
   for (const map of MAPS) { const page = open(map, tall(1.5)); assert.equal(page.inside('LOOP.length'), page.Referee.MAP.LOOP.length, map); }
 });
+test('a friend who has gone is waited for once, then played for quickly until they are back', async () => {
+  const { Room, newKey } = open('banana').Referee, key = newKey(), line = () => ({ got: [], say(m) { this.got.push(m); }, bye() { } }), wait = room => room.r.due - Date.now();
+  const room = new Room(await Room.fresh(key), () => { }), host = line(), guest = line(); await room.admit(host, JSON.stringify({ t: 'hi', key })); await room.admit(guest, '{"t":"join"}');
+  room.hear(host, '{"t":"start"}'); if (room.need().p === 0) { room.r.due = 1; while (room.need().p === 0) { room.r.due = 1; room.tick(); } }
+  room.drop(guest); assert.ok(wait(room) > 20e3 && wait(room) <= 25e3, 'the first time, there is time to come back');
+  room.r.due = 1; room.tick(); assert.equal(room.need().p, 1); assert.ok(wait(room) <= 5e3, 'after that, not long');
+  const back = line(); await room.admit(back, JSON.stringify({ t: 'hi', key: guest.got.find(m => m.t === 'seat').key })); assert.ok(wait(room) > 35e3, 'someone who returns has time to look round');
+  room.r.due = 1; room.tick(); if (room.need().p === 1) assert.ok(wait(room) > 80e3, 'and then as long as anyone');
+});
+test('nothing a friend’s phone sends can write on this page', () => {
+  const clean = /m=JSON\.parse\(e\.data,(\(k,v\)=>.*?:v)\)\}catch/.exec(file('game.js')); assert.ok(clean, 'messages are cleaned as they are read');
+  const read = text => JSON.parse(text, vm.runInNewContext(clean[1])); assert.deepEqual(read('{"bid":"<b>x</b>","hold":["oil"],"n":3}'), { bid: '', hold: ['oil'], n: 3 });
+});
 /* a phone may keep an old copy of a file for a while, unless its address changes with it: the first ten characters of its sha256 */
 test('every stamp matches its file, so that a phone never mixes old files with new', () => {
   const stamp = name => require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(__dirname, '..', name))).digest('hex').slice(0, 10), page = file('index.html');
