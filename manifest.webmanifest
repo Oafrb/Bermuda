@@ -1,7 +1,7 @@
 {
  "name": "Bermuda",
  "short_name": "Bermuda",
- "description": "A sea-trading board game with eight maps",
+ "description": "A sea-trading board game with nine maps",
  "start_url": "./",
  "scope": "./",
  "display": "fullscreen",

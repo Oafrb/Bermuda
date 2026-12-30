@@ -3,6 +3,7 @@
    P is a dock, any other name a meeting or parting of lanes; then the points it bends through, single steps to mark, and its own headings where it turns off.
    The buoy is scenery: where it floats [x, z], in a corner clear of every lane and dock.
    Marks: s steers the storm, c deals a chance card, m brings the monsoon, o is oil on the water (it takes two of the dice to cross).
+   With shark a great white swims the lanes, a step after every go.
    On a night chart: police is how many patrol boats there are and beat how many steps each sails a round; with fill a ship fills up at one call; boat is the price of a new ship at a yard, and fee the price of an upgrade. */
 (() => {
 'use strict';
@@ -92,7 +93,17 @@ const MAPS = [
   lanes: [['B', 'P0', []], ['P0', 'C1', [], { 3: 's' }], ['C1', 'C2', []], ['C1', 'LM', [[-3.6, -4.7]], {}, { out: [-.8, -.6], in: [-.75, .66] }], ['C2', 'RM', [[3.6, -4.9]], {}, { out: [.8, .6], in: [.75, .66] }], ['C2', 'T', [], { 2: 's' }],
     ['T', 'P2', [[-3.6, -13.2], [-6.7, -11.6]], {}, { out: [-.8, -.6] }], ['T', 'P1', [[3.6, -13.2], [6.7, -11.7]], {}, { out: [.8, -.6] }], ['P2', 'LM', []], ['P1', 'RM', []], ['LM', 'P4', []], ['RM', 'P3', []],
     ['P4', 'B', [[-7.45, 3.6], [-7.3, 7.6], [-3.8, 11.2]], { 3: 's' }, { in: [.75, -.66] }], ['P3', 'P5', [], { 2: 's' }], ['P5', 'B', [[6.7, 9.9], [3.6, 11.3]], {}, { in: [-.75, -.66] }]],
-  fleet: [['', 0]] }
+  fleet: [['', 0]] },
+
+{ id: 'shark', name: 'Shark Shore', say: 'A great white is on the prowl', goal: 20, storms: 1, buoy: [0, 7.6], shark: 1, fee: 5,
+  ports: [[-3.5, -8.6, -1, 0, 'coffee', 25, 4], [3.5, 6.6, 1, 0, 'coffee', 25, 4], [3.5, -8.6, 1, 0, 'market'], [-3.5, 6.6, -1, 0, 'market'], [.1, -.7, 0, -1, 'yard']],
+  cross: { RF: [7.2, -4], RM: [7.2, 2.2], LF: [-7.2, 1.9], LM: [-7.2, -3.6] },
+  head: { P0: [0, -1], P1: [0, 1], P2: [0, 1], P3: [0, -1], P4: [-1, 0], RF: [0, 1], RM: [0, 1], LF: [0, -1], LM: [0, -1] },
+  fork: { RF: [-1, 1], LF: [1, -1] },
+  lanes: [['P0', 'P2', [[-7, -10.9], [-4.6, -12.8], [0, -13], [4.8, -12.8], [7, -11.2]], { 3: 'c', 7: 's' }], ['P2', 'RF', []], ['RF', 'P4', [[3.8, -4.9]], {}, { out: [-.85, -.5] }], ['P4', 'LM', [[-3.6, -4.8]], {}, { in: [-.8, .6] }],
+    ['RF', 'RM', [], { 2: 's' }], ['RM', 'P1', []], ['P1', 'P3', [[7, 9.4], [4.8, 11.1], [0, 11.2], [-4.2, 11.1], [-6.5, 9.9]], { 3: 'c', 7: 's' }], ['P3', 'LF', []],
+    ['LF', 'RM', [[-3.7, 3.1], [0, 3.4], [3.6, 3.1]], { 4: 'c' }, { out: [.85, .5], in: [.85, -.5] }], ['LF', 'LM', [], { 2: 's' }], ['LM', 'P0', []]],
+  fleet: [['', 0], ['', 1]] }
 ];
 let id = null; try { id = localStorage.getItem('bermuda-map'); } catch (e) {}
 window.MAPS = MAPS; window.CHART = MAPS.find(m => m.id === id) || MAPS[0];
