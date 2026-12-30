@@ -20,7 +20,7 @@ const soft=(x,a,c)=>{const t=clamp((x-a)/(c-a),0,1);return t*t*(3-2*t)};
 const pierside=(b,z=99)=>{const P=PORTS[b.port],row=P.rows[b.slot],busy=s=>P.rows.includes(row+s)?G.boats.some(o=>o!==b&&!o.gone&&o.port===b.port&&P.rows[o.slot]===row+s)?1:0:2,off=s=>Math.abs((row+s/2)*GAP-z),d=busy(1)-busy(-1);return d?d<0?1:-1:off(1)<=off(-1)?1:-1};
 /* its work done, a truck stands where it is and fades slowly away, while the game goes on. Trucks share their paint, so this one is given its own to fade */
 const retire=car=>{const own=[];car.traverse(o=>{if(!o.isMesh)return;o.material=o.material.clone();o.material.transparent=true;own.push(o)});return tween(1800,t=>{const k=1-ease(t);for(const o of own){o.material.opacity=k;o.castShadow=k>.500}}).then(()=>{land1(car);own.forEach(o=>o.material.dispose())})};
-async function haggle(b,all,at){const m=models[b.id],P=PORTS[b.port],mid=P.rows[b.slot]*GAP,from=V(0,0,0),crates=m.cargo.children.slice(),order=HOLDS[all.length]||all.map((_,i)=>i).reverse();let sum=0;EYEY.set(0,1,0).applyQuaternion(cam.quaternion);
+async function haggle(b,all,at,fee){const m=models[b.id],P=PORTS[b.port],mid=P.rows[b.slot]*GAP,from=V(0,0,0),crates=m.cargo.children.slice(),order=HOLDS[all.length]||all.map((_,i)=>i).reverse();let sum=0;EYEY.set(0,1,0).applyQuaternion(cam.quaternion);
   /* the pier it uses, and the stall that serves it */
   const s=pierside(b),pier=mid+s*GAP/2,shop=P.stalls.reduce((a,z)=>Math.abs(z-pier-s*.350)<Math.abs(a-pier-s*.350)?z:a);
   /* everything here is in the port's own terms: x out along the pier, z across it, a the way the truck faces */
@@ -34,7 +34,7 @@ async function haggle(b,all,at){const m=models[b.id],P=PORTS[b.port],mid=P.rows[
     await tween(260,t=>forks(low+(high-low)*ease(t)));
     play('reverse');await tween(400,t=>park(x,near+(pier-near)*soft(t,0,.500),face+(s*PI-face)*soft(t,.350,1)));
     await along(x,INDOORS,(u,t)=>{park(u,lane(u),s*PI+veer(u)*soft(t,0,.200));forks(high+(DECK+.050-high)*soft(t,.250,.650));load.scale.setScalar((BS+(.700-BS)*t)/TRUCK)});
-    car.forks.remove(load);sum+=PRICE[k];play('chaching',j);bucks(at,k==='oil'||k==='sugar'?4:k==='coffee'?3:2);price(P,PRICE[k],j);await wait(90)}
+    car.forks.remove(load);sum+=fee(k);play('chaching',j);bucks(at,k==='oil'||k==='sugar'?4:k==='coffee'?3:2);price(P,fee(k),j);await wait(90)}
   /* the last piece in, it rolls back out on the pier and is done */
   along(HOME,2.050,(u,t)=>{park(u,lane(u),veer(u));forks(DECK+.040)}).then(()=>retire(car));m.laden=0;stow(b);await wait(320);return sum}
 /* what one piece fetched, over the market: it springs up, jiggles and fades */
@@ -72,7 +72,7 @@ async function lading(b,n){const m=models[b.id],P=PORTS[b.port],k=P.kind,mid=P.r
   retire(car)}
 
 async function trade(b){const P=PORTS[b.port],quay=V(0,0,0);P.pile.getWorldPosition(quay);
-  if(P.pays&&b.hold.length){const all=b.hold;b.hold=[];return earn(b,await haggle(b,all,quay),undefined,1)}
+  if(P.pays&&b.hold.length){const all=b.hold,up=G.boom[b.p],fee=k=>PRICE[k]*(up===k?2:1);b.hold=[];if(all.includes(up)){G.boom[b.p]=null;shout('Double price for '+WORD[up]);chips()}G.sold[b.p].push(...all.map(k=>[k,fee(k)]));const sum=await haggle(b,all,quay,fee);shout('');return earn(b,sum,undefined,1)}
   /* one from the port each time it calls, two for a speedster, or as many as a tanker can hold, while there is room aboard and any left ashore */
   if(P.kind==='yard')return refit(b);
   if(P.goods){const n=Math.min(take(b),cap(b)-b.hold.length,G.stock[b.port]);if(n>0)await lading(b,n)}
