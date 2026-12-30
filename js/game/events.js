@@ -5,7 +5,7 @@ async function plunder(){for(const b of G.boats)if(!b.gone&&b.port==null&&lairs(
   else if(G.cash[b.p]>=RANSOM){shout(you?`You pay $${RANSOM} ransom`:`${who(b.p)} pays $${RANSOM} ransom`);G.cash[b.p]-=RANSOM;play('robbed');pop(from,'-$'+RANSOM);chips();await wait(1300)}
   else{shout(you?'You can’t pay. Fire!':`${who(b.p)} can’t pay. Fire!`);await wait(500);const p=m.position.clone(),r=m.rotation.y;
     for(let i=0;i<3;i++){const s=new T3.Mesh(ball,new T3.MeshBasicMaterial({color:0x15181f})),a=deck(),c=V(p.x+(i-1)*.350,.250,p.z+(i%2?.200:-.150));launch(s);play('cannon');await tween(300,t=>s.position.set(a.x+(c.x-a.x)*t,a.y+(c.y-a.y)*t+Math.sin(t*PI)*.900,a.z+(c.z-a.z)*t));land1(s);s.material.dispose();splash(c);play('cannon',1);await tween(170,t=>m.rotation.set(.300*Math.sin(t*PI)*(i%2?-1:1),r,.080*i))}
-    play('sink');await tween(1400,t=>{const e=t*t;m.position.y=p.y-1.500*e;m.rotation.set(.250*e,r+.500*e,.160+.900*e)});splash(p);b.at=-9;b.gone=SUNK;b.fresh=true;b.sunk=true;b.prev=-1;b.log=[];m.visible=false;m.rotation.set(0,0,0);chips();await wait(500)}
+    play('sink');await tween(1400,t=>{const e=t*t;m.position.y=p.y-1.500*e;m.rotation.set(.250*e,r+.500*e,.160+.900*e)});splash(p);G.lost[b.p]++;b.at=-9;b.gone=SUNK;b.fresh=true;b.sunk=true;b.prev=-1;b.log=[];m.visible=false;m.rotation.set(0,0,0);chips();await wait(500)}
   shout('')}}
 /* the volcano goes off: a rock for every step that has been glowing. A ship there loses its cargo and is thrown back to port. Then, more often than not, new steps begin to glow */
 const boulder=new T3.IcosahedronGeometry(.300,0);
@@ -39,33 +39,25 @@ async function pass(){const free=[0,1,2].filter(i=>!G.hold[i]);G.hold=G.hold.map
   else if(G.wet){G.wet--;if(!G.wet)await dawn();else if(G.wet<s.length*2&&free.length){await wait(200);const list=plan=[];for(const i of free)list.push([i,...await drift(i)]);await fly(list);plan=[]}}
   else if(n===G.first&&free[0]===0){await wait(260);await fly([[0,...await drift()]])}await surface();if(spent())return finish('The cargo has run out');
   if(G.last==null){if(!G.stock.some(n=>n>0)){G.last=s.length*10;play('bell');shout('Ports empty: ten goes each');await wait(1900)}}else if(--G.last<=0)return finish('Time is up');else if(G.last===s.length){play('bell');shout('Last go each');await wait(1500)}
+  if(n===G.first&&++G.round>TURNS)return finish(`${TURNS} turns are up`);if(n===G.first&&G.last==null&&(G.round===TURNS||G.round===TURNS-4)){play('bell');shout(G.round===TURNS?'Last turn each':'Five turns left');await wait(1500)}
   if(POLICE&&n===G.first)await watch();if(net)return net.turn();G.turn=n;begin()}
 /* nothing left ashore or afloat: whoever has most money wins */
 const spent=()=>!G.stock.some(n=>n>0)&&!G.boats.some(b=>b.hold.length);
 async function finish(why){shout(why);await wait(1800);const top=Math.max(...seated().map(p=>G.cash[p])),best=seated().filter(p=>G.cash[p]===top);win(best.length>1?-1:best[0])}
-/* the end of a game: who won and with how much, over a shower of gold when it was a person, and two plain buttons */
-const COIN=['..kkkk..','.kyyggk.','kywyyggk','kyyggygk','kyyggygk','kyyyyggk','.kyyggk.','..kkkk..'],MINT={k:'#5a3208',y:'#ffd238',g:'#e09a1c',w:'#fff7cf'};
-const endWin=()=>{$('#win').hidden=true;$('#win').replaceChildren()};
-function finale(p,fresh){const box=$('#win'),mineToo=p<0||G.seats[p]!=='cpu',host=!net||net.boss(),card=document.createElement('div'),h=document.createElement('h2'),say=p<0?'A draw!':who(p)==='You'?'You win!':who(p)+' wins!',row=document.createElement('div');h.setAttribute('aria-label',say);h.append(heading(say,34));card.append(h);
-  {const money='$'+(p<0?Math.max(...seated().map(q=>G.cash[q])):G.cash[p]),t=type(money,30,INK),pic=p>=0&&portrait(TINT[p],p),pw=pic?pic.width+8:0,c=fine(pw+t.width+4,Math.max(t.height,pic?pic.height:0)+2),g=c.getContext('2d');if(pic)g.drawImage(pic,0,Math.round((c.height-pic.height)/2));g.drawImage(t,pw,Math.round((c.height-t.height)/2));const w=document.createElement('div');w.className='purse';w.append(fit(c));card.append(w)}
-  if(fresh==='new'){const q=document.createElement('p');q.textContent='New map unlocked!';card.append(q)}else if(!host){const q=document.createElement('p');q.textContent='Waiting for a retry';card.append(q)}
-  row.className='row';for(const [id,t] of [...host?[['retry','Retry']]:[],['menu','Menu']]){const b=document.createElement('button');b.id=id;b.textContent=t;if(id==='retry')b.className='go';row.append(b)}card.append(row);box.replaceChildren(card);box.hidden=false;if(fresh&&mineToo)shower(box,card)}
-/* the coins: thrown up from behind the card in three handfuls, turning as they go; some bounce off the top of it */
-function shower(box,card){const u=grain(),c=sheet(Math.ceil(innerWidth/u),Math.ceil(innerHeight/u)),g=c.getContext('2d'),W=c.width,H=c.height,r=card.getBoundingClientRect(),L=r.left/u,R=r.right/u,T=r.top/u+5,coins=[];c.className='rain';box.append(fit(c));
-  const add=(k,late)=>{for(let i=0;i<k;i++)coins.push({x:L+(R-L)*(.150+.700*Math.random()),y:T+14,vx:(Math.random()-.5)*150,vy:-(120+Math.random()*170),a:Math.random()*6,s:6+Math.random()*7,t:-late-Math.random()*.250,up:true,hits:0})};
-  if(CALM){for(let i=0;i<9;i++)coins.push({x:L+(R-L)*(i+.5)/9,y:T-3,a:0});paint();return}
-  add(14,0);add(12,.550);add(12,1.150);let was=performance.now();
-  function paint(){g.clearRect(0,0,W,H);for(const q of coins){if(q.t<0)continue;const w=Math.abs(Math.cos(q.a)),k=Math.max(1,Math.round(8*w)),x=Math.round(q.x-k/2),y=Math.round(q.y-4);for(let j=0;j<8;j++)for(let i=0;i<k;i++){const m=COIN[j][Math.min(7,Math.floor((i+.5)/k*8))];if(m!=='.'){g.fillStyle=MINT[m];g.fillRect(x+i,y+j,1,1)}}}}
-  const step=now=>{if(!c.isConnected||box.hidden)return;const dt=Math.min(.040,(now-was)/1000);was=now;for(const q of coins){q.t+=dt;if(q.t<0)continue;if(!q.rung){q.rung=1;if(Math.random()<.5)play('clink')}q.vy+=330*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.a+=q.s*dt;if(q.up&&q.y<T-6)q.up=false;/* down onto the top edge of the card */if(!q.up&&q.vy>0&&q.y>T-3&&q.y<T+8&&q.x>L&&q.x<R&&q.hits<2){q.y=T-3;q.vy*=-.450;q.vx+=(q.x<(L+R)/2?-1:1)*(20+Math.random()*50);q.hits++;if(Math.random()<.4)play('clink')}}
-    for(let i=coins.length;i--;)if(coins[i].y>H+10)coins.splice(i,1);paint();if(coins.length)requestAnimationFrame(step);else c.remove()};requestAnimationFrame(step)}
 async function monsoon(){phase='busy';const on=G.wet>0;G.wet=seated().length*2+1;play('monsoon');shout('Monsoon season!');
   if(!on){G.more=[];G.hold[1]=G.hold[2]=0;for(const i of [1,2]){const q=await drift(i,1);G.more.push(q);const e=EYE[i];e.position.set(q[0],0,q[1]);e.scale.setScalar(.01);e.visible=true}}
   await tween(1500,t=>{dusk.value=Math.max(dusk.value,ease(t));if(!on)for(const i of [1,2])EYE[i].scale.setScalar(Math.max(.01,ease(t)))});
   if(!on)await snatch(G.more.map((q,i)=>[i+1,...q]));await wait(300)}
 async function dawn(){G.wet=0;tell('The monsoon is over');await tween(1300,t=>{dusk.value=1-ease(t);for(const i of [1,2])EYE[i].scale.setScalar(Math.max(.01,1-ease(t)))});for(const i of [1,2])EYE[i].visible=false;G.more=[]}
-/* chance cards: a small bill or a small windfall */
-const LUCK=[[-2,'Harbour toll','Your annual harbour licence fee is up!<br>Pay $2.','toll'],[-1,'Customs','You pay $1 to clear your goods.','customs'],[-3,'Repairs','Your propeller broke on some low-lying coral!<br>Pay $3 to replace it.','repairs'],[2,'Fuel rebate','You overpaid your fuel duty. Receive a $2 rebate.','rebate']];
-async function fortune(b){phase='busy';const [n,title,text,art]=LUCK[net?(await net.next('luck')).i:rnd(LUCK.length)],me=mine(),name=who(b.p),cash=G.cash[b.p],due=n<0?Math.min(-n,cash):n,at=V(0,0,0);models[b.id].cargo.getWorldPosition(at);play('card');cheer(b.at);await wait(680);
+/* chance cards: a small bill or a small windfall; a buyer who will pay double for the next load of one cargo; or an anchor that holds one ship in one storm */
+const LUCK=[[-2,'Harbour toll','Your annual harbour licence fee is up!<br>Pay $2.','toll'],[-1,'Customs','You pay $1 to clear your goods.','customs'],[-3,'Repairs','Your propeller broke on some low-lying coral!<br>Pay $3 to replace it.','repairs'],[2,'Fuel rebate','You overpaid your fuel duty. Receive a $2 rebate.','rebate'],['boom','High demand','','demand'],['anchor','Steel Anchor','The next time a storm catches one of your ships, this anchor holds it fast. It works once.','anchor']],/* someone far behind is this much likelier to draw a card with money in it */KIND=1.3;
+/* the cargoes a player could still sell, and how likely each card is: none that would be no use */
+const wanted=p=>[...new Set(PORTS.filter((P,i)=>P.stock&&(G.stock[i]>0||fleet(p).some(b=>b.hold.includes(P.kind)))).map(P=>P.kind))],behind=p=>{const top=Math.max(...seated().map(q=>G.cash[q]));return G.cash[p]*4<=top&&top*4>=GOAL},
+  odds=p=>{const k=behind(p)?KIND:1;return[1,1,1,k,!G.boom[p]&&wanted(p).length?k:0,STORMS&&!G.anchor[p]?1:0]},
+  draw=p=>{const w=odds(p);let x=Math.random()*w.reduce((t,v)=>t+v,0);const i=Math.max(0,w.findIndex(v=>(x-=v)<0)),all=wanted(p);return i===4?{i,good:all[rnd(all.length)]}:{i}};
+async function fortune(b){phase='busy';const it=net?await net.next('luck'):draw(b.p),[n,title,text,art]=LUCK[it.i],me=mine(),name=who(b.p),cash=G.cash[b.p],due=n<0?Math.min(-n,cash):n,at=V(0,0,0);models[b.id].cargo.getWorldPosition(at);play('card');cheer(b.at);await wait(680);
+  if(n==='boom'){const w=WORD[it.good];await deal(title,me?`Your next ${w} cargo sells for double, due to high demand.`:`${name}’s next ${w} cargo sells for double.`,['Sail on'],0,scenic(art,b,it.good));G.boom[b.p]=it.good;play('double');pop(at,'x2');chips();await wait(500);return false}
+  if(n==='anchor'){await deal(title,me?text:`${name} has an anchor to hold a ship in a storm.`,['Take it'],0,scenic(art,b));G.anchor[b.p]=1;play('anchor');chips();await wait(500);return false}
   const bill=n>0?`${name} gains $${n}.`:due?`${name} pays $${due}.`:`${name} has no money to pay.`;await deal(title,me?text+(n<0&&due<-n?due?` You only have $${due}.`:' You have no money, so they let you off.':''):bill,[n>0?`Take $${n}`:due?`Pay $${due}`:'Sail on'],0,scenic(art,b));
   if(n>0)return earn(b,n,at);if(due){G.cash[b.p]-=due;play('fee');pop(at,'-$'+due);chips();await wait(600)}return false}
 /* a stop on a swirl: that player sends the storm where they like */
