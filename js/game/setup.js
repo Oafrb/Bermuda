@@ -1,13 +1,16 @@
 const $=s=>document.querySelector(s),KEY='bermuda-8',PI=Math.PI,rnd=n=>Math.floor(Math.random()*n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+/* three saves on one phone. Each has its own stars, maps won, things bought, colours and game under way; the first keeps the plain names, from when there was only one. Everything else is shared by all three */
+const SAVES=3,OWN=[KEY,'bermuda-stars','bermuda-won','bermuda-bought','bermuda-outfit','bermuda-paints','bermuda-begun'];let slot=1;const nameOf=k=>slot>1&&OWN.includes(k)?k+'-save-'+slot:k;
+const read=k=>{try{return JSON.parse(localStorage.getItem(nameOf(k)))}catch(e){return null}},write=(k,v)=>{try{if(v===null)localStorage.removeItem(nameOf(k));else localStorage.setItem(nameOf(k),JSON.stringify(v))}catch(e){}};
+{const n=read('bermuda-slot');if(Number.isInteger(n)&&n>0&&n<=SAVES)slot=n}
 /* the colours a ship can be: a name, the paint, and its price in stars if it has to be bought. New ones go on the end, because saved games and js/referee.js know them by number */
 const PAINTS=[['Red','#d81e0c'],['Yellow','#ffb700'],['White','#ffffff'],['Black','#1a202b'],['Green','#138a2c'],['Purple','#7527c4'],['Orange','#fb6204'],['Pink','#fb4f97'],['Navy','#1c3f94',1],['Turquoise','#19c2b4',1],['Lime','#a4d911',1],['Maroon','#7b1230',1],['Silver','#a7b4bf',1],['Lilac','#b79af2',1]],/* the flag and sticker worn by the ship of each colour: see shipyard.js */WEAR={};
 const NAMES=[],TINT=[],HUE=[],hues=h=>Array.isArray(h)&&h.length===4&&h.every(k=>Number.isInteger(k)&&k>=0&&k<PAINTS.length)&&new Set(h).size===4,dye=h=>{(hues(h)?h:[0,1,2,3]).forEach((k,p)=>{HUE[p]=k;NAMES[p]=PAINTS[k][0];TINT[p]=PAINTS[k][1]})};
-let portrait=null,diePic=null;try{dye(JSON.parse(localStorage.getItem('bermuda-paints')))}catch(e){dye()}
+let portrait=null,diePic=null;dye(read('bermuda-paints'));
 const ORDER=['you','cpu','off'],LABEL={you:'You',cpu:'Bot',off:'Off',pal:'Friend',open:'Open',away:'Away'};
 
 /* ---------- playing with friends: an invite is the page's own address with an eight-letter code after a # ---------- */
 const LETTERS='ABCDEFGHJKMNPQRSTUVWXYZ23456789',INVITE=(/^#([A-HJ-KM-NP-Z2-9]{8})$/.exec(location.hash)||[])[1]||'',MET=typeof RTCPeerConnection==='function'&&!!(window.crypto&&crypto.subtle)&&!window.claude;
-const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},write=(k,v)=>{try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 /* the secret that proves a seat is yours stays on this phone */
 const keys=()=>read('bermuda-seats')||{},keep=(code,key)=>{const k=keys();delete k[code];if(key)k[code]=key;write('bermuda-seats',Object.fromEntries(Object.entries(k).slice(-6)))};
 /* while a friends' game is on, net holds the line to the referee; at any other time it is null */
@@ -29,6 +32,6 @@ let G,phase='cover',token=0,speed=1,sound=true,OPTS=[],aimers=null,aiming=0;
 /* what the bots are set to, kept from one game to the next */
 let grade=1;{const k=read('bermuda-level');if([0,1,2].includes(k))grade=k}
 const fresh=()=>({level:LESSON?0:grade,round:1,sold:[[],[],[],[]],lost:[0,0,0,0],swept:[0,0,0,0],boom:[null,null,null,null],anchor:[0,0,0,0],seats:['you','cpu','cpu','off'],boats:[],cash:[0,0,0,0],turn:0,first:0,tri:[0,6.300],wet:0,more:[],hold:[0,0,0],die:null,stock:PORTS.map(P=>P.stock),last:null,dice:null,over:null,pirate:Array(CREWS).fill(0),aim:[],cops:[],sharks:Array.from({length:SHARK},()=>({at:-1,prey:-1})),map:CHART.id});
-/* the game under way, kept as it stood when the last go began, for Continue */
-let kept=null;const save=()=>{if(net)return;kept=JSON.stringify(G);try{localStorage.setItem(KEY,kept)}catch(e){}},going=()=>{try{const s=JSON.parse(kept);return s&&s.seats&&s.boats&&s.cash&&s.boats.length&&s.over==null?s:null}catch(e){return null}};
+/* the game under way, kept as it stood when the last go began, for Continue on the map screen */
+let kept=null;const save=()=>{if(net)return;kept=JSON.stringify(G);try{localStorage.setItem(nameOf(KEY),kept)}catch(e){}},going=()=>{try{const s=JSON.parse(kept);return s&&s.seats&&s.boats&&s.cash&&s.boats.length&&s.over==null?s:null}catch(e){return null}};
 const seated=()=>[0,1,2,3].filter(p=>G.seats[p]!=='off'),mine=()=>G.seats[G.turn]==='you',fleet=p=>G.boats.filter(b=>b.p===p),afloat=p=>fleet(p).filter(b=>!b.gone);
