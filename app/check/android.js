@@ -13,8 +13,8 @@ const ID = 'studio.sweetpea.bermuda', adb = (...a) => execFileSync('adb', a, { m
   adb('shell', 'input', 'keyevent', 'BACK'); await wait(2500); assert.ok(!front(), 'the back button puts it away'); start(); await wait(3000); assert.ok(front(), 'it comes back'); 
   adb('shell', 'am', 'force-stop', ID); start(); await wait(4000); const again = await (await phone.webView({ pkg: ID })).page(); await again.waitForSelector('#mates:not([hidden])'); assert.equal(await again.evaluate(() => localStorage.getItem('check')), '1', 'what was saved is still there');
   if (/^#/.test(await again.evaluate(() => location.hash))) await again.evaluate(() => { location.href = 'index.html'; }); await wait(5000);
-  await again.evaluate(() => document.querySelector('#set button').click()); await wait(1500); await again.evaluate(() => document.querySelector('#list button[data-map="0"]').click()); await wait(9000); await shot('game');
+  await again.evaluate(() => document.querySelector('#set button').click()); await wait(1500); await again.evaluate(() => document.querySelector('#list button[data-map="0"]').click()); await wait(12000); console.log('board:', await again.evaluate(() => [document.querySelector('#charts').open, document.querySelector('#cover').hidden])); await shot('game');
   assert.deepEqual(errs, []); await phone.close();
   /* the version for players, which cannot be looked into: it opens and stays open */
-  adb('uninstall', ID); adb('install', release); start(); await wait(15000); await shot('release'); assert.ok(front(), 'the release version is open'); console.log('the Android version works');
-})().catch(e => { console.error(e); try { console.error(adb('logcat', '-d', '-t', '200', '*:E').toString().slice(-6000)); } catch { } process.exit(1); });
+  adb('uninstall', ID); adb('install', release); adb('logcat', '-c'); start(); for (let i = 1; i <= 15; i++) { await wait(1000); if (!front()) console.log('not in front after', i, 's'); } await shot('release'); assert.ok(front(), 'the release version is open'); console.log('the Android version works');
+})().catch(e => { console.error(e); try { console.error(adb('logcat', '-d', '-b', 'main,system,crash,events').toString().split('\n').filter(l => /sweetpea|AndroidRuntime|am_crash|am_kill|am_proc_died|FATAL|chromium/.test(l)).slice(-90).join('\n')); } catch { } process.exit(1); });
