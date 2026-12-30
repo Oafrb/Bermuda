@@ -1,0 +1,18 @@
+{
+  "name": "bermuda",
+  "productName": "Bermuda",
+  "version": "1.0.0",
+  "description": "A sea-trading board game with nine maps",
+  "author": "SweetPea Studio",
+  "license": "SEE LICENSE IN LICENSE.txt",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "node build.js"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "electron": "45.8.3"
+  }
+}

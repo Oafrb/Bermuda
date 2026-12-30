@@ -1,0 +1,12 @@
+plugins { id 'com.android.application' version '8.13.2' }
+/* the version that players see, and a whole number that must go up with every release */
+def SEEN = '1.0.0', NUMBER = 1
+android {
+  namespace 'studio.sweetpea.bermuda'
+  compileSdk 35
+  defaultConfig { applicationId 'studio.sweetpea.bermuda'; minSdk 26; targetSdk 35; versionName SEEN; versionCode NUMBER }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+/* the game's own files go in as they are */
+def game = tasks.register('game', Exec) { workingDir projectDir; commandLine 'node', '../files.js', 'src/main/assets/game' }
+tasks.named('preBuild') { dependsOn game }
