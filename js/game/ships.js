@@ -1,6 +1,6 @@
 const roof=(o,tint,l,w,x,y,tilt=0)=>{const q=mesh(new T3.BoxGeometry(l,.050,w),lam(tint));q.position.set(x,y,0);q.rotation.z=tilt;o.add(q)};
 const SHAPE={'':[boat0,.080,.310,1.160,1.020],t:[tanker0,.050,.345,1.230,1.130],f:[speed0,.090,.265,1.260,.980]};
-function makeBoat(tint,ghost,k=''){const [make,x,y,sx,sz]=SHAPE[k],o=mould((ghost?'g':'b')+k+tint,()=>make(tint,ghost));if(ghost)o.children.forEach(c=>{c.material=c.material.clone();c.renderOrder=5});
+function makeBoat(tint,ghost,k='',look=WEAR[tint]||0,upright=0){const [make,x,y,sx,sz]=SHAPE[k],o=mould((ghost?'g':'b')+k+tint+(look&&!ghost?'.'+look+(upright?'u':''):''),()=>look&&!ghost?dressUp(make(tint,ghost),k,look,upright):make(tint,ghost));if(ghost)o.children.forEach(c=>{c.material=c.material.clone();c.renderOrder=5});
   else{const c=new T3.Group(),hl=new T3.Mesh(haloG,haloM);hl.rotation.x=-PI/2;hl.position.y=.030;hl.visible=false;hl.scale.set(sx,sz,1);c.position.set(x,y,0);/* everything that rides on the water hangs from one frame, so a ship can fidget without losing its place */const body=new T3.Group();body.add(...o.children.slice(),c);o.add(hl,body);o.halo=hl;o.cargo=c;o.body=body;o.fuss=0;o.afloat=1;o.toil=o.work=0;/* how far it is pushed down, rolled and pitched off its rest, and how fast each is moving */o.sway=[0,0,0,0,0,0];o.rotation.order='YXZ'}return o}
 
 /* small things that make a hull a ship. All of it is baked into the one model, so it costs nothing to draw */

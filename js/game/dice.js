@@ -55,5 +55,3 @@ function bounce(a,strength=1){const {k,b,at,up,born}=a.userData,t=CALM?.5:clock*
   const swing=CALM?.300:.620*Math.sin(clock*2.120-at.x*.200-at.z*.200);b.rotation.set(-.100,swing,up?PI:0);const q=CALM?0:.250*hit*strength,tall=CALM?0:.070*(1-hit)*Math.abs(1-2*u);b.scale.set(k*pop*(1+q*.550-tall*.400),k*pop*(1-q+tall),k*pop*(1+q*.550))}
 const nod=arrow(1.080);nod.visible=false;
 let poise=null;const rock=new T3.Quaternion(),tilt=new T3.Euler(),GILT=new T3.Color(0xffc94d);
-const RING=paint(24,24,g=>{g.fillStyle='#fff';for(let y=0;y<24;y++)for(let x=0;x<24;x++){const d=Math.hypot(x-11.500,y-11.500);if(d>9&&d<11.600&&(d<10.800||(x+y)&1))g.fillRect(x,y,1,1)}});RING.magFilter=RING.minFilter=T3.NearestFilter;RING.generateMipmaps=false;
-const foamRing=(()=>{const q=new T3.Mesh(new T3.PlaneGeometry(1,1),new T3.MeshBasicMaterial({map:RING,transparent:true,depthWrite:false}));q.rotation.x=-PI/2;q.renderOrder=3;q.visible=false;scene.add(q);return q})();

@@ -1,0 +1,88 @@
+/* ---------- the shipyard: your own ship, to turn round and look at, and the paint, flags and stickers that stars buy ---------- */
+/* flags, twelve dots by eight, and stickers, nine by nine, each with its price in stars. Together with the paints that are sold, everything costs 27: three stars from each of the nine maps */
+const DYES={r:0xd8321c,w:0xfff6dc,k:0x1b2330,y:0xffc62e,b:0x2f6fd8,t:0x138a8a,o:0xf0661c,g:0x7f93a3,p:0xfb4f97,l:0x9fd0e4};
+const FLAGS=[['No flag',0],
+  ['Stripes',1,['rrrrrrrrrrrr','rrrrrrrrrrrr','wwwwwwwwwwww','wwwwwwwwwwww','rrrrrrrrrrrr','rrrrrrrrrrrr','wwwwwwwwwwww','wwwwwwwwwwww']],
+  ['Chequers',1,['kkkwwwkkkwww','kkkwwwkkkwww','wwwkkkwwwkkk','wwwkkkwwwkkk','kkkwwwkkkwww','kkkwwwkkkwww','wwwkkkwwwkkk','wwwkkkwwwkkk']],
+  ['Sunrise',1,['oooooyyooooo','oyoooyyoooyo','ooyooooooyoo','oooowwwwoooo','yyowwwwwwoyy','ooowwwwwwooo','bbbbbbbbbbbb','bbbbbbbbbbbb']],
+  ['Storm',2,['bbbbwwwwbbbb','bbbwbbbbwbbb','bbwbbwwbbwbb','bbwbwbbwbwbb','bbwbwbwwbwbb','bbbwbbbbbwbb','bbbbwwwwwbbb','bbbbbbbbbbbb']],
+  ['Shark',2,['tttttttttttt','tttttwtttttt','ttttwwtttttt','tttwwwtttttt','ttwwwwtttttt','twwwwwwttttt','lltllltllltl','tlltlltltllt']],
+  ['Skull',2,['kkkkwwwwkkkk','kkkwwwwwwkkk','kkkwkwwkwkkk','kkkwwwwwwkkk','kkkkwkkwkkkk','kwkkkwwkkkwk','kkwwkkkkwwkk','kwkkwwwwkkwk']]];
+const STICKERS=[['No sticker',0],
+  ['Heart',1,['.........','.pp...pp.','pppp.pppp','pwwpppppp','pwppppppp','.ppppppp.','..ppppp..','...ppp...','....p....']],
+  ['Star',1,['....y....','....y....','...yyy...','yyyywyyyy','.yywyyyy.','..yyyyy..','..yyyyy..','.yyy.yyy.','.y.....y.']],
+  ['Lightning',2,['....yyyy.','...yyyy..','..yyyy...','.yyyyyyy.','....yyy..','...yyy...','..yyy....','..yy.....','..y......']],
+  ['Banana',2,['......k..','......yy.','.....yyy.','.....yyyy','....yyyyy','...yyyyy.','kyyyyyyy.','.yyyyyy..','...yy....']],
+  ['Eye',3,['.........','..wwwww..','.wwbbbww.','wwbbkbbww','wwbkkkbww','wwbbkbbww','.wwbbbww.','..wwwww..','.........']],
+  ['Jaws',3,['wwwwwwwww','w.w.w.w.w','kkkkkkkkk','krrrrrrrk','krrrrrrrk','krrrrrrrk','kkkkkkkkk','w.w.w.w.w','wwwwwwwww']]];
+const PIGMENT=Object.fromEntries(Object.entries(DYES).map(([k,v])=>[k,'#'+v.toString(16).padStart(6,'0')]));
+/* a picture built out of thin blocks, one for each run of a colour, so that it bakes into the ship like everything else */
+function tiles(rows,d,deep,make){const o=new T3.Group(),w=rows[0].length,h=rows.length;rows.forEach((l,y)=>{for(let x=0;x<w;){const c=l[x];let n=1;while(l[x+n]===c)n++;if(c!=='.'){const q=mesh(new T3.BoxGeometry(n*d,d,deep),make(DYES[c]),false);q.position.set((x+n/2-w/2)*d,(h/2-y-.5)*d,0);o.add(q)}x+=n}});return o}
+/* where each kind of ship wears them. The flagstaff at the stern: x, and the deck it stands on. The sticker on both sides: x, how far up, how far out, and how the side leans. And once more on a board over the foredeck, to be seen from above: x and y */
+const PEGS={'':[-.900,.300,-.060,.158,.262,.300,.655,.420],t:[-.950,.290,-.060,.153,.306,.330,.700,.410],f:[-.830,.290,-.060,.120,.232,.360,.640,.345]},bright=c=>new T3.MeshBasicMaterial({color:c}),/* with a line of ink round it, so that it shows on a hull of its own colour */inked=rows=>{const o=new T3.Group(),w=rows[0].length,b=tiles(rows,.029,.004,bright);rows.forEach((l,y)=>{for(let x=0;x<w;){let n=0;while(l[x+n]&&l[x+n]!=='.')n++;if(n){const q=mesh(new T3.BoxGeometry(n*.029+.022,.051,.006),bright(0x24150c),false);q.position.set((x+n/2-w/2)*.029,(rows.length/2-y-.5)*.029,-.006);o.add(q)}x+=n+1}});o.add(b);return o};
+/* on the board everything is seen from above, so there the flag lies over on its side */
+function dressUp(o,k,look,upright){const [fx,fy,sx,sy,sz,lean,dx,dy]=PEGS[k],f=FLAGS[Math.floor(look/7)],s=STICKERS[look%7];
+  if(f&&f[2]){const pole=mesh(new T3.CylinderGeometry(.016,.020,.900,6),lam(0xe9dcc0),false),knob=mesh(new T3.SphereGeometry(.032,6,5),lam(0xffd238),false),cloth=new T3.Group(),back=mesh(new T3.BoxGeometry(12*.046+.034,8*.046+.034,.008),lam(0x141c28),false);pole.position.set(fx,fy+.420,0);knob.position.set(fx,fy+.890,0);cloth.add(back,tiles(f[2],.046,.018,lam));cloth.position.set(fx-.290,fy+(upright?.670:.780),0);/* it lifts a little at the free end, as cloth does in the wind */cloth.rotation.set(upright?0:-1.050,0,-.070);o.add(pole,knob,cloth)}
+  if(s&&s[2]){for(const z of [-1,1]){const q=inked(s[2]);q.position.set(sx,sy,z*(sz+.016));q.rotation.order='YXZ';q.rotation.set(lean,z<0?PI:0,0);o.add(q)}
+    const q=new T3.Group(),b=mesh(new T3.BoxGeometry(.290,.290,.030),lam(0x141c28),false);b.position.z=-.022;q.add(b,tiles(s[2],.029,.012,bright));q.rotation.set(-PI/2,0,-PI/2,'YXZ');q.position.set(dx,dy,0);o.add(q)}
+  return o}
+
+/* ---------- what has been earned, bought and put on ---------- */
+const WARES={c:PAINTS.map(([name,,cost=0])=>[name,cost]),f:FLAGS,s:STICKERS};
+const bought=()=>{const b=read('bermuda-bought');return Array.isArray(b)?[...new Set(b)].filter(id=>typeof id==='string'&&WARES[id[0]]&&WARES[id[0]][id.slice(1)]&&WARES[id[0]][id.slice(1)][1]>0):[]},owns=(kind,i)=>!WARES[kind][i][1]||bought().includes(kind+i);
+const purse=()=>Math.max(0,Object.values(stars()).reduce((a,b)=>a+b,0)-bought().reduce((t,id)=>t+WARES[id[0]][id.slice(1)][1],0));
+/* the flag and sticker of this phone's own ship, as one number: seven times the flag, and the sticker. Only what is owned counts */
+const outfit=()=>{const n=read('bermuda-outfit');if(!Number.isInteger(n)||n<0||n>48)return 0;const f=Math.floor(n/7),s=n%7;return(owns('f',f)?f*7:0)+(owns('s',s)?s:0)};
+/* which seat is this phone's own */
+const berth0=()=>Math.max(0,G.seats.indexOf('you'));
+/* who wears what, by the colour of the ship. With friends the referee says; alone, the first person at the table wears it */
+function flags(){for(const k in WEAR)delete WEAR[k];if(net)(net.wear||[]).forEach((n,p)=>{if(n>0&&n<49)WEAR[TINT[p]]=n});else if(G&&G.seats.includes('you')){const n=outfit();if(n)WEAR[TINT[berth0()]]=n}}
+
+/* ---------- the room ---------- */
+let yard=null;$('#charts').addEventListener('close',()=>{if(yard)shutYard()});const YSCENE=new T3.Scene(),SLIP=new T3.Group();{const l=new T3.DirectionalLight(0xfff0cf,.80);l.position.set(-3,8,7);const top=new T3.Mesh(new T3.CylinderGeometry(1.200,1.200,.050,40),lam(0x2f8f98)),rim=new T3.Mesh(new T3.CylinderGeometry(1.250,1.250,.040,40),lam(0xf3ead0));top.position.y=.030;rim.position.y=.010;SLIP.add(rim,top);YSCENE.add(l,new T3.HemisphereLight(0xdcecff,0xc9b684,.62),SLIP)}
+/* the two tabs at the head of the map room and the shipyard */
+function tabs(on){const d=document.createElement('div');d.id='tabs';roomily(()=>{for(const [k,t] of [['map','Map'],['yard','Shipyard']]){const b=document.createElement('button'),lit=k===on,small=innerHeight<420,q=type(t,small?14:17,lit?PALE:INK),w=q.width+24,h=small?27:32,c=fine(w+2,h+3),g=c.getContext('2d');lie(g,strip(w,h,lit?'red':'plain',k==='map'?13:29),0,0);g.drawImage(q,12,Math.round((h-q.height)/2)-1);b.dataset.tab=k;b.setAttribute('aria-pressed',lit);b.setAttribute('aria-label',t);b.append(fit(c));d.append(b)}});return d}
+function tabTo(k){play('tap');if(k==='yard'){if(!yard)yardRoom()}else if(yard){shutYard();chartKey='';chartRoom()}}
+const shutYard=()=>{yard=null;chartKey=''};
+const worn=kind=>kind==='c'?HUE[berth0()]:kind==='f'?Math.floor(outfit()/7):outfit()%7;
+function yardRoom(){yard={tab:'c',try:-1,yaw:-.500,up:.420,zoom:1,held:new Map(),still:CALM,dirty:true};drawYard();if(!$('#charts').open)$('#charts').showModal()}
+function drawYard(){roomily(()=>{const u=grain(),wide=innerWidth>innerHeight,big=ROOMY>1,W=Math.floor(Math.min(innerWidth-8-EDGE.l-EDGE.r,big?1000:9999)/u),H=Math.floor(Math.min(innerHeight-8-EDGE.t-EDGE.b,big?(wide?680:980):9999)/u),low=H<300,c=fine(W+2,H+3),g=c.getContext('2d'),box=document.createElement('div'),head=low?36:48,foot=low?36:46,Y=yard,kind=Y.tab,list=WARES[kind];
+  lie(g,chartSheet(W,H,117),0,0);const mid=(q,x,y)=>g.drawImage(q,Math.round(x-q.width/2),Math.round(y-q.height/2)),press=(x,y,w,h,label,data)=>{const b=document.createElement('button');Object.assign(b.dataset,data);b.setAttribute('aria-label',label);Object.assign(b.style,{left:(x+w/2)*u+'px',top:(y+h/2)*u+'px',width:w*u+'px',height:h*u+'px'});box.append(b);return b},key=(t,x,y,w,h,tone,data,label=t)=>{lie(g,strip(w,h,tone,w%7+9),x,y);mid(type(t,low?13:15,tone==='red'||tone==='blue'?PALE:INK),x+w/2,y+h/2-1);press(x,y,w,h,label,data)};
+  /* where things go: the ship above and the shop below, or side by side */
+  const cw0=wide?Math.floor(W/2):W,shopX=wide?cw0+2:14,shopW=W-shopX-14,shopH=low?172:190,vx=14,vy=head,vw=(wide?cw0-6:W-14)-vx,vh=(wide?H-foot-4:H-foot-shopH)-vy,top=wide?Math.max(head,Math.round((head+H-foot-shopH)/2)):vy+vh+6;
+  g.fillStyle='#5c3a1a';g.fillRect(vx-1,vy-1,vw+2,vh+2);g.fillStyle='#cfe0d2';g.fillRect(vx,vy,vw,vh);
+  if(!Y.cv||Y.cv.width!==vw||Y.cv.height!==vh){Y.cv=sheet(vw,vh);Y.cv.id='slipway';Y.cv.tabIndex=0;Y.cv.setAttribute('role','img');handle(Y.cv)}Y.cv.setAttribute('aria-label','Your ship. Drag to turn it, pinch to zoom');fit(Y.cv);Object.assign(Y.cv.style,{position:'absolute',left:vx*u+'px',top:vy*u+'px'});Y.dirty=true;
+  /* the shelves */
+  const names=[['c','Colours'],['f','Flags'],['s','Stickers']],tw=Math.floor((shopW-8)/3);names.forEach(([k,t],i)=>key(t,shopX+i*(tw+4),top,tw,26,k===kind?'blue':'plain',{shelf:k}));
+  const shown=list.map((_,i)=>i),cols=Math.ceil(shown.length/2),cell=Math.min(66,Math.floor(shopW/cols)),left=shopX+Math.floor((shopW-cell*cols)/2),ch=44,on=worn(kind);
+  shown.forEach(i=>{const [name,cost]=list[i],x=left+(i%cols)*cell,y=top+32+Math.floor(i/cols)*(ch+2),w=cell-3,own=owns(kind,i),q=sheet(w+3,ch+4);choice(q.getContext('2d'),w,ch,71+i*3,on===i);if(Y.try===i){const p=q.getContext('2d');p.fillStyle='#2253b8';for(const e of [3,4,5]){p.fillRect(e,e,w-2*e,1);p.fillRect(e,ch-1-e,w-2*e,1);p.fillRect(e,e,1,ch-2*e);p.fillRect(w-1-e,e,1,ch-2*e)}}g.drawImage(q,x,y);
+    const cx=x+w/2,cy=y+(own?ch/2:17);if(kind==='c'){const r=Math.min(10,w/2-8);g.fillStyle=INK;for(let j=-r-1;j<=r+1;j++){const h=Math.round(Math.sqrt((r+1)**2-j*j));g.fillRect(Math.round(cx)-h,Math.round(cy)+j,h*2,1)}g.fillStyle=PAINTS[i][1];for(let j=-r;j<=r;j++){const h=Math.round(Math.sqrt(r*r-j*j));g.fillRect(Math.round(cx)-h,Math.round(cy)+j,h*2,1)}g.fillStyle='#ffffff99';g.fillRect(Math.round(cx)-5,Math.round(cy)-5,3,2)}
+    else if(list[i][2])dab(g,list[i][2],Math.round(cx),Math.round(cy),kind==='f'&&w>=40?2:kind==='s'?2:1,kind==='f');else mid(type('None',12,INK),cx,cy);
+    if(!own){const t=type(''+cost,13,INK);g.drawImage(t,Math.round(cx-t.width/2-7),Math.round(y+ch-11-t.height/2));pip(g,Math.round(cx+6)+.5,y+ch-11.5,1,true)}
+    press(x,y,w,ch,name+(own?on===i?', on your ship':'':`, ${cost} star${cost>1?'s':''}`),{ware:i})});
+  /* what the chosen thing is, and the way to buy it */
+  const ty=top+32+2*(ch+2)+4,have=purse(),bh=low?28:32;if(Y.try>=0){const [name,cost]=list[Y.try],ok=have>=cost,t=ok?`Buy ${name} for ${cost} star${cost>1?'s':''}`:`${name}: ${cost-have} more star${cost-have>1?'s':''} needed`;if(ok){const w=Math.min(shopW,type(t,low?13:15,PALE).width+28);key(t,shopX+Math.round((shopW-w)/2),ty,w,bh,'red',{buy:Y.try})}else mid(type(t,14,INK),shopX+shopW/2,ty+bh/2)}
+  else mid(type(list[on][0],16,INK),shopX+shopW/2,ty+bh/2);
+  /* the stars there are to spend, and closer and further */
+  const tag=fine(60,32);{const t=type(''+have,17,INK),w=t.width+34;resize(tag,w+3,31);const p=tag.getContext('2d');lie(p,torn(w,28,37),0,0);pip(p,15.5,14,1,true);p.drawImage(t,24,Math.round(14-t.height/2));tag.style.cssText=`position:absolute;left:${(vx+5)*u}px;top:${(vy+5)*u}px`;tag.setAttribute('role','img');tag.setAttribute('aria-label',have+' stars to spend')}
+  const back=type('Back',low?13:15,INK),bw=back.width+22,bt=low?25:28;key('Back',wide?16:W-bw-16,H-bt-(low?9:14),bw,bt,'plain',{});box.lastChild.id='shut';if(!low){const t=type('Win maps to earn stars',12,'#6b4320');if(!wide)g.drawImage(t,18,Math.round(H-28-t.height/2));else mid(t,shopX+shopW/2,H-28)}
+  box.prepend(fit(c),Y.cv,fit(tag));for(const [s,at] of [['+',0],['-',1]]){const b=document.createElement('button'),q=fine(34,34),p=q.getContext('2d');lie(p,strip(31,30,'plain',11+at),0,0);p.fillStyle=INK;p.fillRect(10,14,11,3);if(!at)p.fillRect(14,10,3,11);b.dataset.zoom=at?-1:1;b.setAttribute('aria-label',at?'Further away':'Closer');Object.assign(b.style,{left:(vx+vw-21)*u+'px',top:(vy+vh-54+at*34)*u+'px'});b.append(fit(q));box.append(b)}
+  const head1=tabs('yard');box.append(head1);$('#list').replaceChildren(box);if(Y.focus){box.querySelector(Y.focus)?.focus({preventScroll:true});Y.focus=''}})}
+/* a small picture out of dots, with an ink edge */
+function dab(g,rows,x,y,k,solid){const w=rows[0].length,h=rows.length,X=x-Math.round(w*k/2),Y=y-Math.round(h*k/2);g.fillStyle=INK;rows.forEach((l,j)=>[...l].forEach((c,i)=>{if(c!=='.')g.fillRect(X+i*k-1,Y+j*k-1,k+2,k+2)}));rows.forEach((l,j)=>[...l].forEach((c,i)=>{if(c!=='.'){g.fillStyle=PIGMENT[c];g.fillRect(X+i*k,Y+j*k,k,k)}}))}
+/* a finger or the mouse turns the ship, two fingers or the wheel bring it closer */
+const nearer=k=>{yard.zoom=clamp(yard.zoom*k,.750,2.600);yard.dirty=true};
+function handle(c){const gap=()=>{const [a,b]=[...yard.held.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])};
+  c.addEventListener('pointerdown',e=>{if(!yard)return;yard.still=true;yard.held.set(e.pointerId,[e.clientX,e.clientY]);try{c.setPointerCapture(e.pointerId)}catch(x){}});
+  c.addEventListener('pointermove',e=>{const h=yard&&yard.held.get(e.pointerId);if(!h)return;const two=yard.held.size===2,was=two?gap():0,dx=e.clientX-h[0],dy=e.clientY-h[1];yard.held.set(e.pointerId,[e.clientX,e.clientY]);if(two){if(was>10)nearer(gap()/was)}else{yard.yaw+=dx*.011;yard.up=clamp(yard.up+dy*.008,.050,1.400);yard.dirty=true}});
+  for(const k of ['pointerup','pointercancel'])c.addEventListener(k,e=>yard&&yard.held.delete(e.pointerId));c.addEventListener('wheel',e=>{e.preventDefault();if(yard){yard.still=true;nearer(Math.exp(-clamp(e.deltaY,-120,120)*.0025))}},{passive:false});
+  c.addEventListener('keydown',e=>{const t={ArrowLeft:[-.200,0],ArrowRight:[.200,0],ArrowUp:[0,.120],ArrowDown:[0,-.120]}[e.key];if(!yard||!t)return;e.preventDefault();yard.still=true;yard.yaw+=t[0];yard.up=clamp(yard.up+t[1],.050,1.400);yard.dirty=true})}
+/* called every frame: draws the ship again whenever it has moved */
+function launchpad(dt){const Y=yard;if(!Y||!Y.cv||!$('#charts').open)return;if(!Y.still){Y.yaw+=dt*.450;Y.dirty=true}Y.wait=(Y.wait||0)-dt;if(!Y.dirty||Y.wait>0)return;Y.dirty=false;Y.wait=.028;
+  const pick=k=>Y.tab===k&&Y.try>=0?Y.try:worn(k),tint=PAINTS[pick('c')][1],m=makeBoat(tint,0,'',pick('f')*7+pick('s'),1),W=Y.cv.width,H=Y.cv.height,span=Math.max(2.650,2.000*W/H)/Y.zoom;m.position.set(.120,.050,0);/* the thick dark edge that the board needs looks clumsy this close */m.traverse(q=>{if(q.material?.side===T3.BackSide)q.visible=false});const o=new T3.Group();o.add(m);o.rotation.y=Y.yaw;YSCENE.add(o);
+  if(Y.rt&&(Y.rt.width!==W||Y.rt.height!==H)){Y.rt.dispose();Y.rt=null}Y.rt??=new T3.WebGLRenderTarget(W,H,{minFilter:T3.NearestFilter,magFilter:T3.NearestFilter});const im=develop(YSCENE,Y.rt,W,H,span,Y.up,.420);YSCENE.remove(o);Y.cv.getContext('2d').putImageData(im,0,0)}
+function shelf(k){yard.tab=k;yard.try=-1;yard.focus=`[data-shelf=${k}]`;play('tap');drawYard()}
+/* put on what is owned; anything else is only tried on, until it is bought */
+function ware(i){const k=yard.tab;yard.focus=`[data-ware="${i}"]`;if(owns(k,i)){wearIt(k,i);play('seat',1)}else{yard.try=yard.try===i?-1:i;play('tap')}drawYard()}
+function wearIt(k,i){yard.try=-1;if(k==='c'){const h=[...HUE],p=berth0(),q=h.indexOf(i);if(q>=0)h[q]=h[p];h[p]=i;dye(h);write('bermuda-paints',h)}else{const n=outfit();write('bermuda-outfit',k==='f'?i*7+n%7:Math.floor(n/7)*7+i)}flags();seats()}
+function buy(i){const k=yard.tab,cost=WARES[k][i][1];if(owns(k,i)||purse()<cost)return play('miss');write('bermuda-bought',[...bought(),k+i]);if(!owns(k,i))return play('miss');wearIt(k,i);yard.focus=`[data-ware="${i}"]`;play('chaching',cost);drawYard()}

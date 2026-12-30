@@ -1,5 +1,6 @@
 const $=s=>document.querySelector(s),KEY='bermuda-8',PI=Math.PI,rnd=n=>Math.floor(Math.random()*n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-const PAINTS=[['Red','#d81e0c',.340,.060],['Yellow','#ffb700',.300,.040],['White','#ffffff',0,0],['Black','#1a202b',.420,.180],['Green','#138a2c',.360,.080],['Purple','#7527c4',.400,.120],['Orange','#fb6204',.340,.050],['Pink','#fb4f97',.320,.060]];
+/* the colours a ship can be: a name, the paint, and its price in stars if it has to be bought. New ones go on the end, because saved games and js/referee.js know them by number */
+const PAINTS=[['Red','#d81e0c'],['Yellow','#ffb700'],['White','#ffffff'],['Black','#1a202b'],['Green','#138a2c'],['Purple','#7527c4'],['Orange','#fb6204'],['Pink','#fb4f97'],['Navy','#1c3f94',1],['Turquoise','#19c2b4',1],['Lime','#a4d911',1],['Maroon','#7b1230',1],['Silver','#a7b4bf',1],['Lilac','#b79af2',1]],/* the flag and sticker worn by the ship of each colour: see shipyard.js */WEAR={};
 const NAMES=[],TINT=[],HUE=[],hues=h=>Array.isArray(h)&&h.length===4&&h.every(k=>Number.isInteger(k)&&k>=0&&k<PAINTS.length)&&new Set(h).size===4,dye=h=>{(hues(h)?h:[0,1,2,3]).forEach((k,p)=>{HUE[p]=k;NAMES[p]=PAINTS[k][0];TINT[p]=PAINTS[k][1]})};
 let portrait=null,diePic=null;try{dye(JSON.parse(localStorage.getItem('bermuda-paints')))}catch(e){dye()}
 const ORDER=['you','cpu','off'],LABEL={you:'You',cpu:'Bot',off:'Off',pal:'Friend',open:'Open',away:'Away'};
