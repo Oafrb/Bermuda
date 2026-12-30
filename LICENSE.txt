@@ -13,4 +13,4 @@ own terms, which this notice does not change:
 
 - three.min.js and peerjs.min.js: see the third-party-licenses folder
 - music.mp3: see third-party-licenses/music.txt
-- fonts/TreasureMapDeadhand.ttf: see fonts/CREDIT.txt
+- fonts/BermudaFell-Italic.woff2: see fonts/OFL.txt
