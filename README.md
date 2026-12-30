@@ -45,7 +45,7 @@ Some strict office or school networks block direct links.
 - `music.mp3`: the background music, "Caribbean Beach" by Music_For_Videos from Pixabay (see `third-party-licenses/music.txt`), cut to loop without a gap. If you replace it, change `TURN` and `ROUND` in `game.js` to match
 - `three.min.js` (three.js) and `peerjs.min.js` (PeerJS): 3D drawing and linking phones, both open source (notices in `third-party-licenses/`)
 - `tests/`: checks that solo and online games follow the same rules
-- `fonts/`: Treasure Map Deadhand, by GemFonts / Phoenix Phonts, unmodified (see `fonts/CREDIT.txt`)
+- `fonts/`: Bermuda Fell, a lightly changed IM Fell DW Pica Italic by Igino Marini, under the SIL Open Font License (see `fonts/OFL.txt`)
 
 The rules are written down twice, in `game.js` for one phone and in `referee.js` for friends. If you change one, change the other.
 
