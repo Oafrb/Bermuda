@@ -42,7 +42,7 @@ Some strict office or school networks block direct links.
 - `maps.js`: the eight maps, as plain data
 - `referee.js`: the rules, the private room and the locked line between phones
 - `sea.jpg`, `isles.jpg`: artwork
-- `music.mp3`: the background music, cut to loop without a gap. If you replace it, change `TURN` and `ROUND` in `game.js` to match
+- `music.mp3`: the background music, "Caribbean Beach" by Music_For_Videos from Pixabay (see `third-party-licenses/music.txt`), cut to loop without a gap. If you replace it, change `TURN` and `ROUND` in `game.js` to match
 - `three.min.js` (three.js) and `peerjs.min.js` (PeerJS): 3D drawing and linking phones, both open source (notices in `third-party-licenses/`)
 - `tests/`: checks that solo and online games follow the same rules
 - `fonts/`: Treasure Map Deadhand, by GemFonts / Phoenix Phonts, unmodified (see `fonts/CREDIT.txt`)
@@ -59,4 +59,4 @@ Games are saved in the browser of the phone they are played on.
 
 ## Licence
 
-Copyright (c) 2026 SweetPea Studio. All rights reserved. You are welcome to play the game and read the code; for anything else, please ask first. See `LICENSE.txt`. The libraries and the font belong to their makers and keep their own terms.
+Copyright (c) 2026 SweetPea Studio. All rights reserved. You are welcome to play the game and read the code; for anything else, please ask first. See `LICENSE.txt`. The libraries, the music and the font belong to their makers and keep their own terms.
