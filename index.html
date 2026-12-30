@@ -17,13 +17,14 @@
 <link rel="icon" type="image/png" href="images/icon.png">
 <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 <link rel="preload" href="fonts/BermudaFell-Italic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/game.css?v=e1600a70f1">
+<link rel="stylesheet" href="css/game.css?v=805cdc67ed">
 </head>
 <body>
-<section id="cover" hidden><h1 class="say">Bermuda</h1><canvas id="logo" aria-hidden="true"></canvas><div id="room" hidden><canvas aria-hidden="true"></canvas><span class="say" role="status"></span><button id="share" aria-label="Send the invite"></button></div><div class="seats" id="who"></div><div id="set"><button id="play" aria-label="New Game"></button><button id="cont" aria-label="Continue" hidden></button></div><button id="mates" hidden></button><div id="tools"><button id="how" aria-label="How to play"></button><button id="bones" aria-label="Pick your dice"></button><button id="grade"></button></div><p id="by">Made by SweetPea Studio</p></section>
+<section id="cover" hidden><h1 class="say">Bermuda</h1><canvas id="logo" aria-hidden="true"></canvas><div id="room" hidden><canvas aria-hidden="true"></canvas><span class="say" role="status"></span><button id="share" aria-label="Send the invite"></button></div><div class="seats" id="who"></div><div id="set"><button id="play" hidden></button><div id="slots"></div></div><button id="mates" hidden></button><div id="tools"><button id="how" aria-label="How to play"></button><button id="bones" aria-label="Pick your dice"></button><button id="grade"></button></div><p id="by">Made by SweetPea Studio</p></section>
 <dialog id="charts" aria-label="Choose a map"><div id="list" tabindex="-1" autofocus></div></dialog>
 <dialog id="paints" data-paper="chart"><h2 aria-label="Pick a colour"></h2><div id="pots"></div><div class="two"><button data-paper="plain" id="dry">Back</button></div></dialog>
 <dialog id="friends" data-paper="chart"><h2></h2><p>Play on your own phones. Only people with the code can get in. Whoever starts keeps the game open on their phone.</p><button class="big" data-paper="red" id="host">Start a game</button><form id="knock"><label for="code">Got a code?</label><div><input id="code" maxlength="9" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go"><button class="big" data-paper="blue" id="join">Join</button></div></form><p id="said" role="status"></p><div class="two"><button data-paper="plain" id="back">Back</button></div></dialog>
+<dialog id="ask" data-paper="chart"><h2></h2><p></p><button class="big" data-paper="red" id="yes"></button><div class="two"><button data-paper="plain" id="no">Back</button><button data-paper="plain" id="alt" hidden></button></div></dialog>
 <p id="load" style="margin:0">Setting up the sea</p>
 <div id="gauge"></div>
 <canvas id="sea" aria-label="Islands with dashed lanes running between them"></canvas>
@@ -54,16 +55,17 @@
 <script src="js/game/motion.js?v=544be29dc1"></script>
 <script src="js/game/choosing.js?v=e35f5490a5"></script>
 <script src="js/game/events.js?v=a45f8b04c9"></script>
-<script src="js/game/ending.js?v=1c83021a60"></script>
+<script src="js/game/ending.js?v=aa14ce6d36"></script>
 <script src="js/game/trade.js?v=b4f76788b9"></script>
 <script src="js/game/splash.js?v=b8c41081d2"></script>
 <script src="js/game/moves.js?v=01504d5d37"></script>
 <script src="js/game/bots.js?v=3e24d49765"></script>
 <script src="js/game/lesson.js?v=8488b9ed5b"></script>
 <script src="js/game/screen.js?v=b627693236"></script>
-<script src="js/game/touch.js?v=5809eee7ea"></script>
+<script src="js/game/touch.js?v=2d4ca5a1d2"></script>
 <script src="js/game/shipyard.js?v=eca9aeddc2"></script>
-<script src="js/game/charts.js?v=42ec7218bb"></script>
+<script src="js/game/charts.js?v=5e9bfb9d71"></script>
+<script src="js/game/saves.js?v=e062b45b5a"></script>
 <script src="js/game/online.js?v=f8af6d8858"></script>
 <script src="js/game/boot.js?v=84836fba00"></script>
 </body>

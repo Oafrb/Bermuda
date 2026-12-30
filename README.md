@@ -10,6 +10,8 @@ Tap the dice, then a ship, then where it goes. A ship never sails further than i
 
 A game lasts 50 turns each at most; then whoever has most money wins. Winning a map earns one to three stars: three for a win in under 50 turns with no ship lost to a storm, two with one ship lost, one for any win. Bots play at three levels: Easy, Normal and Deadly. Deadly bots sail a step further, fill up at one call, and go for the people. **Tutorial**, on the map screen, is a short game that explains itself. **Shipyard**, the other tab on that screen, shows your ship, to turn and look at closely, and sells colours, flags and stickers for stars.
 
+The first screen has three saves. Tap one to open its maps, or tap an empty one to start afresh; **Delete** under a save clears it for good. Each keeps its own stars, maps won, shipyard and game under way, which **Continue** on the map screen goes back to.
+
 Tap the paint pot under a ship on the first screen to change its colour, yours or a bot's.
 
 To run it on a computer, serve this folder and open the address it prints:
@@ -83,6 +85,7 @@ Some strict office or school networks block direct links.
 | `touch.js` | Taps and buttons, choosing paint and dice, leaving and resuming |
 | `shipyard.js` | The shipyard in the menu: flags, stickers, spending stars |
 | `charts.js` | Choosing a map, setting up a new game |
+| `saves.js` | The three saves on the first screen: opening, starting, deleting |
 | `online.js` | Playing with friends |
 | `boot.js` | Starting up |
 
