@@ -46,6 +46,7 @@ const MAP = { STEP, NEXT, PORTS, MARK, LOOP, LONG };
 
 /* ---------- fixed numbers ---------- */
 const CATCH = 2.05, APART = 6, GOAL = M.goal, ROOM = 2, SPURT = 2, DRAG = 2, FEE = M.fee || 10, /* how many goes a storm keeps a ship: just the one where each player starts with a single ship; and how many rounds it keeps the police */ LOST = M.fleet.length > 1 ? 5 : 1, AWOL = 5, RANSOM = 5, SUNK = 3, BOTTANK = .3, PRICE = { oil: 10, banana: 2, coffee: 3, sugar: 20 }, POLICE = M.police || 0, BEAT = M.beat || 0, TICKET = 5, BOAT = M.boat || 0, MOST = 3, /* how many great whites; how far ahead one can smell a ship; and how many steps a hunted ship has to put behind it to be left alone */ SHARK = M.shark || 0, SCENT = 7, FLEE = 4;
+const PAINTS = 14; /* how many colours there are to choose from, as in js/game/setup.js */
 const TURNS = M.turns || 50; /* a game is over when everyone has had this many turns */
 /* the chance cards: a sum of money, or a buyer who pays double for the next load of one cargo, or an anchor that holds one ship in one storm. Someone far behind is a little likelier to draw the ones with money in them */
 const LUCK = [-2, -1, -3, 2, 'boom', 'anchor'], KIND = 1.3;
@@ -388,8 +389,8 @@ const whole = (v, most) => Number.isInteger(v) && v >= 0 && v <= most;
 
 class Room {
   /* r is what gets saved: seats [{who:'human'|'bot'|'open'|'off', key}], phase, snap, tape, count, due, used */
-  constructor(r, save) { this.r = r; r.paint ??= [0, 1, 2, 3]; r.level ??= 1; if (r.v !== 21) { r.v = 21; r.tape = []; r.map ??= 'bermuda'; const G = r.snap; if (G) { G.map = r.map; G.aim ??= []; G.cops ??= []; G.sharks ??= Array.from({ length: SHARK }, () => ({ at: -1, prey: -1 })); delete G.shark; G.hold ??= [0, 0, 0]; G.level ??= 1; G.round ??= 1; G.sold ??= [[], [], [], []]; G.lost ??= [0, 0, 0, 0]; G.swept ??= [0, 0, 0, 0]; G.boom ??= [null, null, null, null]; G.anchor ??= [0, 0, 0, 0]; if (!Array.isArray(G.pirate)) G.pirate = [G.pirate || 0]; } } this.save = save; this.go = null; this.lines = new Map(); this.knock = new Set(); this.absent = new Set(); this.last = Date.now(); this.timer = setInterval(() => this.tick(), 1000); }
-  static async fresh(key) { return { v: 21, map: M.id, phase: 'lobby', seats: [{ who: 'human', key: await digest(key) }, { who: 'open' }, { who: 'open' }, { who: 'off' }], snap: null, tape: [], count: 0, due: null, used: Date.now() }; }
+  constructor(r, save) { this.r = r; r.paint ??= [0, 1, 2, 3]; r.level ??= 1; r.wear ??= [0, 0, 0, 0]; if (r.v !== 22) { r.v = 22; r.tape = []; r.map ??= 'bermuda'; const G = r.snap; if (G) { G.map = r.map; G.aim ??= []; G.cops ??= []; G.sharks ??= Array.from({ length: SHARK }, () => ({ at: -1, prey: -1 })); delete G.shark; G.hold ??= [0, 0, 0]; G.level ??= 1; G.round ??= 1; G.sold ??= [[], [], [], []]; G.lost ??= [0, 0, 0, 0]; G.swept ??= [0, 0, 0, 0]; G.boom ??= [null, null, null, null]; G.anchor ??= [0, 0, 0, 0]; if (!Array.isArray(G.pirate)) G.pirate = [G.pirate || 0]; } } this.save = save; this.go = null; this.lines = new Map(); this.knock = new Set(); this.absent = new Set(); this.last = Date.now(); this.timer = setInterval(() => this.tick(), 1000); }
+  static async fresh(key) { return { v: 22, map: M.id, phase: 'lobby', seats: [{ who: 'human', key: await digest(key) }, { who: 'open' }, { who: 'open' }, { who: 'off' }], snap: null, tape: [], count: 0, due: null, used: Date.now() }; }
 
   /* ---- the door: a first message is either the key to a seat or a request to join ---- */
   async admit(line, text) { this.knock.add(line); try { await this.check(line, text); } finally { this.knock.delete(line); } }
@@ -423,9 +424,11 @@ class Room {
     if (m.t === 'leave') return this.leave(line, seat);
     /* before the start, each player may repaint their own ships, and the host the bots'; a colour another person has is theirs to keep */
     if (r.phase === 'lobby' && m.t === 'paint') {
-      const at = whole(m.c, 7) ? r.paint.indexOf(m.c) : -2; if (at === -2 || !whole(m.p, 3) || !(m.p === seat || seat === 0 && r.seats[m.p].who !== 'human') || at >= 0 && at !== m.p && at !== seat && r.seats[at].who === 'human') return;
+      const at = whole(m.c, PAINTS - 1) ? r.paint.indexOf(m.c) : -2; if (at === -2 || !whole(m.p, 3) || !(m.p === seat || seat === 0 && r.seats[m.p].who !== 'human') || at >= 0 && at !== m.p && at !== seat && r.seats[at].who === 'human') return;
       if (at >= 0) r.paint[at] = r.paint[m.p]; r.paint[m.p] = m.c; this.keep(); return this.tellLobby();
     }
+    /* and say what flag and sticker their own ships wear */
+    if (r.phase === 'lobby' && m.t === 'wear') { if (whole(m.n, 48) && r.wear[seat] !== m.n) { r.wear[seat] = m.n; this.keep(); this.tellLobby(); } return; }
     if (r.phase === 'lobby') return this.lobby(seat, m);
     if (r.phase === 'over') { if (m.t === 'again' && seat === 0) this.start(); return; }
     /* a move counts only from the player being asked, for the question being asked, once */
@@ -441,7 +444,7 @@ class Room {
   lobby(seat, m) {
     const r = this.r; if (seat !== 0) return;
     if (m.t === 'seat' && whole(m.p, 3) && m.p !== 0) {
-      const was = r.seats[m.p].who; r.seats[m.p] = { who: { human: 'open', open: 'bot', bot: 'off', off: 'open' }[was] };
+      const was = r.seats[m.p].who; r.seats[m.p] = { who: { human: 'open', open: 'bot', bot: 'off', off: 'open' }[was] }; r.wear[m.p] = 0;
       if (was === 'human') for (const [l, at] of [...this.lines]) if (at.seat === m.p) this.cut(l, 4403); this.keep(); return this.tellLobby();
     }
     if (m.t === 'level' && whole(m.l, 2)) { r.level = m.l; this.keep(); return this.tellLobby(); }
@@ -449,7 +452,7 @@ class Room {
   }
   leave(line, seat) {
     const r = this.r; if (seat === 0) return this.end();
-    r.seats[seat] = { who: r.phase === 'lobby' ? 'open' : 'bot' }; this.lines.delete(line); line.bye(4400);
+    r.seats[seat] = { who: r.phase === 'lobby' ? 'open' : 'bot' }; if (r.phase === 'lobby') r.wear[seat] = 0; this.lines.delete(line); line.bye(4400);
     if (r.phase === 'lobby') { this.keep(); return this.tellLobby(); }
     if (r.phase === 'play') { r.snap.seats[seat] = 'bot'; const mine = this.need()?.p === seat, a = mine && this.stand(); this.go.G.seats[seat] = 'bot'; if (mine) this.move(a); else this.keep(); }
     this.here();
@@ -488,7 +491,7 @@ class Room {
 
   /* ---- telling phones ---- */
   present() { const on = [false, false, false, false]; for (const at of this.lines.values()) on[at.seat] = true; return on; }
-  view(seat, bare) { const r = this.r; return { t: 'state', v: 21, map: M.id, paint: r.paint, level: r.level, you: seat, host: 0, phase: r.phase, who: r.seats.map(s => s.who), on: this.present(), snap: r.snap, i: r.count - (bare ? 0 : r.tape.length), tape: bare ? [] : r.tape }; }
+  view(seat, bare) { const r = this.r; return { t: 'state', v: 22, map: M.id, paint: r.paint, wear: r.wear, level: r.level, you: seat, host: 0, phase: r.phase, who: r.seats.map(s => s.who), on: this.present(), snap: r.snap, i: r.count - (bare ? 0 : r.tape.length), tape: bare ? [] : r.tape }; }
   tellLobby() { this.cast(p => this.view(p)); }
   here() { this.cast(() => ({ t: 'here', on: this.present(), host: 0, who: this.r.seats.map(s => s.who) })); }
   cast(make) { for (const [l, at] of [...this.lines]) l.say(make(at.seat)); }
