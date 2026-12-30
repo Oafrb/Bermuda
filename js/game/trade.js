@@ -24,7 +24,7 @@ const route=(way,r=.420)=>{const raw=[way[0]];for(let i=1;i<way.length-1;i++){co
   const W=Math.round(.140/h),face=dir.map((_,i)=>{const w=Math.min(W,i,N-i);let sum=0;for(let j=i-w;j<=i+w;j++)sum+=dir[j];return sum/(2*w+1)}),v=face.map((_,i)=>i&&i<N?Math.min(PACE,VEER*2*h/(Math.abs(face[i+1]-face[i-1])||.0001)):0);
   for(let i=1;i<=N;i++)v[i]=Math.min(v[i],Math.sqrt(v[i-1]**2+2*PULL*h));for(let i=N;i--;)v[i]=Math.min(v[i],Math.sqrt(v[i+1]**2+2*PULL*h));const at=[0];for(let i=1;i<=N;i++)at.push(at[i-1]+2*h/(v[i]+v[i-1]));return{pts,face,at,v,N}};
 /* turn on the spot, starting and stopping gently, the longer the turn the longer it takes. It may edge over to z meanwhile */
-const swivel=(t,A,z=t.z,f)=>{const a0=t.a,z0=t.z,d=turnTo2(a0,A);if(Math.abs(d)<.010&&Math.abs(z-z0)<.005)return;return tween(220+Math.abs(d)*240,q=>{const e=soft(q,0,1);place2(t,t.x,z0+(z-z0)*e,a0+d*e);f?.(q)})};
+const swivel=(t,A,z=t.z,f)=>{const a0=t.a,z0=t.z,d=turnTo2(a0,A);if(Math.abs(d)<.010&&Math.abs(z-z0)<.005)return;return tween(180+Math.abs(d)*210,q=>{const e=soft(q,0,1);place2(t,t.x,z0+(z-z0)*e,a0+d*e);f?.(q)})};
 /* drive a route nose first, or tail first when back is set. f gets how much of it is behind the truck */
 async function ride(t,way,back,f){const R=route(way);if(!R)return;const {pts,face,at,v,N}=R,o=back?PI:0,T=at[N];await swivel(t,face[0]+o);if(back)play('reverse');else play('forklift');
   const a0=t.a,off=turnTo2(face[0]+o,a0);let i=1;return tween(T*1000,q=>{const s=q*T;while(i<N&&at[i]<s)i++;/* between two steps it speeds up or slows down evenly */const g=at[i]-at[i-1],m=s-at[i-1],u=clamp((v[i-1]*m+(v[i]-v[i-1])*m*m/(2*g))/((v[i]+v[i-1])*g/2),0,1),A=pts[i-1],C=pts[i];
