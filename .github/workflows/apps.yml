@@ -38,7 +38,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - run: gradle --no-daemon assembleDebug assembleRelease
+      - run: ./gradlew --no-daemon assembleDebug assembleRelease
         working-directory: app/android
       - name: Sign the release version with a throwaway key, for the check alone
         working-directory: app/android/build/outputs/apk
