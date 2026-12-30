@@ -1,37 +1,50 @@
-/* ---------- the dry dock that the ship stands in at the shipyard: a workshop wall behind, timber stilts under the hull, and a steel lamp swinging overhead ---------- */
+/* ---------- the dry dock that the ship stands in at the shipyard: open to the air, with the harbour behind, riveted steel and turning cogs, timber stilts under the hull, and a steel lamp swinging overhead ---------- */
 /* everything that is only background is drawn at this strength, not blended. develop() reads it back to tell the room from the ship, so that the ship alone gets a line of ink round it */
 const FAINT=.600,DOCKUP=.440;/* how high the stilts hold the keel */
-const LAMPY=4.200,LAMPX=.120;let DOCK=null;
-/* made the first time that somebody looks in. room stays put, cradle turns with the ship, lamp swings */
+const GAZEY=.900,LAMPY=4.200,LAMPX=.120;let DOCK=null;
+/* made the first time that somebody looks in. room and far stay put, cradle turns with the ship, lamp swings, cogs turn */
 function dock(){if(DOCK)return DOCK;const stuff=c=>new T3.MeshPhongMaterial({color:c,shininess:0,specular:0,opacity:FAINT});
   const kit=(o,m)=>({box(x,y,z,l,h,w,c,rx=0,ry=0,rz=0){const q=mesh(new T3.BoxGeometry(l,h,w),m(c),false);q.position.set(x,y,z);q.rotation.set(rx,ry,rz);o.add(q);return q},
     rod(x,y,z,r,h,c,rx=0,rz=0,n=14,r2=r){const q=mesh(new T3.CylinderGeometry(r2,r,h,n),m(c),false);q.position.set(x,y,z);q.rotation.set(rx,0,rz);o.add(q);return q},
     ring(x,y,z,r,t,c,rx=0,a=2*PI,rz=0){const q=mesh(new T3.TorusGeometry(r,t,6,22,a),m(c),false);q.position.set(x,y,z);q.rotation.set(rx,0,rz);o.add(q);return q},
     cut(x,y,z,pts,deep,c,rz=0){const s=new T3.Shape();pts.forEach(([a,b],i)=>i?s.lineTo(a,b):s.moveTo(a,b));const q=mesh(new T3.ExtrudeGeometry(s,{depth:deep,bevelEnabled:false}),m(c),false);q.position.set(x,y,z);q.rotation.z=rz;o.add(q);return q}});
-  const room=new T3.Group(),{box,rod,ring,cut}=kit(room,stuff),B=-1.900,F=B+.060,WOOD=0x8a5a34,BEAM=0x6b4226,STEEL=0x8796a0,DARK=0x3a444c;
-  /* the floor, the stone step along the back, and the wall: broad boards in two close tones, darker toward the ground */
-  box(0,-.050,8,18,.100,20,0xa39a8a);box(0,.070,B+.170,18,.140,.340,0x8b8375);
-  for(let i=-9;i<=9;i++)box(i*.620,2.900,B,.620,5.800,.060,i%2?0x6f8f92:0x688789);box(0,.420,F,18,.560,.030,0x4d686c);box(0,.720,F+.010,18,.070,.050,BEAM);
-  for(const x of [-3.900,-1.420,1.460,3.900]){box(x,2.900,F+.040,.170,5.800,.120,BEAM);for(const s of [-1,1])box(x+s*.270,2.480,F+.040,.110,.760,.090,WOOD,0,0,s*-.780)}box(0,2.780,F+.070,18,.200,.160,BEAM);
-  /* tools hung on a board: a spanner, a hammer and a saw */
-  {const x=-.740,y=1.330,z=F+.040;box(x,y,z,1.120,.800,.040,0xb98a55);for(const e of [-1,1]){box(x,y+e*.400,z+.015,1.180,.050,.060,BEAM);box(x+e*.565,y,z+.015,.050,.800,.060,BEAM)}const Z=z+.030;
-    box(x-.380,y-.030,Z+.020,.075,.420,.040,STEEL);for(const e of [-1,1])ring(x-.380,y+e*.230,Z+.020,.068,.030,STEEL,0,4.600,e>0?2.370:-.780);
-    box(x-.110,y-.060,Z+.020,.060,.480,.045,0xd9a05b);box(x-.110,y+.200,Z+.030,.250,.110,.070,DARK);
-    cut(x+.120,y-.270,Z,[[0,0],[.110,0],[.200,.400],[.020,.400]],.025,0xc3ccd0);box(x+.230,y+.200,Z+.020,.230,.150,.050,0xb5432e)}
-  /* a bronze propeller, waiting to be fitted */
-  {const x=.900,y=1.330,z=F+.110;for(let i=0;i<4;i++){const a=i*PI/2+.400,q=mesh(new T3.SphereGeometry(1,12,8),stuff(i%2?0xc9923a:0xd6a147),false);q.scale.set(.150,.215,.030);q.position.set(x+Math.sin(a)*.230,y+Math.cos(a)*.230,z);q.rotation.set(0,.350,-a,'ZXY');room.add(q)}rod(x,y,z+.030,.085,.130,0x9c6a24,PI/2);rod(x,y,z+.100,.040,.060,0xe9c06c,PI/2)}
-  /* a window on either side, with the sea beyond */
-  for(const x of [-2.500,2.560]){box(x,1.600,F,1.240,.980,.040,BEAM);box(x,1.740,F+.014,1.080,.560,.040,0xbfe0e0);box(x,1.310,F+.014,1.080,.260,.040,0x3f97a6);box(x,1.600,F+.040,.055,.860,.030,BEAM);box(x,1.600,F+.040,1.100,.055,.030,BEAM)}
-  /* a bench with a vice, tins of paint, drums, a tool chest and a coil of rope */
-  box(-2.480,.660,B+.340,1.500,.080,.480,0xa06c3e);for(const x of [-3.140,-1.820])for(const z of [.160,.520])box(x,.380,B+z,.090,.500,.090,BEAM);box(-2.480,.360,B+.340,1.320,.060,.400,WOOD);
-  box(-2.050,.760,B+.400,.200,.110,.130,STEEL);box(-2.050,.840,B+.350,.180,.080,.050,DARK);box(-2.050,.840,B+.470,.180,.080,.050,DARK);rod(-2.050,.770,B+.580,.018,.220,STEEL,PI/2);
-  [[-2.920,0xc8402c],[-2.700,0xe0a92e],[-2.480,0x2f6fb5]].forEach(([x,c])=>{rod(x,.790,B+.330,.085,.170,0xc3ccd0);rod(x,.795,B+.330,.088,.090,c)});
-  for(const [x,z,c] of [[2.060,.440,0x35647c],[2.480,.360,0xa8472f]]){rod(x,.370,B+z,.190,.560,c);for(const y of [.260,.480])rod(x,y,B+z,.200,.040,DARK);rod(x,.655,B+z,.165,.020,DARK)}
-  box(3.100,.330,B+.420,.620,.420,.340,0xb5432e);box(3.100,.560,B+.420,.640,.060,.360,0x8c3122);ring(3.100,.600,B+.420,.090,.018,STEEL,0,PI);
-  for(let i=0;i<3;i++)ring(-3.700,.050+i*.075,B+.750,.210-i*.012,.045,0xd2b27a,PI/2);
-  /* the round steel plate that the cradle turns on, let into the floor, with yellow and black round the edge */
-  rod(0,.004,0,1.330,.020,DARK,0,0,48);for(let i=0;i<32;i++){const q=mesh(new T3.RingGeometry(1.200,1.320,3,1,i*PI/16,PI/16),stuff(i%2?0x2b3238:0xd9a92c),false);q.rotation.x=-PI/2;q.position.y=.018;room.add(q)}rod(0,.012,0,1.200,.020,0x7d8a90,0,0,48);
+  const room=new T3.Group(),{box,rod,ring,cut}=kit(room,stuff),far=new T3.Group(),f=kit(far,c=>new T3.MeshBasicMaterial({color:c,opacity:FAINT})),B=-2.150,WOOD=0x8a5a34,BEAM=0x6b4226,STEEL=0x8796a0,DARK=0x3a444c,PLATE=0x5f7883,GIRDER=0x4b626e,BOLT=0xb4c1c6,RUST=0xb8683c;
+  /* a bolt with a six-sided head, lying on the ground or let into something upright; and a nut */
+  const bolt=(x,y,z,r=.034,flat=0,c=BOLT)=>rod(x,y,z,r,r*.900,c,flat?0:PI/2,0,6),hex=r=>Array.from({length:6},(_,i)=>[Math.cos(i*PI/3)*r,Math.sin(i*PI/3)*r]),
+    nut=(x,y,z,r,deep,c,flat=0)=>{const s=new T3.Shape(),h=new T3.Path();hex(r).forEach(([a,b],i)=>i?s.lineTo(a,b):s.moveTo(a,b));h.absarc(0,0,r*.520,0,2*PI,true);s.holes.push(h);const q=mesh(new T3.ExtrudeGeometry(s,{depth:deep,bevelEnabled:false,curveSegments:8}),stuff(c),false);q.position.set(x,y,z);if(flat)q.rotation.x=-PI/2;room.add(q)};
+  /* the floor of the dock, a rail for the crane let into it, and the back of the dock: a step of stone, then steel plates bolted together, with the quay on top */
+  box(0,-.050,6,18,.100,17,0xb3a78f);for(const z of [1.640,1.860])box(0,.006,z,18,.020,.060,DARK);box(0,.002,1.750,18,.020,.160,0x8f8570);
+  box(0,.060,B+.150,18,.120,.340,0x978c77);box(0,.260,B,18,.520,.100,PLATE);box(0,.500,B-.470,18,.080,1.060,0xc2b596);box(0,.500,B+.030,18,.100,.110,0xd9a92c);
+  for(let i=-9;i<=9;i++){box(i*.900+.450,.290,B+.060,.110,.380,.040,GIRDER);for(const y of [.170,.290,.410])bolt(i*.900+.450,y,B+.090,.030)}
+  /* the crane that stands over the dock: riveted legs and a lattice beam */
+  const strut=(x0,y0,x1,y1,z,w,c)=>box((x0+x1)/2,(y0+y1)/2,z,Math.hypot(x1-x0,y1-y0),w,.050,c,0,0,Math.atan2(y1-y0,x1-x0));
+  for(const x of [-1.480,1.480]){box(x,1.500,B-.300,.250,2,.120,GIRDER);for(const e of [-1,1])box(x+e*.115,1.500,B-.225,.040,2,.050,RUST);box(x,.590,B-.260,.420,.100,.280,DARK);for(let y=.760;y<2.300;y+=.190)bolt(x,y,B-.225,.036);for(const e of [-1,1]){strut(x+e*.100,1.900,x+e*.520,2.280,B-.290,.090,RUST);bolt(x+e*.460,2.220,B-.250,.034)}}
+  for(const y of [2.300,2.660])box(0,y,B-.280,9,.090,.140,GIRDER);for(let i=-10;i<10;i++){strut(i*.420,i%2?2.660:2.300,(i+1)*.420,i%2?2.300:2.660,B-.280,.060,RUST);bolt((i+.500)*.420+.210,i%2?2.300:2.660,B-.190,.034)}
+  /* the plate that the winding gear is bolted to */
+  box(-.660,.930,B-.330,1.160,.860,.060,PLATE);for(const e of [-1,1]){box(-.660,.930+e*.400,B-.295,1.180,.070,.050,GIRDER);for(let i=0;i<6;i++)bolt(-1.160+i*.200,.930+e*.400,B-.260,.026)}
+  /* a bronze propeller on a stand, giant nuts, and one of their bolts */
+  {const x=.860,y=1.080,z=B-.230;box(x,.600,z-.050,.460,.120,.260,WOOD);box(x,.820,z-.080,.120,.400,.080,BEAM);for(let i=0;i<4;i++){const a=i*PI/2+.400,q=mesh(new T3.SphereGeometry(1,12,8),stuff(i%2?0xc9923a:0xd6a147),false);q.scale.set(.150,.215,.030);q.position.set(x+Math.sin(a)*.230,y+Math.cos(a)*.230,z);q.rotation.set(0,.350,-a,'ZXY');room.add(q)}rod(x,y,z+.030,.085,.130,0x9c6a24,PI/2);nut(x,y,z+.090,.062,.060,0xe9c06c)}
+  nut(-1.560,.012,-1.350,.170,.120,STEEL,1);nut(-1.560,.132,-1.350,.150,.110,0xa3b0b6,1);nut(1.660,.130,-1.500,.150,.100,STEEL);rod(1.960,.070,-1.250,.055,.560,0xa3b0b6,0,PI/2);rod(1.660,.110,-1.250,.110,.090,STEEL,0,PI/2,6);
+  /* off to the sides: drums, a tool chest, crates, steel girders waiting in a stack */
+  for(const [x,z,c] of [[2.350,-1.550,0x35647c],[2.780,-1.450,0xa8472f]]){rod(x,.290,z,.190,.560,c);for(const y of [.180,.400])rod(x,y,z,.200,.040,DARK);rod(x,.575,z,.165,.020,DARK)}
+  box(-2.250,.210,-1.500,.620,.420,.340,0xb5432e);box(-2.250,.440,-1.500,.640,.060,.360,0x8c3122);ring(-2.250,.480,-1.500,.090,.018,STEEL,0,PI);
+  for(const [x,y] of [[-2.800,.780],[-2.280,.780],[-2.540,1.200]])for(const h of [-.170,0,.170])box(x,y+h,B-.450,.480,h?.080:.260,.420,h?BEAM:0xb58450);
+  for(const y of [.590,.760]){for(const h of [-.060,.060])box(2.700,y+h,B-.420,1.300,.030,.240,RUST);box(2.700,y,B-.420,1.300,.120,.050,0x8f4c2b)}
+  /* the round steel plate that the cradle turns on, let into the floor, with yellow and black round the edge and bolts to hold it down */
+  rod(0,.004,0,1.330,.020,DARK,0,0,48);for(let i=0;i<32;i++){const q=mesh(new T3.RingGeometry(1.200,1.320,3,1,i*PI/16,PI/16),stuff(i%2?0x2b3238:0xd9a92c),false);q.rotation.x=-PI/2;q.position.y=.018;room.add(q)}rod(0,.012,0,1.200,.020,0x7d8a90,0,0,48);for(let i=0;i<16;i++)bolt(Math.cos(i*PI/8+.200)*1.120,.030,Math.sin(i*PI/8+.200)*1.120,.036,1);
   bake(room);
+  /* two cogs that turn each other */
+  const cog=(n,r,c,x,y)=>{const o=new T3.Group(),k=kit(o,stuff),s=new T3.Shape(),h=new T3.Path(),at=(a,q)=>[Math.cos(a)*q,Math.sin(a)*q],w=2*PI/n;for(let i=0;i<n;i++)for(const [u,q] of [[-.270,r-.045],[-.160,r+.045],[.160,r+.045],[.270,r-.045]]){const p=at((i+u)*w,q);i||u>-.270?s.lineTo(...p):s.moveTo(...p)}h.absarc(0,0,r*.660,0,2*PI,true);s.holes.push(h);o.add(mesh(new T3.ExtrudeGeometry(s,{depth:.080,bevelEnabled:false,curveSegments:10}),stuff(c),false));
+    for(let i=0;i<3;i++)k.box(0,0,.040,r*1.450,r*.170,.050,c,0,0,i*PI/3);k.rod(0,0,.060,r*.240,.120,DARK,PI/2,0,16);k.rod(0,0,.130,r*.150,.060,BOLT,PI/2,0,6);for(let i=0;i<6;i++){const [a,b]=at(i*PI/3,r*.790);k.rod(a,b,.090,.022,.030,BOLT,PI/2,0,6)}bake(o);o.position.set(x,y,B-.290);return o};
+  const cogs=[cog(16,.330,0xc98a3c,-.860,.960),cog(10,.206,0x9fadb3,-.328,1.020)];
+  /* the harbour far off: evening sky, sea, and the shapes of other cranes and sheds in the haze. Its own nought is the horizon */
+  const sky=[0xf8dfae,0x5fa9bd].map(c=>new T3.Color(c));for(let i=0;i<16;i++)f.box(0,i*.170+.085,-.300,40,.172,.010,sky[0].clone().lerp(sky[1],Math.min(1,i/13)).getHex());f.box(0,8.700,-.300,40,12,.010,0x5fa9bd);/* and a little below the horizon, or there would be a crack */f.box(0,-.200,-.310,40,.500,.010,0xf8dfae);
+  f.box(0,-10,-.200,40,20,.010,0x3f97a6);f.box(0,-.040,-.190,40,.080,.010,0x86c3c0);for(const [x,y,l] of [[-1.200,-.170,.500],[.300,-.130,.360],[1.500,-.210,.600],[-2.900,-.200,.500],[2.900,-.140,.400]])f.box(x,y,-.180,l,.026,.010,0x8fcac6);
+  for(const [x,y,k] of [[-1.250,1.180,1],[1.050,.860,.800],[3,1.250,1.100],[-3.300,.800,.900]])for(const [a,b,r] of [[-.230,0,.110],[0,.050,.170],[.240,0,.120]]){const q=mesh(new T3.CircleGeometry(r*k,18),new T3.MeshBasicMaterial({color:0xfff2d4,opacity:FAINT}),false);q.scale.set(1.500,.700,1);q.position.set(x+a*k,y+b*k,-.250);far.add(q)}
+  const line=(x0,y0,x1,y1,w,c)=>f.box((x0+x1)/2,(y0+y1)/2,-.100,Math.hypot(x1-x0,y1-y0),w,.010,c,0,0,Math.atan2(y1-y0,x1-x0)),HAZE=0x7fa3a6,HAZE2=0x96b3ae;
+  for(const [x,k,d,c] of [[.260,1,1,HAZE],[-2.450,.900,1,HAZE],[2.250,1.150,-1,HAZE],[-.250,.620,-1,HAZE2],[3.700,.800,-1,HAZE2]]){const L=(a,b,e,g,w)=>line(x+a*k*d,b*k,x+e*k*d,g*k,w*k,c);L(-.110,0,-.050,.700,.040);L(.110,0,.050,.700,.040);for(let i=0;i<4;i++)L(-.100+i*.015,i*.170,.085-i*.015,i*.170+.170,.020);L(-.360,.720,.900,.720,.060);L(0,.720,0,1,.040);L(0,1,.850,.740,.020);L(0,1,-.340,.740,.020);L(-.300,.720,-.300,.560,.110);L(.720,.720,.720,.400,.016)}
+  for(const [x,l,h,c] of [[-1.250,.800,.200,HAZE2],[-1.750,.440,.300,HAZE],[1.350,.900,.180,HAZE2],[3.100,1,.260,HAZE],[-3.500,1.100,.240,HAZE2]]){f.box(x,h/2,-.120,l,h,.010,c);f.cut(x,h,-.120,[[-l/2-.030,0],[l/2+.030,0],[l/2-.120,.090],[-l/2+.120,.090]],.010,c)}
+  bake(far);
   /* what holds the ship up: blocks under the keel, posts beside them, and shores leaning in low on the hull, where they hide no sticker */
   const cradle=new T3.Group(),t=kit(cradle,c=>lam(c)),PINE=0xc98f56,OAK=0x9a6238,shadow=mesh(new T3.CircleGeometry(1,32),new T3.MeshPhongMaterial({color:0x4c565b,shininess:0,specular:0,opacity:FAINT}),false);shadow.scale.set(1.060,.430,1);shadow.rotation.x=-PI/2;shadow.position.y=.026;
   for(const z of [-.290,.290])t.box(0,.065,z,1.900,.080,.110,OAK);
@@ -41,12 +54,13 @@ function dock(){if(DOCK)return DOCK;const stuff=c=>new T3.MeshPhongMaterial({col
   for(const x of [-.570,-.120,.140,.580])for(const s of [-1,1])t.rod(x,.270,s*.215,.040,.350,PINE,0,0,8);
   bake(cradle);cradle.add(shadow);
   /* the lamp hangs from a point far up, and its light goes with it */
-  const lamp=new T3.Group(),light=new T3.Group(),shell=new T3.Group(),l=kit(shell,c=>lam(c,{side:T3.DoubleSide})),K=-2.420;l.rod(0,K/2+.200,0,.016,-K-.300,0x2b3238,0,0,6);l.rod(0,K+.160,0,.075,.170,0x4a555c,0,0,12,.050);
+  const lamp=new T3.Group(),light=new T3.Group(),shell=new T3.Group(),l=kit(shell,c=>lam(c,{side:T3.DoubleSide})),K=-2.420;l.rod(0,K/2+.300,0,.016,-K-.200,0x2b3238,0,0,6);l.rod(0,K+.160,0,.075,.170,0x4a555c,0,0,12,.050);
   {const pts=[[.080,.100],[.150,.070],[.250,-.010],[.380,-.120],[.420,-.170],[.420,-.200]].map(([a,b])=>new T3.Vector2(a,b)),hood=mesh(new T3.LatheGeometry(pts,28),lam(0x71808a,{side:T3.DoubleSide}),false);hood.position.y=K;shell.add(hood);l.ring(0,K-.195,0,.420,.020,0xaab6bc,PI/2)}bake(shell);
   const bulb=mesh(new T3.SphereGeometry(.125,14,10),new T3.MeshBasicMaterial({color:0xfff2b8}),false);bulb.position.y=K-.150;
   /* the beam only brightens what is behind it, and leaves the strength alone */
   const beam=new T3.Mesh(new T3.CylinderGeometry(.400,.980,1.650,28,1,true),new T3.MeshBasicMaterial({color:0xffd98a,transparent:true,opacity:.070,depthWrite:false,side:T3.FrontSide,blending:T3.CustomBlending,blendSrc:T3.SrcAlphaFactor,blendDst:T3.OneFactor,blendSrcAlpha:T3.ZeroFactor,blendDstAlpha:T3.OneFactor}));beam.position.y=K-1.020;
   const glow=new T3.SpotLight(0xffd896,.780,0,.720,.550,0);glow.position.y=K-.060;glow.target.position.y=K-3;lamp.add(shell,bulb,beam);light.add(glow,glow.target);
-  return DOCK={room,cradle,lamp,light,beam}}
+  return DOCK={room,cradle,lamp,light,beam,far,cogs}}
 /* seen from higher up the lamp is drawn up out of the picture, so that it never hides the ship; its light stays where it was */
-function swing(t,up){const {lamp,light,beam}=dock(),a=CALM?.050:.115*Math.sin(t*1.900),b=CALM?0:.035*Math.sin(t*1.300+1);for(const q of [lamp,light]){q.position.set(LAMPX,LAMPY,-.250);q.rotation.set(b,0,a)}lamp.position.y+=Math.max(0,up-.420)*6;lamp.visible=up<1.050;beam.material.opacity=.070*clamp(1-(up-.420)*5,0,1)}
+function swing(t,up){const {lamp,light,beam,far,cogs}=dock(),a=CALM?.050:.115*Math.sin(t*1.900),b=CALM?0:.035*Math.sin(t*1.300+1);for(const q of [lamp,light]){q.position.set(LAMPX,LAMPY,-.250);q.rotation.set(b,0,a)}lamp.scale.set(1.120,1,1.120);lamp.position.y+=Math.max(0,up-.420)*6;lamp.visible=up<1.050;beam.material.opacity=.070*clamp(1-(up-.420)*5,0,1);
+  cogs[0].rotation.z=t*.350;cogs[1].rotation.z=PI/10-t*.350*1.600;/* the harbour is flat and stands upright behind the quay. The horizon is put where it should be seen: higher up the picture the further down one looks */far.position.set(0,GAZEY+(.880+(up-.300)*2-9*Math.sin(up))/Math.cos(up),-9)}
