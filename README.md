@@ -2,7 +2,7 @@
 
 An original sea-trading board game for your phone's browser, for two to four players (any mix of people and bots). Made by SweetPea Studio.
 
-Carry oil, bananas, coffee and sugar from port to port, sell them at a market, and be first to the target. Eight maps, each with its own routes and its own trouble: storms, pirates, an oil slick, a volcano, police with spotlights.
+Carry oil, bananas, coffee and sugar from port to port, sell them at a market, and be first to the target. Nine maps, each with its own routes and its own trouble: storms, pirates, an oil slick, a volcano, police with spotlights, a great white shark.
 
 ## Play
 
@@ -39,7 +39,7 @@ Some strict office or school networks block direct links.
 ## Files
 
 - `index.html`, `game.js`: the game
-- `maps.js`: the eight maps, as plain data
+- `maps.js`: the nine maps, as plain data
 - `referee.js`: the rules, the private room and the locked line between phones
 - `sea.jpg`, `isles.jpg`: artwork
 - `music.mp3`: the background music, cut to loop without a gap. If you replace it, change `TURN` and `ROUND` in `game.js` to match
