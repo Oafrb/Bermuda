@@ -41,7 +41,7 @@ const SETS={
 /* a steel anchor standing on its crown: shank, stock, ring, two curved arms with their flukes */
 function kedge(){const o=new T3.Group(),st=lam(0xaebcc6),dk=lam(0x5d6d78),add=(q,x,y,z,rx=0,rz=0)=>{q.position.set(x,y,z);q.rotation.set(rx,0,rz);o.add(q)};add(lined(new T3.BoxGeometry(.100,.900,.100),st,1.500,1.060,1.500),0,.520,0);add(lined(new T3.BoxGeometry(.520,.070,.070),dk,1.080,1.500,1.500),0,.860,0);add(lined(new T3.TorusGeometry(.100,.030,6,12),dk,1.120,1.120,1.500),0,1.070,0);
   add(lined(new T3.TorusGeometry(.400,.058,6,14,PI),st,1.080,1.080,1.500),0,.480,0,0,PI);for(const k of [-1,1])add(lined(new T3.ConeGeometry(.120,.240,4),st,1.250,1.150,1.250),k*.400,.560,0,0,k*.300);return o}
-const planks=(w,d)=>{const t=plank.clone();t.needsUpdate=true;t.repeat.set(w,d);return new T3.MeshLambertMaterial({map:t})};
+const beam=lam(0x6d431f),planks=(w,d)=>{const n=Math.round(w/TEXEL),k=Math.round(d/BOARD);return new T3.MeshLambertMaterial({map:paint(n,k*16,g=>{for(let i=0;i<k;i++)oneBoard(g,0,i*16,n,i)})})};
 function quay(s,w,d,x,z){s.put(lined(new T3.BoxGeometry(w,.100,d),planks(w,d),1+.080/w,1.400,1+.080/d),x,.320,z);for(let i=0;i<=4;i++)s.put(lined(new T3.CylinderGeometry(.075,.085,.620,8),beam,1.300,1.050,1.300),x+(i/4-.5)*(w-.160),.180,z+d/2+.020)}
 function raft(s,x,z){s.put(lined(new T3.BoxGeometry(1.100,.100,.560),planks(1.100,.560),1.070,1.400,1.120),x,.080,z);return .130}
 function coins(s,x,y,z,n,k=1){const g=new T3.CylinderGeometry(.105,.105,.044,12);for(let i=0;i<n;i++){const q=lined(g,lam(i%2?0xffd238:0xf0b52a),1.200,1.250,1.200);s.put(q,x+.014*((i*7)%3-1),y+(.022+i*.050)*k,z+.012*((i*5)%3-1),0,k)}}
