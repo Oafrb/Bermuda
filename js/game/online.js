@@ -2,7 +2,7 @@
 /* Every die, price, storm and coin comes from the referee as a list of things that happened. This phone acts them out in order,
    and at the start of each go it takes the referee's position as the truth, whatever it had itself */
 /* the files of one release carry one stamp, so a phone never mixes old ones with new */
-const STAMP='?v=e7b0a4ec74';const bring=src=>new Promise((yes,no)=>{const e=document.createElement('script');e.src=src;e.onload=yes;e.onerror=no;document.head.append(e)});
+const STAMP='?v=e5b5a606d0';const bring=src=>new Promise((yes,no)=>{const e=document.createElement('script');e.src=src;e.onload=yes;e.onerror=no;document.head.append(e)});
 const away=code=>{history.replaceState(null,'',location.pathname+location.search+(code?'#'+code:''));location.reload()},flag=(v)=>{try{const was=sessionStorage.getItem('bermuda-in');if(v)sessionStorage.setItem('bermuda-in',v);else sessionStorage.removeItem('bermuda-in');return was}catch(e){return null}};
 /* start a game: this phone makes the code and the key to its own seat, and will be the one that keeps the game */
 function open8(){const b=new Uint8Array(1);let code='';while(code.length<8){crypto.getRandomValues(b);if(b[0]<248)code+=LETTERS[b[0]%31]}const k=[...crypto.getRandomValues(new Uint8Array(24))].map(v=>v.toString(16).padStart(2,'0')).join('');keep(code,k);write('bermuda-hosting-2',{code,token:k.slice(0,20),r:null});away(code)}
@@ -25,12 +25,12 @@ function friends(){const kept=read('bermuda-hosting-2'),mine=!!kept&&kept.code==
     /* the start of the next go: take the referee's position. Far behind, as after a phone has been asleep, skip to the newest */
     async turn(){let it=await line.next('go');const more=line.queue.filter(q=>q.k==='go').length;let skip=false;if(more>5){let k=line.queue.length-1;while(line.queue[k].k!=='go')k--;it=line.queue[k];line.queue=line.queue.slice(k+1);skip=true}speed=more>3&&!skip?1.700:1;const was=line.plain(G);line.adopt(it.G);if(skip||was!==line.plain(G)){line.off=(line.off||0)+(skip?0:1);lay();clearTrail()}trouble=0;begin()},
     /* the parts of a position that matter, for telling whether two are the same */
-    plain:g=>JSON.stringify([g.cash,g.stock,g.pirate,g.aim,g.cops,g.shark,g.wet,g.last,[g.tri,...g.more].map(q=>q.map(v=>Math.round(v*100))),g.boats.map(b=>[b.gone||0,b.gone?0:b.at,b.port??-1,b.port==null?0:b.slot,b.hold.join(),kit(b)])]),
+    plain:g=>JSON.stringify([g.cash,g.stock,g.pirate,g.aim,g.cops,g.sharks,g.wet,g.last,[g.tri,...g.more].map(q=>q.map(v=>Math.round(v*100))),g.boats.map(b=>[b.gone||0,b.gone?0:b.at,b.port??-1,b.port==null?0:b.slot,b.hold.join(),kit(b)])]),
     load(m){halt();speed=1;line.queue=trouble>2?[]:m.tape;line.adopt(m.snap);$('#friends').close();line.phase=m.phase;if(m.phase==='over'){G.over=m.snap.over}enter();if(trouble>2&&m.phase!=='over'){phase='busy';halt();go(()=>line.turn())}},
     show(){G.seats=line.phase==='lobby'?line.who.map((w,p)=>w==='human'?p===line.you?'you':line.here[p]?'pal':'away':w==='bot'?'cpu':w):line.seats();if(!$('#cover').hidden)drawCover();else{chips();if(phase==='over'&&G.over!==null&&!$('#win').hidden&&!!$('#retry')!==line.boss())finale(G.over)}},
     hear(m){
       if(m.t==='seat'&&/^[0-9a-f]{48}$/.test(m.key))keep(INVITE,m.key);
-      else if(m.t==='state'){if(m.v!==19){let once;try{once=sessionStorage.getItem('bermuda-new');sessionStorage.setItem('bermuda-new','1')}catch(e){once=1}if(!once)return location.reload();return line.lose('Please reload the page')}
+      else if(m.t==='state'){if(m.v!==20){let once;try{once=sessionStorage.getItem('bermuda-new');sessionStorage.setItem('bermuda-new','1')}catch(e){once=1}if(!once)return location.reload();return line.lose('Please reload the page')}
         const mapped=k=>{if(!MAPS.some(M=>M.id===k)||k===CHART.id)return false;let once;try{once=sessionStorage.getItem('bermuda-laid')===k;sessionStorage.setItem('bermuda-laid',k);localStorage.setItem('bermuda-map',k)}catch(e){once=true}if(once)return false;location.reload();return true};if(mapped(m.map))return;try{sessionStorage.removeItem('bermuda-laid')}catch(e){}
         state='in';tries=0;Object.assign(line,{you:m.you,host:m.host,who:m.who,here:m.on,count:m.i+m.tape.length});dye(m.paint);
         if(m.phase==='lobby'){line.phase='lobby';if($('#cover').hidden){halt();G=fresh();showcase()}return line.show()}line.load(m)}

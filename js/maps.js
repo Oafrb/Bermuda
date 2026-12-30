@@ -3,7 +3,7 @@
    P is a dock, any other name a meeting or parting of lanes; then the points it bends through, single steps to mark, and its own headings where it turns off.
    The buoy is scenery: where it floats [x, z], in a corner clear of every lane and dock.
    Marks: s steers the storm, c deals a chance card, m brings the monsoon, o is oil on the water (it takes two of the dice to cross).
-   With shark a great white swims the lanes, a step after every go.
+   Shark is how many great whites there are.
    On a night chart: police is how many patrol boats there are and beat how many steps each sails a round; with fill a ship fills up at one call; boat is the price of a new ship at a yard, and fee the price of an upgrade. */
 (() => {
 'use strict';
@@ -95,7 +95,7 @@ const MAPS = [
     ['P4', 'B', [[-7.45, 3.6], [-7.3, 7.6], [-3.8, 11.2]], { 3: 's' }, { in: [.75, -.66] }], ['P3', 'P5', [], { 2: 's' }], ['P5', 'B', [[6.7, 9.9], [3.6, 11.3]], {}, { in: [-.75, -.66] }]],
   fleet: [['', 0]] },
 
-{ id: 'shark', name: 'Shark Shore', say: 'A great white is on the prowl', goal: 20, storms: 1, buoy: [0, 7.6], shark: 1, fee: 5,
+{ id: 'shark', name: 'Shark Shore', say: 'Two great whites. Watch for the fins', goal: 20, storms: 1, buoy: [0, 7.6], shark: 2, fee: 5,
   ports: [[-3.5, -8.6, -1, 0, 'coffee', 25, 4], [3.5, 6.6, 1, 0, 'coffee', 25, 4], [3.5, -8.6, 1, 0, 'market'], [-3.5, 6.6, -1, 0, 'market'], [.1, -.7, 0, -1, 'yard']],
   cross: { RF: [7.2, -4], RM: [7.2, 2.2], LF: [-7.2, 1.9], LM: [-7.2, -3.6] },
   head: { P0: [0, -1], P1: [0, 1], P2: [0, 1], P3: [0, -1], P4: [-1, 0], RF: [0, 1], RM: [0, 1], LF: [0, -1], LM: [0, -1] },

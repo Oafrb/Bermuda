@@ -87,6 +87,10 @@ const SOUNDS={
     o.connect(k).connect(e);e.connect(out);e.connect(room);o.start(t);o.stop(t+.600)},
   /* the shark: something large stirring far down, and the water closing over it */
   shark(){howl(0,1.700,.850,[45,190,60],{type:'lowpass',q:1.400,v:.480});note(41,0,1.700,{g:87,type:'sawtooth',cut:260,v:.200,a:1.200,wob:.020,rate:5});howl(.250,1.300,.700,[500,1500,420],{q:1.200,v:.090})},
+  /* a shark has picked its ship: a heart, beating faster */
+  heart(){let t=0;for(const l of [.620,.520,.420,.340]){note(62,t,.180,{g:38,type:'triangle',v:.420,a:.006});note(54,t+.150,.200,{g:33,type:'triangle',v:.300,a:.006});t+=l}},
+  /* a fin cutting the surface */
+  fin(){howl(0,.900,.350,[500,1700,380],{q:1.300,v:.110});note(70,0,.700,{g:48,type:'triangle',v:.140,a:.120})},
   /* it breaks the surface, and the jaws shut on the hull */
   bite(){puff(0,.900,{type:'lowpass',f:900,g:70,q:.500,v:.480,a:.008});puff(.020,.900,{f:2600,g:500,q:.600,v:.240,a:.030});for(let i=0;i<5;i++){puff(.340+i*.045,.050,{f:1500+Math.random()*1500,q:1.500,v:.300});wood(120+Math.random()*90,.340+i*.050,.200)}note(98,.330,.380,{g:41,type:'triangle',v:.340})},
   cannon(hit){if(hit){puff(0,.300,{type:'lowpass',f:900,g:120,q:.600,v:.300});wood(150,0,.200)}else{puff(0,.380,{type:'lowpass',f:520,g:60,q:.500,v:.480});note(82,0,.260,{g:38,v:.340,type:'triangle'})}},
