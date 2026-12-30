@@ -1,8 +1,8 @@
 /* ---------- the end of a game: every ship on show, every cargo sold told over again, then the places, the stars and the wooden spoon ---------- */
 /* stars: three for a win in under TURNS turns with no ship lost to a storm, two for a win with no more than one lost, one for any win */
 const earned=p=>!G.swept[p]&&G.round<TURNS?3:G.swept[p]<=1?2:1;
-/* the best score on each map. Maps won before there were stars count for one */
-const stars=()=>{const s=read('bermuda-stars'),out={};for(const id of wins())out[id]=1;if(s&&typeof s==='object')for(const M of MAPS)if([1,2,3].includes(s[M.id]))out[M.id]=s[M.id];return out},award=(id,n)=>{const s=stars();if(n>(s[id]||0)||!read('bermuda-stars'))write('bermuda-stars',{...s,[id]:Math.max(n,s[id]||0)})};
+/* the best score on each map. Maps won before there were stars count for one, and the tutorial for none */
+const stars=()=>{const s=read('bermuda-stars'),out={};for(const M of MAPS)if(!M.lesson){const n=[1,2,3].includes(s?.[M.id])?s[M.id]:wins().includes(M.id)?1:0;if(n)out[M.id]=n}return out},award=(id,n)=>{const s=stars();if(n>(s[id]||0)||!read('bermuda-stars'))write('bermuda-stars',{...s,[id]:Math.max(n,s[id]||0)})};
 /* one star, x and y its middle, k how many dots to each of its own */
 function pip(g,x,y,k,on){const put=(c,o,q)=>{g.fillStyle=c;STAR.forEach((l,j)=>[...l].forEach((v,i)=>{if(v!=='.')g.fillRect(x+(i-4.5)*k-o,y+(j-4.5)*k-o,k+q,k+q)}))};put(INK,1,2);put(on?'#ffc91f':'#c9ab72',0,0);if(on){g.fillStyle='#fff0a8';g.fillRect(x-k*.5,y-k*2.5,k,k);g.fillRect(x-k*1.5,y-k*.5,k,k)}}
 const COIN=['..kkkk..','.kyyggk.','kywyyggk','kyyggygk','kyyggygk','kyyyyggk','.kyyggk.','..kkkk..'],MINT={k:'#5a3208',y:'#ffd238',g:'#e09a1c',w:'#fff7cf'};
