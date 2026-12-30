@@ -8,7 +8,7 @@ Carry oil, bananas, coffee and sugar from port to port, sell them at a market, a
 
 Tap the dice, then a ship, then where it goes. A ship never sails further than it rolled: storms and full docks are walls, and ships queue behind them. Land on a swirl and a storm is yours to steer: tap an arrow to send it that way. It only vaguely listens: it can veer well off to either side, and goes as far as it likes. It keeps a ship it swallows for five goes, or for one on the maps where you start with a single ship. The **?** button explains the rest.
 
-A game lasts 50 turns each at most; then whoever has most money wins. Winning a map earns one to three stars: three for a win in under 50 turns with no ship lost to a storm, two with one ship lost, one for any win. Bots play at three levels: Easy, Normal and Deadly. Deadly bots sail a step further, fill up at one call, and go for the people. **Tutorial**, on the map screen, is a short game that explains itself.
+A game lasts 50 turns each at most; then whoever has most money wins. Winning a map earns one to three stars: three for a win in under 50 turns with no ship lost to a storm, two with one ship lost, one for any win. Bots play at three levels: Easy, Normal and Deadly. Deadly bots sail a step further, fill up at one call, and go for the people. **Tutorial**, on the map screen, is a short game that explains itself. **Shipyard**, the other tab on that screen, shows your ship, to turn and look at closely, and sells colours, flags and stickers for stars.
 
 Tap the paint pot under a ship on the first screen to change its colour, yours or a bot's.
 
@@ -81,6 +81,7 @@ Some strict office or school networks block direct links.
 | `lesson.js` | What the tutorial says |
 | `screen.js` | Fitting the board to the screen, each frame, the guide |
 | `touch.js` | Taps and buttons, choosing paint and dice, leaving and resuming |
+| `shipyard.js` | The shipyard in the menu: flags, stickers, spending stars |
 | `charts.js` | Choosing a map, setting up a new game |
 | `online.js` | Playing with friends |
 | `boot.js` | Starting up |
