@@ -26,7 +26,8 @@ const R = { rnd: n => Math.floor(luck.draw() * n), coin: () => luck.draw() };
 /* one page with one map. The solo board is as long as the screen allows, 1.12 to 1.5; the referee's is always 1.2. How tall a phone 1000 wide is for each: */
 const tall = long => 104 + 1000 * (long * 24.5 + 1.35) / 19.45;
 function blank(map, high = tall(1.2)) {
-  const store = { 'bermuda-map': map }, page = vm.createContext({
+  /* with every star won, so that the people on this phone can buy all that friends can */
+  const store = { 'bermuda-map': map, 'bermuda-stars': JSON.stringify(Object.fromEntries(['bermuda', 'banana', 'slick', 'mayhem', 'volcano', 'triple', 'pirates', 'night', 'shark'].map(k => [k, 3]))) }, page = vm.createContext({
     THREE: nothing(), document: nothing(), navigator: {}, location: { hash: '', protocol: 'file:', search: '', pathname: '/' }, innerWidth: 1000, innerHeight: high, devicePixelRatio: 1,
     localStorage: { getItem: k => store[k] ?? null, setItem() { }, removeItem() { } }, sessionStorage: { getItem: () => null, setItem() { }, removeItem() { } }, matchMedia: () => ({ matches: false }), getComputedStyle: () => ({}),
     crypto, structuredClone, performance, TextEncoder, TextDecoder, console, setTimeout() { }, clearTimeout() { }, setInterval() { }, clearInterval() { }, requestAnimationFrame() { }, addEventListener() { },
@@ -55,7 +56,7 @@ const SEAT = { human: 'you', bot: 'cpu', off: 'off' }, near = v => Math.round(v 
 /* everything in a position that the rules look at */
 const position = G => ({
   turn: G.turn, first: G.first, over: G.over ?? null, last: G.last ?? null, level: G.level, round: G.round, sold: G.sold.map(l => l.map(s => [...s])), lost: [...G.lost], swept: [...G.swept], boom: [...G.boom], anchor: [...G.anchor], wet: G.wet, cash: [...G.cash], stock: [...G.stock], hold: [...G.hold], pirate: [...G.pirate], aim: [...G.aim], cops: G.cops.map(c => ({ at: c.at, to: [...c.to], gone: c.gone || 0, fresh: !!c.fresh })), sharks: G.sharks.map(s => ({ at: s.at, prey: s.prey })), storms: [G.tri, ...G.more].map(q => [...q].map(near)),
-  boats: G.boats.map(b => ({ id: b.id, p: b.p, n: b.n, at: b.at, port: b.port ?? null, slot: b.port == null ? null : b.slot, last: b.last, hold: [...b.hold], tank: !!b.tank, fast: !!b.fast, gone: b.gone || 0, sunk: !!b.sunk, fresh: !!b.fresh })),
+  boats: G.boats.map(b => ({ id: b.id, p: b.p, n: b.n, at: b.at, port: b.port ?? null, slot: b.port == null ? null : b.slot, last: b.last, hold: [...b.hold], tank: !!b.tank, fast: !!b.fast, sub: !!b.sub, war: !!b.war, gone: b.gone || 0, sunk: !!b.sunk, fresh: !!b.fresh })),
 });
 /* let everything under way finish; a card with one button only tells the player something, so press it */
 const settle = async page => { do await new Promise(done => setImmediate(done)); while (page.told() && (page.inside('answer(0)'), true)); };
@@ -64,9 +65,10 @@ const settle = async page => { do await new Promise(done => setImmediate(done));
 async function goBoth(page, G, seed) {
   const { Go } = page.Referee, solo = page.inside, tell = k => { luck.seed = seed * 64 + k; luck.fresh(); };
   /* the referee's go, noting each question and its answer */
-  const mark = Go.prototype.mark, auto = Go.prototype.auto, patrol = Go.prototype.patrol, nick = Go.prototype.nick; let out = false;
+  const mark = Go.prototype.mark, auto = Go.prototype.auto, patrol = Go.prototype.patrol, nick = Go.prototype.nick, fire = Go.prototype.fire; let out = false;
   /* and whether the police, out on their round, catch anyone */
   Go.prototype.patrol = function () { out = true; try { return patrol.call(this); } finally { out = false; } }; Go.prototype.nick = function (b) { if (out) seen.caught = (seen.caught || 0) + 1; return nick.call(this, b); };
+  Go.prototype.fire = function (b) { seen['fired on'] = 1; return fire.call(this, b); };
   Go.prototype.mark = function (k, make) { luck.fresh(); return mark.call(this, k, make); }; Go.prototype.auto = function (need) { if (need.k !== 'offer') luck.fresh(); /* solo decides on a pirate's offer in the same breath as the raid */ return auto.call(this, need); };
   const asked = []; let go;
   try {
@@ -74,12 +76,12 @@ async function goBoth(page, G, seed) {
     while (go.need) {
       const need = go.need, n = asked.length + 1; tell(n);
       /* the buttons on the yard's card, in order: what this ship can still have done to it, a new ship where they are sold, and no */
-      const ship = need.k === 'yard' && go.G.boats[need.b], can = ship && page.referee('fits')(ship) && go.G.cash[ship.p] >= page.referee('FEE'), buys = !ship ? [] : [...!can ? [] : ship.tank ? [1] : ship.fast ? [0] : [0, 1], ...go.roomy(ship.port, ship) ? [3] : [], 2];
+      const ship = need.k === 'yard' && go.G.boats[need.b], jobs = ship && go.G.cash[ship.p] >= page.referee('FEE') ? page.referee('jobs')(ship, go.G) : [], buys = !ship ? [] : [...jobs, ...go.roomy(ship.port, ship) ? [3] : [], 2];
       const pick = need.k === 'sail' ? R.rnd(need.opts.length) : need.k === 'yard' ? R.rnd(buys.length) : need.k === 'offer' ? Math.min(1, R.rnd(5)) : need.k === 'aim' ? R.rnd(4) : 0;
       luck.fresh(); asked.push({ k: need.k, pick, of: need.k === 'sail' ? need.opts.map(o => [o.b, o.port ?? null, o.slot ?? null, ...o.path]) : null });
       go.answer(need.k === 'roll' ? {} : need.k === 'sail' ? { o: pick } : need.k === 'aim' ? go.gust(need.i, pick) : { a: need.k === 'yard' ? buys[pick] : pick });
     }
-  } finally { Object.assign(Go.prototype, { mark, auto, patrol, nick }); }
+  } finally { Object.assign(Go.prototype, { mark, auto, patrol, nick, fire }); }
   /* and the solo game's */
   const s = structuredClone(G); s.seats = s.seats.map(k => SEAT[k]); s.over = null; s.boats.forEach(b => { b.prev = -1; b.log = []; });
   tell(0); page.play1(s); await settle(page);
@@ -110,18 +112,18 @@ for (const map of MAPS) test(map + ': solo and online play alike', async () => {
       const was = G; G = done.G; for (const t of done.tape) seen[t.k] = (seen[t.k] || 0) + 1;
       if (was.anchor.some((a, p) => a && !G.anchor[p])) seen['held by an anchor'] = 1; if (was.boom.some((k, p) => k && !G.boom[p])) seen['sold for double'] = 1; if (G.over !== null && G.round > 50) seen['out of turns'] = 1; if (G.level === 2 && was.seats[was.turn] === 'bot') seen['a deadly bot'] = 1;
       if (done.tape.some(t => t.k === 'shark' && t.now.some(s => s.bite >= 0))) seen['sunk by the shark'] = 1;
-      if (was.cops.some((c, i) => !c.gone && G.cops[i].gone)) seen['police lost'] = 1; if (G.boats.length > was.boats.length) seen['new ship'] = 1;
+      if (was.cops.some((c, i) => !c.gone && G.cops[i].gone)) seen['police lost'] = 1; if (G.boats.length > was.boats.length) seen['new ship'] = 1; for (const k of ['sub', 'war']) if (G.boats.some(b => b[k])) seen[k] = 1;
       if (was.cops.length && G.turn !== G.first && was.boats.some((b, i) => b.p === was.turn && b.hold.length && !G.boats[i].gone && G.boats[i].port != null) && was.stock[0] < G.stock[0]) seen['caught beside the police'] = 1;
     }
   }
 });
 test('the fixed numbers are the same', () => {
-  for (const map of MAPS) { const page = open(map); for (const k of ['CATCH', 'APART', 'FAN', 'GOAL', 'ROOM', 'SPURT', 'DRAG', 'FEE', 'LOST', 'AWOL', 'RANSOM', 'SUNK', 'PRICE', 'PAY', 'POLICE', 'BEAT', 'TICKET', 'BOAT', 'MOST', 'SHARK', 'SCENT', 'FLEE', 'HEADINGS', 'TURNS', 'KIND', 'LEVELS']) assert.equal(page.inside(`JSON.stringify(${k})`), page.referee(`JSON.stringify(${k})`), `${k} on ${map}`); }
+  for (const map of MAPS) { const page = open(map); for (const k of ['CATCH', 'APART', 'FAN', 'GOAL', 'ROOM', 'SPURT', 'KNOT', 'LEAN', 'TIER', 'DRAG', 'FEE', 'LOST', 'AWOL', 'RANSOM', 'SUNK', 'PRICE', 'PAY', 'POLICE', 'BEAT', 'TICKET', 'BOAT', 'MOST', 'SHARK', 'SCENT', 'FLEE', 'HEADINGS', 'TURNS', 'KIND', 'LEVELS']) assert.equal(page.inside(`JSON.stringify(${k})`), page.referee(`JSON.stringify(${k})`), `${k} on ${map}`); }
 });
 test('a storm keeps a ship for one go where players start with one ship, and for five elsewhere', () => {
   for (const map of MAPS) { const page = open(map); assert.equal(page.inside('LOST'), ['mayhem', 'night', 'lesson'].includes(map) ? 1 : 5, map); assert.equal(page.inside('AWOL'), 5, map); }
 });
-test('those games had everything in them', () => { for (const k of ['die', 'sail', 'aim', 'wind', 'luck', 'raid', 'offer', 'mood', 'yard', 'rocks', 'beam', 'caught', 'caught beside the police', 'police lost', 'new ship', 'held by an anchor', 'sold for double', 'out of turns', 'a deadly bot', 'shark', 'sunk by the shark']) assert.ok(seen[k], 'nothing of this kind happened: ' + k); });
+test('those games had everything in them', () => { for (const k of ['die', 'sail', 'aim', 'wind', 'luck', 'raid', 'offer', 'mood', 'yard', 'rocks', 'beam', 'caught', 'caught beside the police', 'police lost', 'new ship', 'sub', 'war', 'fired on', 'held by an anchor', 'sold for double', 'out of turns', 'a deadly bot', 'shark', 'sunk by the shark']) assert.ok(seen[k], 'nothing of this kind happened: ' + k); });
 test('the shipyard costs what the maps can earn, and both sides know as many colours', () => {
   const page = open('bermuda'), all = JSON.parse(page.inside('JSON.stringify(WARES)')); assert.equal(Object.values(all).flat().reduce((t, w) => t + w[1], 0), 3 * MAPS.filter(m => m !== 'lesson').length);
   assert.equal(page.inside('PAINTS.length'), page.referee('PAINTS')); assert.deepEqual([all.f.length, all.s.length], [7, 7], 'an outfit is written as seven times the flag and the sticker');

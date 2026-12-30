@@ -3,7 +3,7 @@ let tweens=[];const tween=(ms,f)=>new Promise(r=>tweens.push({t:0,ms:ms||1,f,r})
 const go=async f=>{const k=token;try{await f()}catch(e){if(k===token)throw e}};
 
 /* ---------- where a boat sits ---------- */
-const dockAt=(P,b)=>{const q=P.berths[b.slot],k=b.tank?.050:b.fast?.010:-.060;return{...q,x:q.x+P.ox*k,z:q.z+P.oz*k}};
+const dockAt=(P,b)=>{const q=P.berths[b.slot],k=b.tank?.050:b.fast?.010:b.war?.120:b.sub?.040:-.060;return{...q,x:q.x+P.ox*k,z:q.z+P.oz*k}};
 const bearing=at=>STEP[at].r;
 const pose=b=>b.port!=null?dockAt(PORTS[b.port],b):{x:STEP[b.at].x,z:STEP[b.at].z,y:0,r:bearing(b.at,b.prev)};
 const put=(b,q)=>{const m=models[b.id];m.position.set(q.x,q.y,q.z);m.rotation.set(0,q.r,0);m.scale.setScalar(BS);m.visible=true};
@@ -13,7 +13,7 @@ async function glide(b,q,ms){const w=gait(b),m=models[b.id],a=m.position.clone()
   await tween(ms*w.pace,t=>{const u=clamp((t-.340)/.660,0,1),A=inn?u*u*(2.050-1.050*u):soft((t-.120)/.620),S=inn?soft(t/.480):soft((t-.480)/.520),R=inn?soft((t-.030)/.500):soft((t-.420)/.580),o=Math.max(0,1-t*3);m.toil=inn?(t<.5?.450:.850):t<.800?1:.500;
     m.position.set(a.x+ux*al*A+sx*S,a.y+(q.y-a.y)*soft(t*3),a.z+uz*al*A+sz*S);const heel=w.nod*(inn?Math.sin(clamp(t/.5,0,1)*PI):Math.sin(clamp((t-.420)/.580,0,1)*PI));m.rotation.set(x0*o-.120*heel*Math.sign(d),r0+d*R,z0*o+(inn?.030:-.045)*Math.sin(t*PI))});
   m.toil=0;put(b,q);if(!inn)return;
-  berthed(b);play('thump',b.tank?16:b.fast?3:6);tween(760*w.pace,t=>{const e=.170*Math.sin(Math.min(1,t*1.250)*PI)*(1-t);m.position.x=q.x-ux*e;m.position.z=q.z-uz*e}).then(()=>{m.position.x=q.x;m.position.z=q.z});await wait(260)}
+  berthed(b);play('thump',b.tank||b.war?16:b.fast?3:6);tween(760*w.pace,t=>{const e=.170*Math.sin(Math.min(1,t*1.250)*PI)*(1-t);m.position.x=q.x-ux*e;m.position.z=q.z-uz*e}).then(()=>{m.position.x=q.x;m.position.z=q.z});await wait(260)}
 /* the short way round from one heading to another */
 const turnTo2=(a,b)=>{let d=(b-a)%(2*PI);if(d>PI)d-=2*PI;if(d<-PI)d+=2*PI;return d};
 
@@ -44,9 +44,9 @@ async function run(b,path,{ms=300,pounce=null,port=false,on}){const m=models[b.i
   const AIR=.540,big=pounce?ms*1.050:0,T=(pounce?n-1:n)*ms+big,face=[r0,...path.map(x=>bearing(x))];face[n]=pounce?face[n]:port?bearing(path[n-1]):end;let step=0,born=-1;
   await tween(T,t=>{const now=t*T,i=Math.min(n-1,Math.floor(now/ms+1e-9)),jump=pounce&&i===n-1,part=jump?clamp((now-i*ms)/big,0,1):clamp(now/ms-i,0,1),f=jump?part:Math.min(1,part/AIR),g=jump?0:clamp((part-AIR)/(.860-AIR),0,1),e=ease(f),u=Math.sin(f*PI),[x,z]=at(reach[i]+(reach[i+1]-reach[i])*e),
       lift=jump?1.900*4*f*(1-f)+.420*f*f:.950*high*u,down=Math.sin(g*PI)*(1-g*.300)*give,q=jump?u*.110:.180*u*give;
-    m.toil=b.tank?f<1?.900:.500:f<1?.450:.100;m.position.set(x,lift,z);m.rotation.set(0,face[i]+turnTo2(face[i],face[i+1])*e,jump?.520*Math.cos(f*PI)*Math.min(1,f*6):.200*tip1*Math.sin(f*PI*2));m.scale.set(BS*(1-q*.400+.170*down),BS*(1+q-.300*down),BS*(1-q*.400+.170*down));
+    m.toil=b.tank||b.war?f<1?.900:.500:f<1?.450:.100;m.position.set(x,lift,z);m.rotation.set(0,face[i]+turnTo2(face[i],face[i+1])*e,jump?.520*Math.cos(f*PI)*Math.min(1,f*6):.200*tip1*Math.sin(f*PI*2));m.scale.set(BS*(1-q*.400+.170*down),BS*(1+q-.300*down),BS*(1-q*.400+.170*down));
     for(const c of met)if(!c.done&&(i>path.indexOf(c.o.at)||i===path.indexOf(c.o.at)&&f>.800)){c.done=1;shoulder(models[c.o.id],c)}
-    while(step<n&&(step<i||step===i&&f>1-1e-9)){on(step);born=clock;if(step<n-1||!pounce){const [a,c]=at(reach[step+1]);splash({x:a,z:c},b.tank?.620:b.fast?.300:.420,{by:m});if(b.tank)kick(m,-1.100,0,-.700)}step++}
+    while(step<n&&(step<i||step===i&&f>1-1e-9)){on(step);born=clock;if(step<n-1||!pounce){const [a,c]=at(reach[step+1]);splash({x:a,z:c},b.tank||b.war?.620:b.fast?.300:.420,{by:m});if(b.tank||b.war)kick(m,-1.100,0,-.700)}step++}
     count.position.set(x,lift+.950,z-.350);if(born>=0&&count.visible){const k=1+.550*Math.max(0,1-(clock-born)*5)**2;count.scale.set(count.w*k,count.h*k,1)}});
   m.toil=0;m.scale.setScalar(BS);if(!pounce){m.position.set(last.x,0,last.z);m.rotation.set(0,face[n],0);kick(m,-.500*wet/.750,0,-.500*wet/.750)}}
 /* brushing past: water thrown up between the two hulls, the other ship heels over and is pushed off, then drifts back */

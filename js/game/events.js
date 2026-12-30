@@ -1,10 +1,12 @@
 /* the pirates come down on a ship: all its cargo, or a ransom if it has none, or they sink it */
 const ball=new T3.SphereGeometry(.150,8,6);
-async function plunder(){for(const b of G.boats)if(!b.gone&&b.port==null&&lairs().includes(b.at)){const m=models[b.id],corsair=raider(b.at),you=who(b.p)==='You',from=V(0,0,0),deck=()=>V(corsair.position.x,.700,corsair.position.z);play('raid');shout('Pirates!');await wait(800);m.cargo.getWorldPosition(from);
+/* three cannonballs from one ship at another, which lies at p and faces r */
+async function volley(from,m,p,r){for(let i=0;i<3;i++){const s=new T3.Mesh(ball,new T3.MeshBasicMaterial({color:0x15181f})),a=V(from.position.x,.700,from.position.z),c=V(p.x+(i-1)*.350,.250,p.z+(i%2?.200:-.150));launch(s);play('cannon');await tween(300,t=>s.position.set(a.x+(c.x-a.x)*t,a.y+(c.y-a.y)*t+Math.sin(t*PI)*.900,a.z+(c.z-a.z)*t));land1(s);s.material.dispose();splash(c,.300,{by:m});play('cannon',1);await tween(170,t=>m.rotation.set(.300*Math.sin(t*PI)*(i%2?-1:1),r,.080*i))}}
+async function plunder(){for(const b of G.boats)if(!b.gone&&!tough(b)&&b.port==null&&lairs().includes(b.at)){const m=models[b.id],corsair=raider(b.at),you=who(b.p)==='You',from=V(0,0,0),deck=()=>V(corsair.position.x,.700,corsair.position.z);play('raid');shout('Pirates!');await wait(800);m.cargo.getWorldPosition(from);
   if(b.hold.length){const all=b.hold.slice();shout(you?'They take your cargo':`They take ${who(b.p)}’s cargo`);play('robbed');for(const k of all){drop(b,k);stow(b);await hop(k,from,deck())}b.hold=[];stow(b);chips();await wait(700)}
   else if(G.cash[b.p]>=RANSOM){shout(you?`You pay $${RANSOM} ransom`:`${who(b.p)} pays $${RANSOM} ransom`);G.cash[b.p]-=RANSOM;play('robbed');pop(from,'-$'+RANSOM);chips();await wait(1300)}
   else{shout(you?'You can’t pay. Fire!':`${who(b.p)} can’t pay. Fire!`);await wait(500);const p=m.position.clone(),r=m.rotation.y;
-    for(let i=0;i<3;i++){const s=new T3.Mesh(ball,new T3.MeshBasicMaterial({color:0x15181f})),a=deck(),c=V(p.x+(i-1)*.350,.250,p.z+(i%2?.200:-.150));launch(s);play('cannon');await tween(300,t=>s.position.set(a.x+(c.x-a.x)*t,a.y+(c.y-a.y)*t+Math.sin(t*PI)*.900,a.z+(c.z-a.z)*t));land1(s);s.material.dispose();splash(c,.300,{by:m});play('cannon',1);await tween(170,t=>m.rotation.set(.300*Math.sin(t*PI)*(i%2?-1:1),r,.080*i))}
+    await volley(corsair,m,p,r);
     play('sink');await tween(1400,t=>{const e=t*t;m.position.y=p.y-1.500*e;m.rotation.set(.250*e,r+.500*e,.160+.900*e)});splash(p,.700,{by:m});G.lost[b.p]++;b.at=-9;b.gone=SUNK;b.fresh=true;b.sunk=true;b.prev=-1;b.log=[];m.visible=false;m.rotation.set(0,0,0);chips();await wait(500)}
   shout('')}}
 /* the volcano goes off: a rock for every step that has been glowing. A ship there loses its cargo and is thrown back to port. Then, more often than not, new steps begin to glow */
@@ -24,7 +26,7 @@ let beams=()=>{const ends=new Set();return G.cops.map(c=>{if(c.gone)return[];con
 async function patrol(){const seen=new Set(),live=G.cops.filter(c=>!c.gone&&c.to.length);if(!live.length)return;tell('The police move');play('creep');
   for(let j=0;j<BEAT;j++){let any=false;for(const c of live)if(j<c.to.length&&!c.halt){if(shut(c.to[j]))c.halt=true;else{seen.add(c.at=c.to[j]);any=true}}if(any)await wait(300)}
   for(const c of G.cops){delete c.halt;c.to=[]}
-  for(const b of G.boats)if(!b.gone&&b.port==null&&seen.has(b.at))await nick(b);}
+  for(const b of G.boats)if(!b.gone&&!b.sub&&b.port==null&&seen.has(b.at))await nick(b);}
 /* a caught ship loses its cargo and goes back to port, and its owner pays the fine if they can. What the police seize goes back to the warehouse it came from */
 async function nick(b){const you=who(b.p)==='You',m=models[b.id],at=V(0,0,0),had=b.hold.length;m.cargo.getWorldPosition(at);play('siren');shout(you?'The police have you!':`The police catch ${who(b.p)}`);await tween(700,t=>m.rotation.z=.260*Math.sin(t*PI*4)*(1-t));
     for(const k of b.hold)G.stock[PORTS.findIndex(P=>P.kind===k)]++;b.hold=[];stow(b);shelves();if(had)splash(m.position,.350,{by:m});const pays=G.cash[b.p]>=TICKET;if(pays){G.cash[b.p]-=TICKET;pop(at,'-$'+TICKET)}play(pays?'fee':'drop');chips();shout(you?`Back to port${pays?`, and a $${TICKET} fine`:''}`:`${who(b.p)} goes back to port`);await wait(900);await sendHome(b);chips();shout('')}

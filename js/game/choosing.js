@@ -10,11 +10,13 @@ const storms=()=>!STORMS?[]:G.wet?[G.tri,...G.more]:[G.tri],shut=x=>storms().som
 function routes(b,n){const out=new Map(),keep=(k,o)=>{if(!out.has(k)||out.get(k).path.length>o.path.length)out.set(k,o)},on=x=>G.boats.find(o=>o!==b&&!o.gone&&o.port==null&&o.at===x),
   queue=path=>{let k=path.length;while(k&&on(path[k-1]))k--;if(k)keep('s'+path[k-1],{b,path:path.slice(0,k),port:null})};
   const walk=(at,path,used,inside)=>{for(const x of NEXT[at]){const way=[...path,x],p=PORTAT.get(x),spent=used+(MARK.get(x)==='o'?2:1);/* oil on the water takes two */
-    const wall=shut(x);if(wall&&!inside||p!==undefined&&berth(p,b)===undefined){queue(path);continue}
+    const wall=shut(x)&&!b.sub;if(wall&&!inside||p!==undefined&&berth(p,b)===undefined){queue(path);continue}
     if(p!==undefined&&useful(p,b)){keep('p'+p,{b,path:way,port:p,slot:berth(p,b)});if(spent>=n)continue}
-    if(spent<n)walk(x,way,spent,wall);else if(on(x)?.p===b.p)queue(path);else keep('s'+x,{b,path:way,port:null})}};
+    if(spent<n)walk(x,way,spent,wall);else if(on(x)?.p===b.p||on(x)?.war)queue(path);else keep('s'+x,{b,path:way,port:null})}};
   /* a ship that its anchor held may sail out of the storm it is lying in */walk(b.at,[],0,b.port==null&&shut(b.at));return[...out.values()]}
-const ends=o=>pose({at:o.path[o.path.length-1],prev:o.path[o.path.length-2]??o.b.at,port:o.port,slot:o.slot,tank:o.b.tank,fast:o.b.fast});
+const ends=o=>pose({at:o.path[o.path.length-1],prev:o.path[o.path.length-2]??o.b.at,port:o.port,slot:o.slot,tank:o.b.tank,fast:o.b.fast,sub:o.b.sub,war:o.b.war});
+/* the ship a battleship will fire on if it goes this way */
+const quarry=o=>o.b.war?o.path.slice(0,-1).map(at=>G.boats.find(x=>x.p!==o.b.p&&!x.gone&&x.port==null&&x.at===at&&!tough(x))).find(x=>x):undefined;
 let picked=null;
 /* the ships off the water, and how far up each one is */
 const air=new Map(),HIGH=1.900,ringP=new T3.MeshBasicMaterial({color:0xfffbe8,transparent:true,opacity:.950,depthWrite:false});
@@ -64,7 +66,7 @@ function scenic(name,b,k='oil'){const tint=TINT[b.p],key=[name,coat(tint),b.p,k]
 function fidget(dt,mineNow){models.forEach((m,i)=>{const b=G.boats[i];if(!b||b.gone)return;const on=mineNow&&!CALM&&b.p===G.turn&&picked!==b&&!air.has(b.id);m.fuss=clamp(m.fuss+(on?dt*5:-dt*6),0,1);
     const t=clock-b.n*.300,u=(t*.700)%1,k=m.fuss*(.220+.780*(u<.500?Math.sin(u*2*PI):0)),q=clock*1.350+i*1.700,w=m.sway;m.work+=(m.toil-m.work)*Math.min(1,dt*(m.toil>m.work?9:2.500));m.afloat+=((air.has(b.id)?0:b.port==null?1:.550)-m.afloat)*Math.min(1,dt*4);const a=CALM?0:m.afloat*(1+1.350*dusk.value);
     for(let j=0;j<6;j+=2){/* a spring each for heave, roll and pitch */const [f,c]=(j?[60,3.600]:[95,6]).map((v,q)=>v*(q?Math.sqrt(gait(b).spring):gait(b).spring));for(let h=0;h<2;h++){w[j+1]+=(-f*w[j]-c*w[j+1])*dt/2;w[j]+=w[j+1]*dt/2}}
-    m.body.rotation.set(.105*k*Math.sin(t*21)+a*(.060*Math.sin(q*.830+1)+.022*Math.sin(q*1.930))+w[2],.085*k*Math.sin(t*17+1),.050*k*Math.sin(t*19+2)+a*(.042*Math.cos(q)+.014*Math.cos(q*2.270+2))+w[4]);m.body.position.y=.080*k*Math.abs(Math.sin(t*10.500))+a*(.048*Math.sin(q)+.014*Math.sin(q*1.700+1))+w[0]+(CALM?0:.011*m.work*Math.sin(clock*41+i))});slap();wakes(dt)}
+    m.body.rotation.set(.105*k*Math.sin(t*21)+a*(.060*Math.sin(q*.830+1)+.022*Math.sin(q*1.930))+w[2],.085*k*Math.sin(t*17+1),.050*k*Math.sin(t*19+2)+a*(.042*Math.cos(q)+.014*Math.cos(q*2.270+2))+w[4]);/* a submarine at sea runs with its decks awash */m.deep=(m.deep||0)+((b.sub&&b.port==null&&m.toil>.080?1:0)-(m.deep||0))*Math.min(1,dt*5);m.body.position.y=-.170*m.deep+.080*k*Math.abs(Math.sin(t*10.500))+a*(.048*Math.sin(q)+.014*Math.sin(q*1.700+1))+w[0]+(CALM?0:.011*m.work*Math.sin(clock*41+i))});slap();wakes(dt)}
 function hover(dt){if(picked&&!air.has(picked.id))air.set(picked.id,0);for(const [id,was] of air){const b=G.boats[id],m=models[id];if(!m||b.gone){air.delete(id);continue}const held=picked===b,h=clamp(was+dt*(held?2.400:-3.600)/gait(b).pace,0,1),q=pose(b);
     if(!held&&h<=0){grounded(b,q);continue}air.set(id,h);const e=h*h*(3-2*h),k=BS*(1+.160*e),y=e*(HIGH+.150*Math.sin(clock*2.100));m.position.set(q.x,q.y+y,q.z);m.rotation.set(e*.090*Math.sin(clock*1.600),q.r+e*.170*Math.sin(clock*1.050),e*.075*Math.sin(clock*2.200+1));m.scale.setScalar(k);m.halo.position.y=.030-y/k;m.halo.material=ringP}}
 /* back on the water */
