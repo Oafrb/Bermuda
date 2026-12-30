@@ -8,6 +8,8 @@ Carry oil, bananas, coffee and sugar from port to port, sell them at a market, a
 
 Tap the dice, then a ship, then where it goes. A ship never sails further than it rolled: storms and full docks are walls, and ships queue behind them. Land on a swirl and a storm is yours to steer: tap an arrow to send it that way. It only vaguely listens: it can veer well off to either side, and goes as far as it likes. It keeps a ship it swallows for five goes, or for one on the maps where you start with a single ship. The **?** button explains the rest.
 
+A game lasts 50 turns each at most; then whoever has most money wins. Winning a map earns one to three stars: three for a win in under 50 turns with no ship lost to a storm, two with one ship lost, one for any win. Bots play at three levels: Easy, Normal and Deadly. Deadly bots sail a step further, fill up at one call, and go for the people. **Tutorial**, on the map screen, is a short game that explains itself.
+
 Tap the paint pot under a ship on the first screen to change its colour, yours or a bot's.
 
 To run it on a computer, serve this folder and open the address it prints:
@@ -40,7 +42,7 @@ Some strict office or school networks block direct links.
 
 - `index.html`: the page, which loads everything else
 - `css/game.css`: how the menus, cards and dialogs look
-- `js/maps.js`: the nine maps, as plain data
+- `js/maps.js`: the nine maps and the tutorial, as plain data
 - `js/game/`: the game on one phone, one file for each part of it, listed below
 - `js/referee.js`: the rules for a friends' game, the private room and the locked line between phones
 - `js/art.js`: the two pictures in `images/` that the board is painted with, packed as text so that they arrive with the page. If you change a picture, change it here too
@@ -70,11 +72,13 @@ Some strict office or school networks block direct links.
 | `throwing.js` | A throw of the die, and the arrows for steering a storm |
 | `motion.js` | Animation, and how a ship moves along a lane |
 | `choosing.js` | Where a ship can go, picking one, the pictures on the cards |
-| `events.js` | Pirate raids, eruptions, police rounds, monsoon, chance cards, the end of a game |
+| `events.js` | Pirate raids, eruptions, police rounds, monsoon, chance cards |
+| `ending.js` | The end of a game: the count of cargo sold, places, stars |
 | `trade.js` | Buying, selling, forklifts, the shipyard |
 | `splash.js` | Everything the water does when touched: foam, spray, rings, wakes, and what they rock |
 | `moves.js` | Sailing, robbing a ship, the storm's moves, cards |
 | `bots.js` | How a computer player decides |
+| `lesson.js` | What the tutorial says |
 | `screen.js` | Fitting the board to the screen, each frame, the guide |
 | `touch.js` | Taps and buttons, choosing paint and dice, leaving and resuming |
 | `charts.js` | Choosing a map, setting up a new game |

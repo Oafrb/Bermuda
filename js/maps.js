@@ -4,6 +4,7 @@
    The buoy is scenery: where it floats [x, z], in a corner clear of every lane and dock.
    Marks: s steers the storm, c deals a chance card, m brings the monsoon, o is oil on the water (it takes two of the dice to cross).
    Shark is how many great whites there are.
+   turns: how many each player has, if not 50. lesson: the tutorial.
    On a night chart: police is how many patrol boats there are and beat how many steps each sails a round; with fill a ship fills up at one call; boat is the price of a new ship at a yard, and fee the price of an upgrade. */
 (() => {
 'use strict';
@@ -103,7 +104,14 @@ const MAPS = [
   lanes: [['P0', 'P2', [[-7, -10.9], [-4.6, -12.8], [0, -13], [4.8, -12.8], [7, -11.2]], { 3: 'c', 7: 's' }], ['P2', 'RF', []], ['RF', 'P4', [[3.8, -4.9]], {}, { out: [-.85, -.5] }], ['P4', 'LM', [[-3.6, -4.8]], {}, { in: [-.8, .6] }],
     ['RF', 'RM', [], { 2: 's' }], ['RM', 'P1', []], ['P1', 'P3', [[7, 9.4], [4.8, 11.1], [0, 11.2], [-4.2, 11.1], [-6.5, 9.9]], { 3: 'c', 7: 's' }], ['P3', 'LF', []],
     ['LF', 'RM', [[-3.7, 3.1], [0, 3.4], [3.6, 3.1]], { 4: 'c' }, { out: [.85, .5], in: [.85, -.5] }], ['LF', 'LM', [], { 2: 's' }], ['LM', 'P0', []]],
-  fleet: [['', 0], ['', 1]] }
+  fleet: [['', 0], ['', 1]] },
+
+/* the tutorial: one round of the sea, one ship each, and lesson.js to say what to do. It always comes last, and has no island on the great map */
+{ id: 'lesson', name: 'First Voyage', say: 'A short game that shows you how', goal: 12, storms: 1, buoy: [0, 9], lesson: 1, fill: 1,
+  ports: [[-3.4, -1.6, -1, 0, 'coffee', 20], [3.5, 1.2, 1, 0, 'market']],
+  cross: {}, head: { P0: [0, -1], P1: [0, 1] }, fork: {},
+  lanes: [['P0', 'P1', [[-5.2, -4.9], [0, -5.6], [5.4, -4.6]], { 4: 'c' }], ['P1', 'P0', [[5, 4.6], [0, 5.2], [-5.4, 3.6]], { 4: 's', 7: 'c' }]],
+  fleet: [['', 0]] }
 ];
 let id = null; try { id = localStorage.getItem('bermuda-map'); } catch (e) {}
 window.MAPS = MAPS; window.CHART = MAPS.find(m => m.id === id) || MAPS[0];
