@@ -42,7 +42,9 @@ jobs:
         working-directory: app/android
       - name: Sign the release version with a throwaway key, for the check alone
         working-directory: app/android/build/outputs/apk
-        run: $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)/apksigner sign --ks ~/.android/debug.keystore --ks-pass pass:android --out check.apk release/*-unsigned.apk
+        run: |
+          keytool -genkeypair -keystore check.jks -storepass throwaway -alias check -keyalg RSA -keysize 2048 -validity 30 -dname CN=check
+          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner" sign --ks check.jks --ks-pass pass:throwaway --out check.apk release/*-unsigned.apk
       - run: npm i --no-save --no-package-lock playwright-core@1.56
         working-directory: app/check
       - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
