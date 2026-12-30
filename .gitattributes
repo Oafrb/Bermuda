@@ -1,0 +1,3 @@
+# packed data and libraries: not worth showing line by line
+js/art.js -diff linguist-generated
+js/lib/** -diff linguist-vendored

@@ -1,11 +1,13 @@
-/* The rules are written twice: in game.js for one phone, and in referee.js for friends. This plays the same games by both and
+/* The rules are written twice: in js/game/ for one phone, and in js/referee.js for friends. This plays the same games by both and
    stops at the first go where they part. Run it with `node --test`; there is nothing to install.
 
-   Both files run as they are. The screen, the sound and three.js are replaced by a stand-in that swallows everything, and every
+   Both run as they are. The screen, the sound and three.js are replaced by a stand-in that swallows everything, and every
    animation ends the moment it starts. Each go begins from the same position on both sides, with the same dice and the same answers. */
 'use strict';
 const test = require('node:test'), assert = require('node:assert/strict'), vm = require('node:vm'), fs = require('node:fs'), path = require('node:path');
 const file = name => fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
+/* the solo game's own files, in the order the page loads them */
+const SOLO = [...file('index.html').matchAll(/<script src="(js\/game\/[^"?]+)/g)].map(m => m[1]);
 const GAMES = 12, LONGEST_GAME = 400; /* and twice as many on the first map, the only one with everything on it: pirates who bargain, chance, the monsoon; and four times on the night map, where catches are rare */
 
 /* a stand-in: whatever is asked of it is another stand-in, unless it has been told otherwise; as a number it is 0, as a list it is empty */
@@ -23,7 +25,7 @@ const R = { rnd: n => Math.floor(luck.draw() * n), coin: () => luck.draw() };
 
 /* one page with one map. The solo board is as long as the screen allows, 1.12 to 1.5; the referee's is always 1.2. How tall a phone 1000 wide is for each: */
 const tall = long => 104 + 1000 * (long * 24.5 + 1.35) / 19.45;
-function open(map, high = tall(1.2)) {
+function blank(map, high = tall(1.2)) {
   const store = { 'bermuda-map': map }, page = vm.createContext({
     THREE: nothing(), document: nothing(), navigator: {}, location: { hash: '', protocol: 'file:', search: '', pathname: '/' }, innerWidth: 1000, innerHeight: high, devicePixelRatio: 1,
     localStorage: { getItem: k => store[k] ?? null, setItem() { }, removeItem() { } }, sessionStorage: { getItem: () => null, setItem() { }, removeItem() { } }, matchMedia: () => ({ matches: false }), getComputedStyle: () => ({}),
@@ -31,9 +33,15 @@ function open(map, high = tall(1.2)) {
     Image: nothing(), FontFace: class { load() { return new Promise(() => { }); } }, ResizeObserver: nothing(), luck,
   });
   page.window = page; vm.runInContext('Math.random = luck.draw', page);
+  return page;
+}
+function open(map, high) {
+  const page = blank(map, high);
   /* one line let into each file as it is read, so that the test can see and steer what is inside */
   const load = (name, after, add) => { const code = file(name); assert.equal(code.split(after).length, 2, `${name} should have exactly one "${after}"`); vm.runInContext(code.replace(after, () => after + add), page, { filename: name }); };
-  load('maps.js', "'use strict';", ''); load('referee.js', "'use strict';", 'window.referee=code=>eval(code);'); load('game.js', 'function main(){', 'window.inside=code=>eval(code);');
+  load('js/maps.js', "'use strict';", ''); load('js/referee.js', "'use strict';", 'window.referee=code=>eval(code);');
+  /* the solo game's files share one scope, as they do on the page. Here they are run as one, because Node is slow to look up a name shared between scripts */
+  vm.runInContext(`(()=>{${SOLO.map(file).join('\n')}\nwindow.inside=code=>eval(code)})()`, page, { filename: 'js/game' });
   return page;
 }
 /* no waiting, no thrown dice, and a stop at the end of each go */
@@ -139,12 +147,23 @@ test('a friend who has gone is waited for once, then played for quickly until th
   room.r.due = 1; room.tick(); if (room.need().p === 1) assert.ok(wait(room) > 80e3, 'and then as long as anyone');
 });
 test('nothing a friend’s phone sends can write on this page', () => {
-  const clean = /m=JSON\.parse\(e\.data,(\(k,v\)=>.*?:v)\)\}catch/.exec(file('game.js')); assert.ok(clean, 'messages are cleaned as they are read');
+  const clean = /m=JSON\.parse\(e\.data,(\(k,v\)=>.*?:v)\)\}catch/.exec(file('js/game/online.js')); assert.ok(clean, 'messages are cleaned as they are read');
   const read = text => JSON.parse(text, vm.runInNewContext(clean[1])); assert.deepEqual(read('{"bid":"<b>x</b>","hold":["oil"],"n":3}'), { bid: '', hold: ['oil'], n: 3 });
 });
-/* a phone may keep an old copy of a file for a while, unless its address changes with it: the first ten characters of its sha256 */
+/* a phone may keep an old copy of a file for a while, unless its address changes with it */
 test('every stamp matches its file, so that a phone never mixes old files with new', () => {
-  const stamp = name => require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(__dirname, '..', name))).digest('hex').slice(0, 10), page = file('index.html');
-  for (const name of ['art.js', 'maps.js', 'game.js']) assert.equal(page.split(name + '?v=')[1]?.slice(0, 10), stamp(name), `${name} in index.html`);
-  assert.equal(/const STAMP='\?v=(\w+)'/.exec(file('game.js'))?.[1], stamp('referee.js'), 'STAMP in game.js, for referee.js');
+  assert.deepEqual(require('../tools/stamp.js'), [], 'out of date: run `node tools/stamp.js`');
+  assert.deepEqual([...file('index.html').matchAll(/(?:src|href)="((?:js\/(?!lib\/)|css\/)[^"]*)"/g)].map(m => m[1]).filter(name => !/\?v=\w{10}$/.test(name)), [], 'files with no stamp');
+});
+test('the page loads every file of the solo game, and everything it asks for is there', () => {
+  assert.deepEqual([...SOLO].sort(), fs.readdirSync(path.join(__dirname, '..', 'js/game')).map(name => 'js/game/' + name).sort());
+  const asked = [...file('index.html').matchAll(/(?:src|href)="([^"?#]+)/g)].map(m => m[1]), icons = JSON.parse(file('manifest.webmanifest')).icons.map(i => i.src);
+  const inside = SOLO.flatMap(name => [...file(name).matchAll(/['"(]((?:js|audio|images|fonts|css)\/[\w./-]+\.\w+)/g)].map(m => m[1])), pictures = SOLO.flatMap(name => [...file(name).matchAll(/\btex\('([^']+)'/g)].map(m => 'images/' + m[1]));
+  const sheet = [...file('css/game.css').matchAll(/url\(([^)#:]+)\)/g)].map(m => path.posix.join('css', m[1])).filter(name => /\.\w+$/.test(name));
+  assert.ok(inside.length >= 4 && pictures.length === 2 && sheet.length === 1, 'the files asked for from inside were found');
+  for (const name of [...asked, ...icons, ...inside, ...pictures, ...sheet]) assert.ok(fs.existsSync(path.join(__dirname, '..', name)), name);
+});
+/* On the page each file is a script of its own, so nothing that runs while it loads may call on a file further down */
+test('the files of the solo game load one after another on every map', () => {
+  for (const map of MAPS) { const page = blank(map); for (const name of ['js/maps.js', ...SOLO]) vm.runInContext(file(name), page, { filename: name }); }
 });
