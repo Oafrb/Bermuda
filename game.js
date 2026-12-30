@@ -1682,7 +1682,7 @@ function enter(){$('#cover').hidden=true;$('#top').hidden=$('#pay').hidden=false
 /* Every die, price, storm and coin comes from the referee as a list of things that happened. This phone acts them out in order,
    and at the start of each go it takes the referee's position as the truth, whatever it had itself */
 /* the files of one release carry one stamp, so a phone never mixes old ones with new */
-const STAMP='?v=1950b03028';const bring=src=>new Promise((yes,no)=>{const e=document.createElement('script');e.src=src;e.onload=yes;e.onerror=no;document.head.append(e)});
+const STAMP='?v=e7b0a4ec74';const bring=src=>new Promise((yes,no)=>{const e=document.createElement('script');e.src=src;e.onload=yes;e.onerror=no;document.head.append(e)});
 const away=code=>{history.replaceState(null,'',location.pathname+location.search+(code?'#'+code:''));location.reload()},flag=(v)=>{try{const was=sessionStorage.getItem('bermuda-in');if(v)sessionStorage.setItem('bermuda-in',v);else sessionStorage.removeItem('bermuda-in');return was}catch(e){return null}};
 /* start a game: this phone makes the code and the key to its own seat, and will be the one that keeps the game */
 function open8(){const b=new Uint8Array(1);let code='';while(code.length<8){crypto.getRandomValues(b);if(b[0]<248)code+=LETTERS[b[0]%31]}const k=[...crypto.getRandomValues(new Uint8Array(24))].map(v=>v.toString(16).padStart(2,'0')).join('');keep(code,k);write('bermuda-hosting-2',{code,token:k.slice(0,20),r:null});away(code)}
@@ -1727,7 +1727,7 @@ function friends(){const kept=read('bermuda-hosting-2'),mine=!!kept&&kept.code==
         w=Door.home(room,key)}
       else w=Door.dial(INVITE,JSON.stringify(key?{t:'hi',key}:{t:'join'}));
       ws=w;heard=Date.now();
-      w.onmessage=e=>{if(w!==ws)return;heard=Date.now();found=true;if(e.data==='pong')return;let m;try{m=JSON.parse(e.data)}catch(x){return}line.hear(m)};
+      w.onmessage=e=>{if(w!==ws)return;heard=Date.now();found=true;if(e.data==='pong')return;let m;/* the words the referee uses are plain ones: anything else is blanked, so that a tampered game can never write on this page */try{m=JSON.parse(e.data,(k,v)=>typeof v==='string'&&!/^\w{0,60}$/.test(v)?'':v)}catch(x){return}line.hear(m)};
       w.onclose=e=>{if(w!==ws)return;ws=null;const why={4404:'That game has finished.',4401:'You are no longer in it',4403:'You are no longer in it',4409:'Open on another screen',4410:'That game has already started.',4411:'That game is full.'}[e.code];
         if(why){if(e.code!==4409)keep(INVITE);return line.lose(why)}
         if(e.code===4040)found=false;if(!$('#cover').hidden)drawCover();else if(state==='in')shout('Finding '+(NAMES[line.host]||'the game')+' again');timer=setTimeout(()=>line.connect(join),Math.min(5000,600*2**tries++))}},

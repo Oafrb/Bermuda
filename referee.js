@@ -336,7 +336,7 @@ class Go {
 /* ---------- one private game, kept on the phone that started it ----------
    It holds the seats, checks who is speaking, and passes only sensible requests on to the rules above. Everyone else's phone,
    and this phone's own screen, only ever hears what happened. A line is anything with say(message) and bye(code). */
-const DAY = 864e5, SLOW = 90e3, AWAY = 25e3, BACK = 40e3, QUIET = 17e3, PER_GO = 9e3, LONGEST = 200;
+const DAY = 864e5, SLOW = 90e3, AWAY = 25e3, /* and once someone away has been played for, how long each of their questions waits until they are back */ GONE = 5e3, BACK = 40e3, QUIET = 17e3, PER_GO = 9e3, LONGEST = 200;
 const hex = b => [...new Uint8Array(b)].map(v => v.toString(16).padStart(2, '0')).join('');
 const digest = async key => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(key))));
 const newKey = () => hex(crypto.getRandomValues(new Uint8Array(24)));
@@ -345,7 +345,7 @@ const whole = (v, most) => Number.isInteger(v) && v >= 0 && v <= most;
 
 class Room {
   /* r is what gets saved: seats [{who:'human'|'bot'|'open'|'off', key}], phase, snap, tape, count, due, used */
-  constructor(r, save) { this.r = r; r.paint ??= [0, 1, 2, 3]; if (r.v !== 19) { r.v = 19; r.tape = []; r.map ??= 'bermuda'; const G = r.snap; if (G) { G.map = r.map; G.aim ??= []; G.cops ??= []; G.shark ??= null; G.hold ??= [0, 0, 0]; if (!Array.isArray(G.pirate)) G.pirate = [G.pirate || 0]; } } this.save = save; this.go = null; this.lines = new Map(); this.knock = new Set(); this.last = Date.now(); this.timer = setInterval(() => this.tick(), 1000); }
+  constructor(r, save) { this.r = r; r.paint ??= [0, 1, 2, 3]; if (r.v !== 19) { r.v = 19; r.tape = []; r.map ??= 'bermuda'; const G = r.snap; if (G) { G.map = r.map; G.aim ??= []; G.cops ??= []; G.shark ??= null; G.hold ??= [0, 0, 0]; if (!Array.isArray(G.pirate)) G.pirate = [G.pirate || 0]; } } this.save = save; this.go = null; this.lines = new Map(); this.knock = new Set(); this.absent = new Set(); this.last = Date.now(); this.timer = setInterval(() => this.tick(), 1000); }
   static async fresh(key) { return { v: 19, map: M.id, phase: 'lobby', seats: [{ who: 'human', key: await digest(key) }, { who: 'open' }, { who: 'open' }, { who: 'off' }], snap: null, tape: [], count: 0, due: null, used: Date.now() }; }
 
   /* ---- the door: a first message is either the key to a seat or a request to join ---- */
@@ -361,7 +361,7 @@ class Room {
   }
   sit(line, seat) {
     for (const [l, at] of this.lines) if (at.seat === seat) { this.lines.delete(l); l.bye(4409); }
-    const r = this.r, now = Date.now(); this.lines.set(line, { seat, heard: now, n: 10, t: now }); r.used = now;
+    this.absent.delete(seat); const r = this.r, now = Date.now(); this.lines.set(line, { seat, heard: now, n: 10, t: now }); r.used = now;
     if (r.phase === 'play' && !r.due) this.setDue(); if (r.phase === 'play' && this.need()?.p === seat) r.due = Math.max(r.due || 0, now + BACK);
     line.say(this.view(seat)); this.keep(); this.here();
   }
@@ -428,7 +428,7 @@ class Room {
     this.go = go; r.tape = go ? go.tape : []; const first = r.count; r.count += list.length; this.setDue(goes); this.keep();
     this.cast(() => ({ t: 'play', i: first, items: list }));
   }
-  setDue(goes = 0) { const p = this.need()?.p; this.r.due = p === undefined ? null : Date.now() + (this.present()[p] ? SLOW : AWAY) + goes * PER_GO; }
+  setDue(goes = 0) { const p = this.need()?.p; this.r.due = p === undefined ? null : Date.now() + (this.present()[p] ? SLOW : this.absent.has(p) ? GONE : AWAY) + goes * PER_GO; }
   /* what a computer player would do, for someone who has gone quiet */
   stand() { const n = this.need(); return n.k === 'roll' ? {} : this.go.auto(n); }
   tick() {
@@ -437,7 +437,7 @@ class Room {
     if (slept > 8e3) { for (const at of this.lines.values()) at.heard = now; if (r.due) r.due = Math.max(r.due, now + BACK); return; }
     if (now - r.used > DAY) return this.end();
     for (const [l, at] of [...this.lines]) if (at.seat !== 0 && now - at.heard > QUIET) this.cut(l, 4408);
-    if (r.phase === 'play' && r.due && now >= r.due && this.need()) { const p = this.need().p; this.cast(() => ({ t: 'stood', p })); this.move(this.stand()); }
+    if (r.phase === 'play' && r.due && now >= r.due && this.need()) { const p = this.need().p; if (!this.present()[p]) this.absent.add(p); this.cast(() => ({ t: 'stood', p })); this.move(this.stand()); }
   }
   end() { clearInterval(this.timer); const all = [...this.lines.keys()]; this.lines.clear(); this.r = null; this.save(null); for (const l of all) l.bye(4404); }
   keep() { if (this.r) this.save(this.r); }
