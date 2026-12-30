@@ -2,12 +2,13 @@
 /* do something as if another save were the open one */
 const inSlot=(n,f)=>{const was=slot;slot=n;try{return f()}finally{slot=was}},used=n=>inSlot(n,()=>['bermuda-begun',KEY,'bermuda-stars','bermuda-won','bermuda-bought'].some(k=>read(k)!==null)),tally=n=>inSlot(n,()=>{const s=Object.values(stars());return{maps:s.length,stars:s.reduce((a,b)=>a+b,0)}});
 const many=(n,w)=>`${n} ${w}${n===1?'':'s'}`,sum1=({maps,stars:s})=>`${many(maps,'map')} won, ${many(s,'star')}`;
-/* a scrap for each save: its name and its stars, out of three for each map. The one opened last is red, or the first if there are none yet */
-function drawSlots(){const all=[...Array(SAVES).keys()].map(i=>i+1),ready=seated().length>1,none=!all.some(used),low=innerHeight<600&&roomy()===1,w=84,h=innerHeight<340?36:low?40:50;
-  $('#slots').replaceChildren(...all.map(n=>{const on=used(n),lit=ready&&(none?n===1:on&&n===slot),ink=lit?PALE:ready?INK:'#8b683c',s=tally(n),box=document.createElement('div'),b=document.createElement('button'),c=fine(w+2,h+3),g=c.getContext('2d'),name=type('Save '+n,low?13:17,ink),mid=y=>q=>g.drawImage(q,Math.round((w-q.width)/2),Math.round(y-q.height/2));
-    lie(g,strip(w,h,!ready?'worn':lit?'red':'plain',7+n*6),0,0);mid(h*.300)(name);if(!on)mid(h*.690)(type('New',low?11:14,ink));else{const a=type(s.stars+'/'+LEGS*3,low?11:14,ink),x=Math.round((w-a.width-13)/2),y=Math.round(h*.690);pip(g,x+5.500,y,1,true);g.drawImage(a,x+13,Math.round(y-a.height/2))}
-    b.dataset.slot=n;b.disabled=!ready;b.setAttribute('aria-label',on?`Load save ${n}. ${sum1(s)}`:`Start a new game in save ${n}`);b.append(fit(c));
-    const d=document.createElement('button'),q=fine(56,25),p=q.getContext('2d'),t=type('Delete',12,INK);lie(p,strip(54,22,'plain',11+n*5),0,0);p.drawImage(t,Math.round((54-t.width)/2),Math.round((22-t.height)/2)-1);d.className='bin';d.dataset.bin=n;d.setAttribute('aria-label','Delete save '+n);d.append(fit(q));if(!on)d.style.visibility='hidden';box.append(b,d);return box}))}
+const BIN=['...kkk...','.kkkkkkk.','.........','.kkkkkkk.','.k.k.k.k.','.k.k.k.k.','.k.k.k.k.','.k.k.k.k.','.kkkkkkk.'];
+/* a row for each save: its name, the maps it has won and its stars, out of three for each map, with a bin at the end. The one opened last is red, or the first if there are none yet */
+function drawSlots(){const all=[...Array(SAVES).keys()].map(i=>i+1),ready=seated().length>1,none=!all.some(used),{C,row:h}=deck(),z=h<26?13:16;
+  $('#slots').replaceChildren(...all.map(n=>{const on=used(n),w=on?C-h-5:C-2,lit=ready&&(none?n===1:on&&n===slot),ink=lit?PALE:ready?INK:'#8b683c',s=tally(n),box=document.createElement('div'),b=document.createElement('button'),c=fine(w+2,h+3),g=c.getContext('2d'),put=(t,x)=>g.drawImage(t,Math.round(x),Math.round((h-t.height)/2)-1),name=type('Save '+n,z,ink);
+    lie(g,strip(w,h,!ready?'worn':lit?'red':'plain',7+n*6),0,0);put(name,11);if(!on){const t=type('New',z-2,ink);put(t,w-t.width-11)}else{const a=type(s.stars+'/'+LEGS*3,z-2,ink),m=type(many(s.maps,'map'),z-2,ink),x=w-a.width-11;put(a,x);pip(g,x-8.500,Math.round(h/2)-.500,1,true);const room=x-18-11-name.width;if(m.width+18<=room)put(m,11+name.width+(room-m.width)/2)}
+    b.dataset.slot=n;b.disabled=!ready;b.setAttribute('aria-label',on?`Load save ${n}. ${sum1(s)}`:`Start a new game in save ${n}`);b.append(fit(c));box.append(b);
+    if(on){const d=document.createElement('button'),q=fine(h+3,h+3),p=q.getContext('2d');lie(p,strip(h+1,h,'plain',11+n*5),0,0);p.save();p.translate((h+1)/2,h/2);blocks(p,BIN,1);p.restore();d.className='bin';d.dataset.bin=n;d.setAttribute('aria-label','Delete save '+n);d.append(fit(q));box.append(d)}return box}))}
 /* turn to a save: its colours, and its game under way */
 function turnSlot(n){slot=n;write('bermuda-slot',n);dye(read('bermuda-paints'));try{kept=localStorage.getItem(nameOf(KEY))}catch(e){kept=null}}
 const wipe=n=>inSlot(n,()=>OWN.forEach(k=>write(k,null)));
