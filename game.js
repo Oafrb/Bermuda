@@ -85,6 +85,8 @@ const SOUNDS={
   /* an engine taking the strain: slow heavy beats that gather pace */
   chug(k=1){let t=0;for(let i=0;i<7;i++){puff(t,.110,{type:'lowpass',f:420,g:110,q:.700,v:.230*k,a:.010});note(62,t,.120,{g:44,v:.170*k,type:'triangle',echo:0});t+=.210-.016*i}},
   /* a tanker: one long blast, an octave down */
+  /* leaving a dockyard, a foghorn instead: low and short, two reeds a shade apart that beat together, sagging as the breath runs out. The overtones carry it on a phone's small speaker */
+  foghorn(){for(const [f,v] of [[82,.200],[83.500,.160],[164,.130],[247,.100],[329,.060]]){note(f,0,1.050,{type:'sawtooth',v,a:.060,cut:620});note(f,.420,.560,{g:f*.840,type:'sawtooth',v:v*.800,a:.120,cut:480})}puff(0,.700,{type:'lowpass',f:420,g:160,q:.600,v:.090,a:.080})},
   bellow(p=0){for(const [m,v] of [[.500,.200],[.750,.130],[1.005,.110],[2.010,.030]])note(HORN[p]*m,0,.850,{type:'sawtooth',v,a:.070,cut:900,wob:.005,rate:4})},
   /* its engine: a deep slow pounding over a drone. Each beat has something higher in it too, or a phone's small speaker would lose it */
   throb(k=1){note(58,0,1.950,{g:74,v:.110*k,type:'sawtooth',cut:420,a:.250,wob:.030,rate:8,echo:0});let t=0;for(let i=0;i<8;i++){puff(t,.170,{type:'lowpass',f:300,g:70,q:.700,v:.230*k,a:.012});note(52,t,.200,{g:33,v:.230*k,type:'triangle',echo:0});note(104,t,.180,{g:66,v:.140*k,type:'sawtooth',cut:560,echo:0});t+=.270-.012*i}},
@@ -1391,7 +1393,7 @@ async function raid(b){const corsair=raider(b.at),ev=net&&await net.next('raid')
     else await deal('They let it go',me?`You keep your ${goods}.`:`${name} keeps its ${goods}.`,['Sail on'],0,scenic('spared',b,k))}
   if(me)tell(whose(b.p),'',b.p);return won}
 function pop(v,t,kind='',dx=0){const q=seen(v),d=document.createElement('div');d.className='pop'+kind;d.append(fit(rimmed(t,kind?20:25,'#ffc928',INK)));d.style.left=(kind?clamp(q.x+dx,48,innerWidth-48):q.x)+'px';d.style.top=q.y+'px';document.body.append(d);setTimeout(()=>d.remove(),kind?1900:1500)}
-async function sail(o){phase='busy';if(mine())tell(whose(G.turn),'',G.turn);clearGhosts();const b=o.b;let hops=0;clearTrail();chart([o],b.p);noise(b,0,b.p);if(!mine())await wait(260);picked=null;await descend(b);if(b.port==null)noise(b,2,0);
+async function sail(o){phase='busy';if(mine())tell(whose(G.turn),'',G.turn);clearGhosts();const b=o.b;let hops=0;clearTrail();chart([o],b.p);if(b.tank&&b.port!=null&&PORTS[b.port].kind==='yard')play('foghorn');else noise(b,0,b.p);if(!mine())await wait(260);picked=null;await descend(b);if(b.port==null)noise(b,2,0);
   if(b.port!=null){b.port=null;b.prev=-1;await glide(b,{...pose(b),r:bearing(o.path[0],b.at)},mine()?1350:1100)}
   /* it only stops on the way if the pirates have it */
   const foe=rival(o);let from=0;while(from<o.path.length){let to=from;if(b.hold.length){while(to<o.path.length-1&&!lairs().includes(o.path[to]))to++}else to=o.path.length-1;const leg=o.path.slice(from,to+1),done=to===o.path.length-1;
