@@ -1,7 +1,7 @@
 /* ---------- the dry dock that the ship stands in at the shipyard: a grimy steel dock afloat in the harbour, with a timber deck, timber stilts under the hull, turning cogs, and a crane with a steel lamp swinging from it. Nothing in it turns: the camera goes round it ---------- */
 /* everything that is only background is drawn at this strength, not blended. develop() reads it back to tell the room from the ship, so that the ship alone gets a line of ink round it */
 const FAINT=.600,DOCKUP=.440;/* how high the stilts hold the keel */
-const GAZEY=.700,LAMPX=.080,ARMY=3.150,/* the hook that the lamp hangs from, and how far down it hangs */HANG=-1.430,SEAY=-.420,/* how far the far shore slides past for a full turn of the camera */SHORE=24;let DOCK=null;
+const GAZEY=.700,LAMPX=.080,ARMY=3.150,/* the hook that the lamp hangs from, and how far down it hangs */HANG=-1.700,SEAY=-.420,/* how far the far shore slides past for a full turn of the camera */SHORE=24;let DOCK=null;
 /* where the mooring posts stand */
 const POSTS=[[-2.900,-1.750],[2.950,1.700],[2.750,-2],[-2.800,1.900]];
 /* grime: blotches and wide runs of brown, in square pixels, darker toward the foot of a thing. It is worked into the colours themselves, so it turns with whatever it is on */
@@ -65,7 +65,7 @@ function dock(){if(DOCK)return DOCK;const stuff=c=>new T3.MeshPhongMaterial({col
   {const pts=[[.080,.100],[.150,.070],[.250,-.010],[.380,-.120],[.420,-.170],[.420,-.200]].map(([a,b])=>new T3.Vector2(a,b)),hood=mesh(new T3.LatheGeometry(pts,28),lam(0x71808a,{side:T3.DoubleSide}),false);hood.position.y=K;shell.add(hood);l.ring(0,K-.195,0,.420,.020,0xaab6bc,PI/2)}bake(shell);
   const bulb=mesh(new T3.SphereGeometry(.125,14,10),new T3.MeshBasicMaterial({color:0xfff2b8}),false);bulb.position.y=K-.150;
   /* the beam only brightens what is behind it, and leaves the strength alone */
-  const beam=new T3.Mesh(new T3.CylinderGeometry(.400,.980,1.650,28,1,true),new T3.MeshBasicMaterial({color:0xffd98a,transparent:true,opacity:.070,depthWrite:false,side:T3.FrontSide,blending:T3.CustomBlending,blendSrc:T3.SrcAlphaFactor,blendDst:T3.OneFactor,blendSrcAlpha:T3.ZeroFactor,blendDstAlpha:T3.OneFactor}));beam.position.y=K-1.020;
+  const beam=new T3.Mesh(new T3.CylinderGeometry(.400,1.350,2.500,28,1,true),new T3.MeshBasicMaterial({color:0xffd98a,transparent:true,opacity:.070,depthWrite:false,side:T3.FrontSide,blending:T3.CustomBlending,blendSrc:T3.SrcAlphaFactor,blendDst:T3.OneFactor,blendSrcAlpha:T3.ZeroFactor,blendDstAlpha:T3.OneFactor}));beam.position.y=K-1.450;
   const glow=new T3.SpotLight(0xffd896,.780,0,.720,.550,0);glow.position.y=K-.060;glow.target.position.y=K-3;lamp.add(shell,bulb,beam);light.add(glow,glow.target);
   /* the crane: a lattice mast at one corner, and an arm out over the ship. The hook is where the lamp hangs */
   const mast=new T3.Group(),k1=kit(mast,stuff),arm=new T3.Group(),k2=kit(arm,stuff),beam3=(k,a,b,w,c)=>{const A=V(...a),d=V(...b).sub(A),q=k.box(0,0,0,w,d.length(),w,c);q.position.copy(A).addScaledVector(d,.5);q.quaternion.setFromUnitVectors(V(0,1,0),d.normalize())},N=.110;
@@ -76,7 +76,7 @@ function dock(){if(DOCK)return DOCK;const stuff=c=>new T3.MeshPhongMaterial({col
   const sun=new T3.DirectionalLight(0xfff0cf,.420),place=new T3.Group();sun.position.set(-3,8,7);place.add(room,cradle,...cogs,mast,arm,lamp,light,sun,sun.target);
   return DOCK={place,pool,lamp,light,beam,far,coast,cogs,mast,arm}}
 /* point the camera: yaw round, up over. Seen from higher up the arm and the lamp are drawn up out of the picture, so that they never hide the ship; the light stays where it was */
-function gaze(t,yaw,up){const {place,pool,lamp,light,beam,far,coast,cogs,mast,arm}=dock(),a=CALM?.050:.170*Math.sin(t*1.900),b=CALM?0:.050*Math.sin(t*1.300+1),lift=Math.max(0,up-.420)*6;for(const q of [lamp,light]){q.position.set(LAMPX,ARMY,0);q.rotation.set(b,0,a)}lamp.scale.set(1.120,1,1.120);lamp.position.y+=lift;arm.position.y=ARMY+lift;mast.scale.y=1+Math.min(lift,1.500)/ARMY;lamp.visible=arm.visible=up<1.050;beam.material.opacity=.070*clamp(1-(up-.420)*5,0,1);
+function gaze(t,yaw,up){const {place,pool,lamp,light,beam,far,coast,cogs,mast,arm}=dock(),a=CALM?.050:.170*Math.sin(t*1.900),b=CALM?0:.050*Math.sin(t*1.300+1),lift=Math.max(0,up-.420)*6;for(const q of [lamp,light]){q.position.set(LAMPX,ARMY,0);q.rotation.set(b,0,a);q.scale.setScalar(.680)}lamp.position.y+=lift;arm.position.y=ARMY+lift;mast.scale.y=1+Math.min(lift,1.500)/ARMY;lamp.visible=arm.visible=up<1.050;beam.material.opacity=.070*clamp(1-(up-.420)*5,0,1);
   TIDE.value=CALM?0:t;cogs[0].rotation.z=t*.350;cogs[1].rotation.z=PI/10-t*.350*1.600;
   place.rotation.y=FACING.value=yaw;const turn=yaw/(2*PI);coast.position.x=-(turn-Math.floor(turn))*SHORE;
   /* the horizon is put where it should be seen, higher up the picture the further down one looks. The water reaches just that far, and the far shore stands upright behind it */
