@@ -180,6 +180,9 @@ test('every map but the tutorial has a shipyard, and a game from before it had o
   const less = open('bermuda'), old = JSON.parse(JSON.stringify(less.Referee.newGame(['human', 'bot', 'off', 'off'], R, 1))), home = less.Referee.MAP.PORTS; old.stock.push(0); Object.assign(old.boats[0], { port: 5, last: 5, at: 5, slot: 0 });
   const sound = q => { assert.equal(q.stock.length, home.length); for (const b of q.boats) assert.equal(b.at, home[b.port].at); }, mine = structuredClone(old); mine.seats = mine.seats.map(k => SEAT[k]); less.old1 = mine; less.inside('mend(window.old1)'); sound(less.inside('G'));
   sound(new less.Referee.Room({ ...await less.Referee.Room.fresh(less.Referee.newKey()), v: 24, phase: 'play', snap: old }, () => { }).r.snap);
+  /* and one from a longer course with as many ports, where a ship lies on a step that is no more */
+  const far = JSON.parse(JSON.stringify(less.Referee.newGame(['human', 'bot', 'off', 'off'], R, 1))); Object.assign(far.boats[0], { port: null, at: 999 }); const here = structuredClone(far); here.seats = here.seats.map(k => SEAT[k]); less.old1 = here; less.inside('mend(window.old1)'); sound(less.inside('G'));
+  sound(new less.Referee.Room({ ...await less.Referee.Room.fresh(less.Referee.newKey()), v: 25, phase: 'play', snap: far }, () => { }).r.snap);
 });
 test('friends see how each ship is dressed', async () => {
   const { Room, newKey } = open('banana').Referee, key = newKey(), line = () => ({ got: [], say(m) { this.got.push(m); }, bye() { } }), last = l => l.got.filter(m => m.t === 'state').pop().wear;
