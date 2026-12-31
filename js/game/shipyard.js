@@ -39,7 +39,7 @@ const berth0=()=>Math.max(0,G.seats.indexOf('you'));
 function flags(){for(const k in WEAR)delete WEAR[k];if(net)(net.wear||[]).forEach((n,p)=>{if(n>0&&n<49)WEAR[TINT[p]]=n});else if(G&&G.seats.includes('you')){const n=outfit();if(n)WEAR[TINT[berth0()]]=n}}
 
 /* ---------- the room ---------- */
-let yard=null;$('#charts').addEventListener('close',()=>{if(yard)shutYard()});const YSCENE=new T3.Scene();{const l=new T3.DirectionalLight(0xfff0cf,.55);l.position.set(-3,8,7);YSCENE.add(l,new T3.HemisphereLight(0xdcecff,0xc9b684,.72))}
+let yard=null;$('#charts').addEventListener('close',()=>{if(yard)shutYard()});const YSCENE=new T3.Scene();{/* the sun is part of the dock; this only softens the side that is in the shade */const l=new T3.DirectionalLight(0xfff0cf,.20);l.position.set(-2,4,8);YSCENE.add(l,new T3.HemisphereLight(0xdcecff,0xc9b684,.72))}
 /* the two tabs at the head of the map room and the shipyard */
 function tabs(on){const d=document.createElement('div');d.id='tabs';roomily(()=>{for(const [k,t] of [['map','Map'],['yard','Shipyard']]){const b=document.createElement('button'),lit=k===on,small=innerHeight<420,q=type(t,small?14:17,lit?PALE:INK),w=q.width+24,h=small?27:32,c=fine(w+2,h+3),g=c.getContext('2d');lie(g,strip(w,h,lit?'red':'plain',k==='map'?13:29),0,0);g.drawImage(q,12,Math.round((h-q.height)/2)-1);b.dataset.tab=k;b.setAttribute('aria-pressed',lit);b.setAttribute('aria-label',t);b.append(fit(c));d.append(b)}});return d}
 function tabTo(k){play('tap');if(k==='yard'){if(!yard)yardRoom()}else if(yard){shutYard();chartKey='';chartRoom()}}
@@ -51,7 +51,7 @@ function drawYard(){roomily(()=>{const u=grain(),wide=innerWidth>innerHeight,big
   /* where things go: the ship above and the shop below, or side by side */
   const cw0=wide?Math.floor(W/2):W,shopX=wide?cw0+2:14,shopW=W-shopX-14,shopH=low?172:190,vx=14,vy=head,vw=(wide?cw0-6:W-14)-vx,vh=(wide?H-foot-4:H-foot-shopH)-vy,top=wide?Math.max(head,Math.round((head+H-foot-shopH)/2)):vy+vh+6;
   g.fillStyle='#5c3a1a';g.fillRect(vx-1,vy-1,vw+2,vh+2);g.fillStyle='#cfe0d2';g.fillRect(vx,vy,vw,vh);
-  if(!Y.cv||Y.cv.width!==vw||Y.cv.height!==vh){Y.cv=sheet(vw,vh);Y.cv.id='slipway';Y.cv.tabIndex=0;Y.cv.setAttribute('role','img');handle(Y.cv)}Y.cv.setAttribute('aria-label','Your ship. Drag to turn it, pinch to zoom');fit(Y.cv);Object.assign(Y.cv.style,{position:'absolute',left:vx*u+'px',top:vy*u+'px'});Y.dirty=true;
+  if(!Y.cv||Y.cv.width!==vw||Y.cv.height!==vh){Y.cv=sheet(vw,vh);Y.cv.id='slipway';Y.cv.tabIndex=0;Y.cv.setAttribute('role','img');handle(Y.cv)}Y.cv.setAttribute('aria-label','Your ship. Drag to look round it, pinch to zoom');fit(Y.cv);Object.assign(Y.cv.style,{position:'absolute',left:vx*u+'px',top:vy*u+'px'});Y.dirty=true;
   /* the shelves */
   const names=[['c','Colours'],['f','Flags'],['s','Stickers']],tw=Math.floor((shopW-8)/3);names.forEach(([k,t],i)=>key(t,shopX+i*(tw+4),top,tw,26,k===kind?'blue':'plain',{shelf:k}));
   const shown=list.map((_,i)=>i),cols=Math.ceil(shown.length/2),cell=Math.min(66,Math.floor(shopW/cols)),left=shopX+Math.floor((shopW-cell*cols)/2),ch=44,on=worn(kind);
@@ -70,7 +70,7 @@ function drawYard(){roomily(()=>{const u=grain(),wide=innerWidth>innerHeight,big
   const head1=tabs('yard');box.append(head1);$('#list').replaceChildren(box);if(Y.focus){box.querySelector(Y.focus)?.focus({preventScroll:true});Y.focus=''}})}
 /* a small picture out of dots, with an ink edge */
 function dab(g,rows,x,y,k,solid){const w=rows[0].length,h=rows.length,X=x-Math.round(w*k/2),Y=y-Math.round(h*k/2);g.fillStyle=INK;rows.forEach((l,j)=>[...l].forEach((c,i)=>{if(c!=='.')g.fillRect(X+i*k-1,Y+j*k-1,k+2,k+2)}));rows.forEach((l,j)=>[...l].forEach((c,i)=>{if(c!=='.'){g.fillStyle=PIGMENT[c];g.fillRect(X+i*k,Y+j*k,k,k)}}))}
-/* a finger or the mouse turns the ship, two fingers or the wheel bring it closer */
+/* a finger or the mouse takes the camera round the ship, two fingers or the wheel bring it closer */
 const nearer=k=>{yard.zoom=clamp(yard.zoom*k,.750,2.600);yard.dirty=true};
 function handle(c){const gap=()=>{const [a,b]=[...yard.held.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])};
   c.addEventListener('pointerdown',e=>{if(!yard)return;yard.still=true;yard.held.set(e.pointerId,[e.clientX,e.clientY]);try{c.setPointerCapture(e.pointerId)}catch(x){}});
@@ -78,9 +78,9 @@ function handle(c){const gap=()=>{const [a,b]=[...yard.held.values()];return Mat
   for(const k of ['pointerup','pointercancel'])c.addEventListener(k,e=>yard&&yard.held.delete(e.pointerId));c.addEventListener('wheel',e=>{e.preventDefault();if(yard){yard.still=true;nearer(Math.exp(-clamp(e.deltaY,-120,120)*.0025))}},{passive:false});
   c.addEventListener('keydown',e=>{const t={ArrowLeft:[-.200,0],ArrowRight:[.200,0],ArrowUp:[0,.120],ArrowDown:[0,-.120]}[e.key];if(!yard||!t)return;e.preventDefault();yard.still=true;yard.yaw+=t[0];yard.up=clamp(yard.up+t[1],.170,1.400);yard.dirty=true})}
 /* called every frame: draws the ship again whenever it has moved */
-function launchpad(dt){const Y=yard;if(!Y||!Y.cv||!$('#charts').open)return;if(!Y.still){Y.yaw+=dt*.450;Y.dirty=true}/* the lamp goes on swinging, but for that alone fewer pictures will do */Y.t+=dt;Y.wait=(Y.wait||0)-dt;if(Y.wait>0||!Y.dirty&&(CALM||Y.wait>-.030))return;Y.dirty=false;Y.wait=.028;
-  const pick=k=>Y.tab===k&&Y.try>=0?Y.try:worn(k),tint=PAINTS[pick('c')][1],m=makeBoat(tint,0,'',pick('f')*7+pick('s'),1),W=Y.cv.width,H=Y.cv.height,span=Math.max(3.150,2.500*W/H)/Y.zoom,D=dock();m.position.set(.120,DOCKUP,0);/* the thick dark edge that the board needs looks clumsy this close */m.traverse(q=>{if(q.material?.side===T3.BackSide)q.visible=false});const o=new T3.Group();o.add(D.cradle,m);o.rotation.y=Y.yaw;swing(Y.t,Y.up);YSCENE.add(D.room,D.pool,D.far,...D.cogs,D.lamp,D.light,o);
-  if(Y.rt&&(Y.rt.width!==W||Y.rt.height!==H)){Y.rt.dispose();Y.rt=null}Y.rt??=new T3.WebGLRenderTarget(W,H,{minFilter:T3.NearestFilter,magFilter:T3.NearestFilter});const im=develop(YSCENE,Y.rt,W,H,span,Y.up,GAZEY,FAINT);YSCENE.remove(o);Y.cv.getContext('2d').putImageData(im,0,0)}
+function launchpad(dt){const Y=yard;if(!Y||!Y.cv||!$('#charts').open)return;if(!Y.still){Y.yaw+=dt*.220;Y.dirty=true}/* the lamp goes on swinging, but for that alone fewer pictures will do */Y.t+=dt;Y.wait=(Y.wait||0)-dt;if(Y.wait>0||!Y.dirty&&(CALM||Y.wait>-.030))return;Y.dirty=false;Y.wait=.028;
+  const pick=k=>Y.tab===k&&Y.try>=0?Y.try:worn(k),tint=PAINTS[pick('c')][1],m=makeBoat(tint,0,'',pick('f')*7+pick('s'),1),W=Y.cv.width,H=Y.cv.height,span=Math.max(3.400,2.600*W/H)/Y.zoom,D=dock();m.position.set(.120,DOCKUP,0);/* the thick dark edge that the board needs looks clumsy this close */m.traverse(q=>{if(q.material?.side===T3.BackSide)q.visible=false});gaze(Y.t,Y.yaw,Y.up);D.place.add(m);YSCENE.add(D.place,D.pool,D.far);
+  if(Y.rt&&(Y.rt.width!==W||Y.rt.height!==H)){Y.rt.dispose();Y.rt=null}Y.rt??=new T3.WebGLRenderTarget(W,H,{minFilter:T3.NearestFilter,magFilter:T3.NearestFilter});const im=develop(YSCENE,Y.rt,W,H,span,Y.up,GAZEY,FAINT);D.place.remove(m);Y.cv.getContext('2d').putImageData(im,0,0)}
 function shelf(k){yard.tab=k;yard.try=-1;yard.focus=`[data-shelf=${k}]`;play('tap');drawYard()}
 /* put on what is owned; anything else is only tried on, until it is bought */
 function ware(i){const k=yard.tab;yard.focus=`[data-ware="${i}"]`;if(owns(k,i)){wearIt(k,i);play('seat',1)}else{yard.try=yard.try===i?-1:i;play('tap')}drawYard()}
