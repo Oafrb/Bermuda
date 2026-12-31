@@ -77,7 +77,7 @@ Some strict office or school networks block direct links.
 | `throwing.js` | A throw of the die, and the arrows for steering a storm |
 | `motion.js` | Animation, and how a ship moves along a lane |
 | `choosing.js` | Where a ship can go, picking one, the pictures on the cards |
-| `harpoon.js` | The pirates' harpoon and its rope, fired before they rob a ship |
+| `plank.js` | The pirates' boarding plank, and the cargo they carry off over it |
 | `events.js` | Pirate raids, eruptions, police rounds, monsoon, chance cards |
 | `ending.js` | The end of a game: the count of cargo sold, places, stars |
 | `trade.js` | Buying, selling, forklifts, the shipyard |
