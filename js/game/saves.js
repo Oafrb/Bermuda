@@ -12,8 +12,8 @@ function drawSlots(){const all=[...Array(SAVES).keys()].map(i=>i+1),ready=seated
 /* turn to a save: its colours, and its game under way */
 function turnSlot(n){slot=n;write('bermuda-slot',n);dye(read('bermuda-paints'));try{kept=localStorage.getItem(nameOf(KEY))}catch(e){kept=null}}
 const wipe=n=>inSlot(n,()=>OWN.forEach(k=>write(k,null)));
-/* an empty one starts with the colours now on the screen, if they are ones that nobody has to buy */
-function openSlot(n){if(!used(n)){const h=[...HUE];wipe(n);inSlot(n,()=>{write('bermuda-begun',1);if(h.every(k=>!PAINTS[k][2]))write('bermuda-paints',h)})}turnSlot(n);seats();chartRoom()}
+/* an empty one starts with the colours now on the screen, if they are ones that nobody has to buy. Those of a game for several people stay with it */
+function openSlot(n){if(!used(n)){const h=[...HUE];wipe(n);inSlot(n,()=>{write('bermuda-begun',1);if(!together()&&h.every(k=>!PAINTS[k][2]))write('bermuda-paints',h)})}turnSlot(n);seats();chartRoom()}
 /* a question with one main answer, perhaps another, and a way back */
 let onYes=null,onAlt=null;function ask1(title,text,yes,then,alt,other){titled($('#ask h2'),title,24);$('#ask p').textContent=text;$('#yes').textContent=yes;onYes=then;$('#alt').hidden=!alt;$('#alt').textContent=alt||'';onAlt=other||null;$('#ask').showModal();$('#no').focus({preventScroll:true});play('tap')}
 function askBin(n){if(used(n))ask1(`Delete save ${n}?`,`${sum1(tally(n))}. This cannot be undone.`,'Delete',()=>{wipe(n);if(n===slot)turnSlot([...Array(SAVES).keys()].map(i=>i+1).find(used)||n);play('miss');seats()})}
