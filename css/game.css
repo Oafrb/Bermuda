@@ -73,3 +73,4 @@ dialog{border:0;background:none center/100% 100%;image-rendering:pixelated;color
 @media(min-aspect-ratio:1/1) and (min-width:800px) and (min-height:600px){#coach{width:min(40vw,520px)}}
 /* the tutorial's panel, moved off what has to be tapped: see aside() in lesson.js */
 #coach.over{bottom:auto;top:calc(8px + var(--strip,88px) + var(--st))}@media(min-aspect-ratio:1/1){#coach.over{top:auto;bottom:calc(10px + var(--sb));right:auto;left:calc(10px + var(--sl))}}
+#win .trio{flex-wrap:wrap}@media(max-width:480px){#win .trio{gap:6px}#win .trio button{font-size:19px;padding-left:4px;padding-right:4px;min-width:0;flex:1 1 auto}}

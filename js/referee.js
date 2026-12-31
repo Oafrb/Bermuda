@@ -444,7 +444,7 @@ class Room {
     /* and say what flag and sticker their own ships wear */
     if (r.phase === 'lobby' && m.t === 'wear') { if (whole(m.n, 48) && r.wear[seat] !== m.n) { r.wear[seat] = m.n; this.keep(); this.tellLobby(); } return; }
     if (r.phase === 'lobby') return this.lobby(seat, m);
-    if (r.phase === 'over') { if (m.t === 'again' && seat === 0) this.start(); return; }
+    if (r.phase === 'over') { if (m.t === 'again' && seat === 0) this.start(); else if (m.t === 'regroup' && seat === 0) this.regroup(); return; }
     /* a move counts only from the player being asked, for the question being asked, once */
     const need = this.need(); if (!need || need.p !== seat || m.s !== r.count) return;
     let a;
@@ -478,6 +478,8 @@ class Room {
   /* ---- playing ---- */
   need() { if (this.r?.phase !== 'play') return null; this.go ??= new Go(this.r.snap, this.r.tape); return this.go.need; }
   start() { const r = this.r; r.seats.forEach((s, p) => { if (s.who === 'open') r.seats[p] = { who: 'off' }; }); r.phase = 'play'; r.snap = newGame(r.seats.map(s => s.who), undefined, r.level); r.tape = []; r.count = 0; this.go = null; this.cast(p => this.view(p, true)); this.on([], new Go(r.snap)); }
+  /* after a game, everyone goes back to the waiting room, where ships are dressed. Free seats open again */
+  regroup() { const r = this.r; r.seats.forEach((s, p) => { if (s.who === 'off') r.seats[p] = { who: 'open' }; }); r.phase = 'lobby'; r.snap = null; r.tape = []; r.count = 0; r.due = null; this.go = null; this.absent.clear(); this.keep(); this.tellLobby(); }
   move(a) { const from = this.go.tape.length; this.go.answer(a); this.on(this.go.tape.slice(from), this.go); }
   /* carry on until a person has to decide something, then save, then tell everyone */
   on(items, go) {

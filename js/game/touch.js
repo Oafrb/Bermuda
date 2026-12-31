@@ -13,7 +13,7 @@ canvas.addEventListener('click',e=>{if(phase!=='pick'&&phase!=='roll')return;con
   /* on the way but short of the end: the marker hops to show where to tap */
   if(course.some(m=>Math.hypot(m.position.x-p.x,m.position.z-p.z)<.900)){nudged=clock;play('tap')}else offerShips()});
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
-  if(net&&(d.seat!==undefined||['play','new','retry','menu','mates','share'].includes(t.id)))net.press(t.id,d.seat);
+  if(net&&(d.seat!==undefined||['play','new','retry','regroup','menu','mates','share'].includes(t.id)))net.press(t.id,d.seat);
   else if(d.seat!==undefined){G.seats[d.seat]=ORDER[(ORDER.indexOf(G.seats[d.seat])+1)%3];seats();$('#who'+d.seat).focus({preventScroll:true});play('seat',ORDER.indexOf(G.seats[d.seat]))}
   else if(d.roll&&phase==='roll')toss();else if(d.a!==undefined&&answer)answer(+d.a);else if(d.s!==undefined&&phase==='pick')pickShip(G.boats[d.s]);else if(d.o!==undefined&&phase==='pick')sendOff(OPTS[d.o]);else if(d.back&&phase==='pick')offerShips();else if(d.w!==undefined)send(ways[d.w]);
   else if(d.slot)openSlot(+d.slot);else if(d.bin)askBin(+d.bin);else if(t.id==='yes'||t.id==='alt'){$('#ask').close();(t.id==='yes'?onYes:onAlt)?.()}else if(t.id==='no'){$('#ask').close();play('tap')}else if(d.map!==undefined)choose1(+d.map);else if(d.tab)tabTo(d.tab);else if(d.shelf)shelf(d.shelf);else if(d.berth)dressSeat(+d.berth);else if(t.id==='dress'){play('tap');yardRoom()}else if(d.ware!==undefined)ware(+d.ware);else if(d.buy!==undefined)buy(+d.buy);else if(t.id==='shut')$('#charts').close();else if(t.id==='cont')carryOn();else if(t.id==='q'||t.id==='how'){dials();turnTo(0);$('#help').showModal();play('tap')}

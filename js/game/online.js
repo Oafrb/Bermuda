@@ -2,7 +2,7 @@
 /* Every die, price, storm and coin comes from the referee as a list of things that happened. This phone acts them out in order,
    and at the start of each go it takes the referee's position as the truth, whatever it had itself */
 /* the files of one release carry one stamp, so a phone never mixes old ones with new */
-const STAMP='?v=86e44030ef';const bring=src=>new Promise((yes,no)=>{const e=document.createElement('script');e.src=src;e.onload=yes;e.onerror=no;document.head.append(e)});
+const STAMP='?v=4367d2c35b';const bring=src=>new Promise((yes,no)=>{const e=document.createElement('script');e.src=src;e.onload=yes;e.onerror=no;document.head.append(e)});
 const away=code=>{history.replaceState(null,'',location.pathname+location.search+(code?'#'+code:''));location.reload()},flag=(v)=>{try{const was=sessionStorage.getItem('bermuda-in');if(v)sessionStorage.setItem('bermuda-in',v);else sessionStorage.removeItem('bermuda-in');return was}catch(e){return null}};
 /* start a game: this phone makes the code and the key to its own seat, and will be the one that keeps the game */
 function open8(){const b=new Uint8Array(1);let code='';while(code.length<8){crypto.getRandomValues(b);if(b[0]<248)code+=LETTERS[b[0]%31]}const k=[...crypto.getRandomValues(new Uint8Array(24))].map(v=>v.toString(16).padStart(2,'0')).join('');keep(code,k);write('bermuda-hosting-2',{code,token:k.slice(0,20),r:null});away(code)}
@@ -39,7 +39,7 @@ function friends(){const kept=read('bermuda-hosting-2'),mine=!!kept&&kept.code==
       else if(m.t==='state'){if(m.v!==24){let once;try{once=sessionStorage.getItem('bermuda-new');sessionStorage.setItem('bermuda-new','1')}catch(e){once=1}if(!once)return location.reload();return line.lose('Please reload the page')}
         const mapped=k=>{if(!MAPS.some(M=>M.id===k)||k===CHART.id)return false;let once;try{once=sessionStorage.getItem('bermuda-laid')===k;sessionStorage.setItem('bermuda-laid',k);localStorage.setItem('bermuda-map',k)}catch(e){once=true}if(once)return false;location.reload();return true};if(mapped(m.map))return;try{sessionStorage.removeItem('bermuda-laid')}catch(e){}
         state='in';tries=0;Object.assign(line,{you:m.you,host:m.host,who:m.who,level:m.level,here:m.on,count:m.i+m.tape.length});dye(m.paint);line.wear=m.wear;flags();
-        if(m.phase==='lobby'){line.phase='lobby';if($('#cover').hidden){halt();G=fresh();showcase()}/* ask for the colour this phone's ship had last time, if it still has the one it was given */if(line.asked)line.wish=null;line.asked=false;{const mine=crewLook().paints[0];if(!line.coated&&m.paint[m.you]===m.you&&mine!==m.you&&!line.taken(mine))line.wish=mine;line.coated=true}if(line.wish!==null||m.wear[m.you]!==outfit())line.dress();line.show();return line.fitting()}line.load(m)}
+        if(m.phase==='lobby'){line.phase='lobby';if($('#cover').hidden){halt();G=fresh();showcase()}/* ask for the colour this phone's ship had last time, if it still has the one it was given */if(line.asked)line.wish=null;line.asked=false;{const mine=crewLook().paints[0];if(!line.coated&&m.paint[m.you]===m.you&&mine!==m.you&&!line.taken(mine))line.wish=mine;line.coated=true}if(line.wish!==null||m.wear[m.you]!==outfit())line.dress();line.show();if(line.eager){line.eager=false;return yardRoom()}return line.fitting()}line.load(m)}
       else if(m.t==='play'){if(m.i!==line.count)return line.tell({t:'sync'});line.count+=m.items.length;line.queue.push(...m.items);line.pump()}
       else if(m.t==='here'){Object.assign(line,{here:m.on,host:m.host,who:m.who});line.show()}
       else if(m.t==='stood'&&m.p===line.you){$('#card').hidden=true;note=''}},
@@ -61,6 +61,7 @@ function friends(){const kept=read('bermuda-hosting-2'),mine=!!kept&&kept.code==
       if(p!==undefined){if(line.boss()&&+p!==line.you)line.tell({t:'seat',p:+p})}
       else if(id==='play'){if(state==='lost')return away('');if(state==='in'){if(line.ready())line.tell({t:'start'});return}tries=0;line.connect(true)}
       else if(id==='retry'){if(phase==='over'&&line.boss())line.tell({t:'again'})}
+      /* back to the waiting room with everyone, and on into the shipyard */else if(id==='regroup'){if(phase==='over'&&line.boss()){line.eager=true;line.tell({t:'regroup'})}}
       else if(id==='share'){const url=location.href;try{if(navigator.share)await navigator.share({title:'Bermuda',text:'Play Bermuda with me. Code '+INVITE,url});else{await navigator.clipboard.writeText(url);line.sent='Copied'}}catch(e){}drawCover()}
       else{if(state==='in')line.tell({t:'leave'});if(ws){ws.onclose=null}keep(INVITE);if(mine)write('bermuda-hosting-2',null);setTimeout(()=>away(''),500)}}};
   /* a quiet line is checked now and then, and at once when the phone wakes */

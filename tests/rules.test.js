@@ -162,6 +162,14 @@ test('people who play together have everything, and leave the save as it was', a
   delete store['bermuda-8']; assert.deepEqual(Object.keys(store).sort(), ['bermuda-paints', 'bermuda-together']); assert.equal(JSON.stringify({ 'bermuda-paints': store['bermuda-paints'] }), save);
   page.inside("G=fresh();G.seats=['you','cpu','off','off'];flags()"); assert.deepEqual(see("[known(0),outfit(),HUE]"), [0, 0, [4, 1, 2, 3]]);
 });
+test('after a game the host can take everyone back to the waiting room', async () => {
+  const { Room, newKey } = open('banana').Referee, key = newKey(), line = () => ({ got: [], say(m) { this.got.push(m); }, bye() { } }), last = l => l.got.filter(m => m.t === 'state').pop();
+  const room = new Room(await Room.fresh(key), () => { }), host = line(), guest = line(); await room.admit(host, JSON.stringify({ t: 'hi', key })); await room.admit(guest, '{"t":"join"}');
+  room.hear(host, '{"t":"start"}'); room.hear(host, '{"t":"regroup"}'); assert.equal(room.r.phase, 'play', 'not in the middle of a game');
+  room.r.phase = 'over'; room.go = null; room.hear(guest, '{"t":"regroup"}'); assert.equal(room.r.phase, 'over', 'only the host');
+  room.hear(host, '{"t":"regroup"}'); assert.equal(last(guest).phase, 'lobby'); assert.deepEqual([...last(guest).who], ['human', 'human', 'open', 'open']);
+  room.hear(guest, '{"t":"wear","n":10}'); assert.equal(last(host).wear[1], 10); room.hear(host, '{"t":"start"}'); assert.equal(room.r.phase, 'play');
+});
 test('friends see how each ship is dressed', async () => {
   const { Room, newKey } = open('banana').Referee, key = newKey(), line = () => ({ got: [], say(m) { this.got.push(m); }, bye() { } }), last = l => l.got.filter(m => m.t === 'state').pop().wear;
   const room = new Room(await Room.fresh(key), () => { }), host = line(), guest = line(); await room.admit(host, JSON.stringify({ t: 'hi', key })); await room.admit(guest, '{"t":"join"}');
