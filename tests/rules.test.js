@@ -130,7 +130,7 @@ test('the fixed numbers are the same', () => {
   for (const map of MAPS) { const page = open(map); for (const k of ['CATCH', 'APART', 'FAN', 'GOAL', 'ROOM', 'SPURT', 'LEAN', 'TIER', 'DRAG', 'FEE', 'LOST', 'AWOL', 'RANSOM', 'SUNK', 'PRICE', 'PAY', 'POLICE', 'BEAT', 'TICKET', 'BOAT', 'MOST', 'SHARK', 'SCENT', 'FLEE', 'HEADINGS', 'TURNS', 'KIND', 'LEVELS']) assert.equal(page.inside(`JSON.stringify(${k})`), page.referee(`JSON.stringify(${k})`), `${k} on ${map}`); }
 });
 test('a storm keeps a ship for one go where players start with one ship, and for five elsewhere', () => {
-  for (const map of MAPS) { const page = open(map); assert.equal(page.inside('LOST'), ['mayhem', 'night', 'lesson'].includes(map) ? 1 : 5, map); assert.equal(page.inside('AWOL'), 5, map); }
+  for (const map of MAPS) { const page = open(map); assert.equal(page.inside('LOST'), ['mayhem', 'lesson'].includes(map) ? 1 : 5, map); assert.equal(page.inside('AWOL'), 5, map); }
 });
 test('those games had everything in them', () => { for (const k of ['die', 'sail', 'aim', 'wind', 'luck', 'raid', 'offer', 'mood', 'yard', 'rocks', 'beam', 'caught', 'caught beside the police', 'police lost', 'new ship', 'sub', 'war', 'under water', 'fired on', 'held by an anchor', 'sold for double', 'out of turns', 'a deadly bot', 'shark', 'sunk by the shark']) assert.ok(seen[k], 'nothing of this kind happened: ' + k); });
 test('the shipyard costs what the maps can earn, and both sides know as many colours', () => {

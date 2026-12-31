@@ -7,7 +7,7 @@
 const LONG = 1.2, TOP = -13.2 * LONG, END = 11.3 * LONG;
 const M = window.CHART;
 const PORTS = M.ports.map(([x, z0, ox, oz, kind, stock = 0, n = 3]) => ({ x, z0, z: (z0 + oz * 3.9) * LONG - oz * 3.9, ox, oz, kind, pays: kind === 'market' ? 1 : 0, stock, n }));
-const CROSS = M.cross, HEAD = M.head, LANES = M.lanes, HILL = M.volcano && { ...M.volcano, z: M.volcano.z * LONG };
+const CROSS = M.cross, HEAD = M.head, LANES = M.lanes, HILL = M.volcano && { ...M.volcano, z: M.volcano.port === undefined ? M.volcano.z * LONG : PORTS[M.volcano.port].z + M.volcano.z };
 const BAY = M.bay && { ...M.bay, z: M.bay.z * LONG, rz: M.bay.rz * LONG };
 
 /* each lane as one smooth line, then steps set out evenly along it */
@@ -24,7 +24,7 @@ const LANE = (() => {
     }
     const sum = [0]; for (let i = 1; i < line.length; i++) sum.push(sum[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
     const long = sum[sum.length - 1];
-    return { count: Math.max(1, Math.round(long / 2)), at(f) { const d = f * long; let i = 1; while (i < sum.length - 1 && sum[i] < d) i++; const A = line[i - 1], B = line[i], t = (d - sum[i - 1]) / (sum[i] - sum[i - 1] || 1); return { x: A[0] + (B[0] - A[0]) * t, z: A[1] + (B[1] - A[1]) * t }; } };
+    return { count: Math.max(1, Math.round(long / (M.stride || 2))), at(f) { const d = f * long; let i = 1; while (i < sum.length - 1 && sum[i] < d) i++; const A = line[i - 1], B = line[i], t = (d - sum[i - 1]) / (sum[i] - sum[i - 1] || 1); return { x: A[0] + (B[0] - A[0]) * t, z: A[1] + (B[1] - A[1]) * t }; } };
   });
 })();
 const STEP = [], NEXT = [], ID = {}, PORTAT = new Map(), MARK = new Map();
