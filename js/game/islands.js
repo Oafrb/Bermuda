@@ -68,7 +68,7 @@ const FLOTSAM=[];if(SLICK){const S=SLICK,W=S.rx*2.700,H=S.rz*4.600,m=new T3.Mesh
     float glint=step(.93,n(w*vec2(2.1,6.5)+vec2(t*.10,0.)))*step(.10,v);k=mix(k,vec3(.93,.96,1.),glint*.75);
     float rim=step(0.,v)*step(v,.050);k=mix(k,vec3(.97,.95,.86),rim*.55);
     float a=v>0.?mix(.97,.80,edge):0.;if(v<=0.){float s=step(.58,fb(w*vec2(.9,1.6)));a=s*smoothstep(-.20,0.,v)*.42;k=bow;}
-    if(a<.02)discard;gl_FragColor=vec4(k,a);}`}));m.rotation.x=-PI/2;m.position.set(S.x,.0215,S.z);m.renderOrder=0;scene.add(m)}
+    if(a<.02)discard;gl_FragColor=vec4(k,a);}`}));m.rotation.x=-PI/2;m.position.set(S.x,.0215,S.z);/* laid on the sea with the soft washes, so that a dry dock is cut through the oil too */Object.assign(m.material,{transparent:false,blending:T3.CustomBlending,blendSrc:T3.SrcAlphaFactor,blendDst:T3.OneMinusSrcAlphaFactor});m.renderOrder=-2.400;scene.add(m)}
 /* the wreck lies at the far edge of the slick, clear of the docks. Barrels bob in the oil, and in the water beside every dock: counted from the port, how far out and how far along */
 const HULK=SLICK&&{x:SLICK.x+3.500,z:SLICK.z-SLICK.rz*.960},DRUMS=SLICK?[[-.100,-2.150],[4.700,-1.500],[-4.800,-.400]].map(([x,z])=>[SLICK.x+x,SLICK.z+z]).concat(PORTS.flatMap((P,n)=>(P.kind==='oil'?n?[[2.300,3.050],[.550,2.750],[1.300,-3.150],[-.500,-2.450]]:[[2.200,-3.050],[.450,-2.700],[1.500,3.200],[-.300,2.500]]:n===2?[[5.250,.900]]:[[5.450,-.700]]).map(q=>P.spot(...q)))):[];
 function wreck(){const hulk=bake(tanker0(0x7a4a38));hulk.scale.setScalar(1.420);hulk.position.set(HULK.x,-.170,HULK.z);hulk.rotation.set(.260,.420,.240);scene.add(hulk);FLOTSAM.push({o:hulk,y:-.170,k:0,slow:1});
