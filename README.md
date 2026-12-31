@@ -84,6 +84,7 @@ Some strict office or school networks block direct links.
 | `home.js` | The island behind the first screen |
 | `screen.js` | Fitting the board to the screen, each frame, the guide |
 | `touch.js` | Taps and buttons, choosing paint and dice, leaving and resuming |
+| `drydock.js` | The dry dock at the shipyard: afloat in the harbour, with stilts under the ship, a crane and its swinging lamp, and the camera that goes round it all |
 | `shipyard.js` | The shipyard in the menu: flags, stickers, spending stars |
 | `parchment.js` | The old paper look of the map screen |
 | `charts.js` | Choosing a map, setting up a new game |
