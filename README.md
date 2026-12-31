@@ -69,6 +69,7 @@ Some strict office or school networks block direct links.
 | `models.js` | Helpers for building models, and small ones: cargo, palms, huts |
 | `islands.js` | Ports, oil slick, volcano, market boards, beaches, and how foam looks |
 | `ships.js` | The five kinds of ship, smoke, cargo on deck |
+| `yards.js` | The shipyards on the board: the crane that runs up and down, the ship it fits out, the sign |
 | `storm.js` | The storm's looks and lightning |
 | `dangers.js` | Pirates, police and shark |
 | `dice.js` | What the dice look like, and where they float |
