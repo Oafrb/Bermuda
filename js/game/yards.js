@@ -11,7 +11,13 @@ const cranePose=t=>{const l=ROUND2.list;let i=1;while(i<l.length-1&&l[i][0]<t)i+
 function yardSet(tint){const o=new T3.Group(),steel=0x8fa3ae,gold=0xffc21f,kit=g=>({box:(x,y,z,l,h,w,c)=>{const q=mesh(new T3.BoxGeometry(l,h,w),lam(c));q.position.set(x,y,z);g.add(q);return q},ink:(x,y,z,l,h,w,c,e=.050)=>{const q=lined(new T3.BoxGeometry(l,h,w),lam(c),1+e/l,1+e/h,1+e/w);q.position.set(x,y,z);g.add(q);return q}});
   /* what stays put: two rails, the blocks under the keel, and a pallet for the parts */
   const still=new T3.Group(),s=kit(still);for(const x of [-.460,.460]){s.box(x,.014,0,.090,.028,3.260,0x3a444c);s.box(x,.036,0,.034,.030,3.260,0xb4c1c6);for(const z of [-1.640,1.640])s.ink(x,.070,z,.110,.140,.070,0xc2472f)}
-  for(const z of [-.550,-.180,.190,.560])s.ink(0,.055,SLIPZ+z,.560,.110,.110,0x9a6238,.036);s.ink(0,.012,-1.250,.720,.024,.800,0x6b4423,.040);for(let i=0;i<5;i++)s.box(0,.030,-1.570+i*.160,.700,.016,.120,0xc08a52);bake(still);
+  for(const z of [-.550,-.180,.190,.560])s.ink(0,.055,SLIPZ+z,.560,.110,.110,0x9a6238,.036);s.ink(0,.012,-1.250,.720,.024,.800,0x6b4423,.040);for(let i=0;i<5;i++)s.box(0,.030,-1.570+i*.160,.700,.016,.120,0xc08a52);
+  /* the wear of a working deck: boards let in newer or older than the rest, each with its nails; curls of shaved wood and offcuts by the ship; a spill of paint, a coil of rope, a sawn plank on its way to be used */
+  for(const [x,z,l,c] of [[-.180,1.518,.300,0xd9a869],[.200,1.386,.340,0x7e5230],[.170,-.660,.400,0xd9a869],[-.220,-.528,.320,0x7e5230]]){s.box(x,.006,z,l,.012,.112,c);for(const e of [-1,1])for(const f of [-.026,.026])s.box(x+e*(l/2-.030),.013,z+f,.020,.008,.020,0x3a2210)}
+  for(const [x,z,a] of [[-.365,.200,.4],[-.375,.620,1.3],[.365,.360,2.1],[.375,.860,.9],[.355,-.060,2.7],[-.250,1.300,.2],[-.130,1.390,1.8]]){const q=s.box(x,.014,z,.075,.022,.026,0xf0cf94);q.rotation.y=a;const p=s.box(x+.040,.012,z+.055,.030,.018,.026,0xe2b877);p.rotation.y=a+.8}
+  {const q=s.ink(.060,.032,1.560,.460,.040,.075,0xe0b070,.030);q.rotation.y=.180;for(const [x,z,k] of [[.300,-.420,.075],[.345,-.360,.040],[.250,-.355,.030]])s.box(x,.012,z,k,.012,k,0xd8412f);
+    for(const [r,y] of [[.082,.022],[.066,.052]]){const c=mesh(new T3.TorusGeometry(r,.022,6,14),lam(0xe6cf9a));c.rotation.x=PI/2;c.position.set(-.310,y,1.530);still.add(c)}}
+  bake(still);
   /* the ship on the stocks: only its paint is its own, so that the next one can be another colour */
   const ship=new T3.Group(),paintM=lam(tint),hull=mesh(hullOf(shipPath,1.560,.600,.300,.390),paintM),trimmings=new T3.Group(),t=kit(trimmings);
   {const line=new T3.Mesh(hull.geometry,dark);line.scale.set(1.060,1.120,1.150);line.position.y=-.018;trimmings.add(line);const wet=mesh(hullOf(shipPath,1.560,.600,.300,.390),lam(0x7c3326));wet.scale.set(.985,.400,.940);wet.position.y=-.006;trimmings.add(wet);
@@ -60,8 +66,12 @@ const PITDEEP=.480,SINKS=.310,IN0=1.080,IN1=3.400,WIDE=.495,/* seconds for the g
 /* the hole: drawn straight after the sea, it says that nothing is there yet, so that whatever is below the sea shows inside it and nowhere else */
 const holeM=new T3.ShaderMaterial({colorWrite:false,depthFunc:T3.AlwaysDepth,vertexShader:'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w*.99999;}',fragmentShader:'void main(){gl_FragColor=vec4(1.);}'});
 function pit(){const o=new T3.Group(),box=(x,y,z,l,h,w,c)=>{const q=mesh(new T3.BoxGeometry(l,h,w),lam(c));q.position.set(x,y,z);o.add(q)},mid=(IN0+IN1)/2,l=IN1-IN0;
-  /* a floor of stone slabs, wet in places, with a drain down each side */
-  for(let i=0;i<8;i++)for(const s of [-1,1])box(IN0+(i+.500)*l/8,-PITDEEP-.030,s*WIDE/2,l/8-.014,.060,WIDE-.010,[0x8f8a7c,0x9b9585,0x857f72][(i*2+(s>0?1:0))%3]);box(mid,-PITDEEP-.050,0,l,.060,WIDE*2,0x4c4a45);for(const s of [-1,1])box(mid,-PITDEEP+.004,s*.330,l,.010,.060,0x3f6f7c);
+  /* a floor of old planks laid across the dock, no two quite alike: a nail or two at each end, a knot here and there, a newer board let in, and dark wet wood down each side where the water runs off */
+  box(mid,-PITDEEP-.060,0,l,.060,WIDE*2,0x2e2117);const n=17,step=l/n;for(let i=0;i<n;i++){const x=IN0+(i+.500)*step,fresh=i===6||i===13,c=fresh?0xd0a066:[0x9a6c40,0x8a5e36,0xa87a4a,0x94683c,0x805631][i*3%5];box(x,-PITDEEP-.025,0,step-.022,.050,WIDE*2-.010,c);
+    for(const s of [-1,1]){box(x,-PITDEEP+.002,s*(WIDE-.070),step-.022,.006,.130,shade(c,.620));for(const e of i%2?[0]:[-.028,.028])box(x+e,-PITDEEP+.008,s*(WIDE-.170),.022,.010,.022,fresh?0xe8eef0:0x2b2018)}
+    if(i%4===1)box(x,-PITDEEP+.003,(i%3-1)*.200+.060,.050,.008,.070,shade(c,.550));if(i%5===2)box(x+.020,-PITDEEP+.003,-.140,.024,.008,.200,shade(c,.740))}
+  /* an iron strap along each side holds the boards down */
+  for(const s of [-1,1]){box(mid,-PITDEEP+.012,s*.300,l,.014,.040,0x55636c);for(let i=0;i<7;i++)box(IN0+.200+i*.330,-PITDEEP+.022,s*.300,.036,.012,.036,0xb4c1c6)}
   /* walls in three steps of stone, green with weed as high as the water comes */
   for(const s of [-1,1]){for(const [y,h,c] of [[-.390,.180,0x6f7a5c],[-.210,.180,0x7d8a62],[-.060,.120,0x9aa07c]])box(mid,y,s*(WIDE+.020),l,h-.012,.040,c);box(mid,-.250,s*(WIDE+.034),l,.520,.040,0x3f4238)}
   box(IN0-.020,-.240,0,.040,.520,WIDE*2,0x3b3d38);box(IN1+.020,-.260,0,.040,.480,WIDE*2,0x5d6d78);
