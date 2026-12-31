@@ -1,7 +1,7 @@
 const roof=(o,tint,l,w,x,y,tilt=0)=>{const q=mesh(new T3.BoxGeometry(l,.050,w),lam(tint));q.position.set(x,y,0);q.rotation.z=tilt;o.add(q)};
-const SHAPE={'':[boat0,.080,.310,1.160,1.020],t:[tanker0,.050,.345,1.230,1.130],f:[speed0,.090,.265,1.260,.980]};
+const SHAPE={'':[boat0,.080,.310,1.160,1.020],t:[tanker0,.050,.345,1.230,1.130],f:[speed0,.090,.265,1.260,.980],s:[sub0,.200,.300,1.230,.960],w:[war0,.100,.340,1.330,1.180]};
 function makeBoat(tint,ghost,k='',look=WEAR[tint]||0,upright=0){const [make,x,y,sx,sz]=SHAPE[k],o=mould((ghost?'g':'b')+k+tint+(look&&!ghost?'.'+look+(upright?'u':''):''),()=>look&&!ghost?dressUp(make(tint,ghost),k,look,upright):make(tint,ghost));if(ghost)o.children.forEach(c=>{c.material=c.material.clone();c.renderOrder=5});
-  else{const c=new T3.Group(),hl=new T3.Mesh(haloG,haloM);hl.rotation.x=-PI/2;hl.position.y=.030;hl.visible=false;hl.scale.set(sx,sz,1);c.position.set(x,y,0);/* everything that rides on the water hangs from one frame, so a ship can fidget without losing its place */const body=new T3.Group();body.add(...o.children.slice(),c);o.add(hl,body);o.halo=hl;o.cargo=c;o.body=body;o.fuss=0;o.afloat=1;o.toil=o.work=0;/* how far it is pushed down, rolled and pitched off its rest, and how fast each is moving */o.sway=[0,0,0,0,0,0];o.rotation.order='YXZ'}return o}
+  else{const c=new T3.Group(),hl=new T3.Mesh(haloG,haloM);hl.rotation.x=-PI/2;hl.position.y=.030;hl.visible=false;hl.scale.set(sx,sz,1);c.position.set(x,y,0);/* everything that rides on the water hangs from one frame, so a ship can fidget without losing its place */const body=new T3.Group();body.add(...o.children.slice(),c);o.add(hl,body);if(k==='s'){const q=new T3.Mesh(haloG,new T3.MeshBasicMaterial({color:0x0b3a5c,transparent:true,opacity:0,depthWrite:false}));q.rotation.x=-PI/2;q.scale.set(1,.620,1);q.visible=false;o.add(q);o.murk=q;o.down=0;body.add(o.scope=mould('scope',scope0))}o.halo=hl;o.cargo=c;o.body=body;o.fuss=0;o.afloat=1;o.toil=o.work=0;/* how far it is pushed down, rolled and pitched off its rest, and how fast each is moving */o.sway=[0,0,0,0,0,0];o.rotation.order='YXZ'}return o}
 
 /* small things that make a hull a ship. All of it is baked into the one model, so it costs nothing to draw */
 const shade=(c,k)=>new T3.Color(c).multiplyScalar(k).getHex(),IRON=0x5d6d78,GLASS=0x24506e,SOLE=0x5a3a24;
@@ -43,6 +43,39 @@ function boat0(tint,ghost){const o=new T3.Group(),mt=c=>ghost?new T3.MeshBasicMa
   if(!ghost){const {box,rod}=trim(o,tint,{path:shipPath,L:1.660,B:.590,D:.300,bay:[-.455,.530,.205],sole:.312,house:[-.655,.420,.260,.240,.360],ports:[.400,.530],holes:[-.420,-.200,.020,.220]});
     rod(-.670,.735,0,.0925,.060,0xfff0cf);rod(-.670,.835,0,.0975,.022,0x07131f);/* a vent, a lifebelt */box(-.575,.595,-.105,.070,.040,.070,IRON);const belt=mesh(new T3.TorusGeometry(.042,.016,5,10),lam(0xff7a3c),false);belt.position.set(-.655,.590,-.010);belt.rotation.x=PI/2;belt.position.x=-.560;o.add(belt)}
   return o}
+/* its periscope is a part of its own, so it can be raised. Most of the pipe is down inside the tower until then */
+function scope0(){const o=new T3.Group(),add=(g,c,x,y,k)=>{const q=k?lined(g,lam(c),...k):mesh(g,lam(c));q.position.set(x,y,0);o.add(q)};
+  add(new T3.CylinderGeometry(.024,.024,.620,8),IRON,-.390,.705,[1.800,1.040,1.800]);add(new T3.BoxGeometry(.130,.066,.066),IRON,-.350,1.010,[1.250,1.450,1.450]);add(new T3.BoxGeometry(.012,.044,.046),0x9fd8ee,-.280,1.010);return o}
+/* a submarine: a round hull low in the water, a tower with its periscope, and fins at the stern. Its cargo is lashed to the casing ahead of the tower */
+function sub0(tint,ghost){const o=new T3.Group(),mt=c=>ghost?new T3.MeshBasicMaterial({color:c,transparent:true,opacity:.62,depthWrite:false}):lam(c),add=(g,m,x,y,z,k,rx=0,rz=0)=>{const q=ghost||!k?mesh(g,m,!ghost):lined(g,m,...k);q.position.set(x,y,z);q.rotation.set(rx,0,rz);o.add(q);return q},box=(l,h,w,c,x,y,z,k,rz=0)=>add(new T3.BoxGeometry(l,h,w),mt(c),x,y,z,k,0,rz),rod=(r,h,c,x,y,z,k,rx=0,rz=0,n=8)=>add(new T3.CylinderGeometry(r,r,h,n),mt(c),x,y,z,k,rx,rz);
+  /* the hull, turned on a lathe: blunt at the bow, drawn out to a point astern */
+  const g=new T3.LatheGeometry([[0,-.930],[.055,-.900],[.130,-.700],[.215,-.420],[.255,-.120],[.260,.350],[.235,.600],[.170,.780],[.085,.870],[0,.900]].map(([r,y])=>new T3.Vector2(r,y)),14);g.rotateZ(-PI/2);add(g,mt(tint),0,.110,0,[1.050,1.170,1.170]);
+  box(1.180,.060,.270,ghost?tint:shade(tint,.640),.050,.335,0,ghost?0:[1.050,1.300,1.140]);
+  /* the tower, leaning a little into the wind, with its fins, its lookout and its periscope */
+  box(.340,.330,.200,0xfff6dc,-.430,.520,0,[1.160,1.110,1.280]);box(.360,.050,.220,tint,-.430,.700,0);
+  /* fins at the stern */
+  box(.200,.030,.620,ghost?tint:shade(tint,.640),-.760,.130,0,ghost?0:[1.200,1.800,1.080]);box(.190,.360,.034,ghost?tint:shade(tint,.640),-.780,.250,0,ghost?0:[1.200,1.110,1.900]);
+  if(ghost)return o;
+  rod(.012,.200,IRON,-.500,.800,.040);
+  box(.150,.024,.460,shade(tint,.640),-.380,.560,0);for(const z of [-1,1]){rod(.052,.020,0x16293a,-.400,.500,z*.104,0,PI/2);rod(.032,.024,0xffe9a6,-.400,.500,z*.106,0,PI/2);
+    /* a pale line along the side, and lit portholes toward the bow */box(.900,.034,.020,0xfff0cf,.020,.150,z*.254);for(const x of [.460,.600]){const w=x>.5?.232:.249;rod(.040,.020,0x16293a,x,.200,z*w*.930,0,PI/2);rod(.024,.024,0xffe9a6,x,.200,z*w*.940,0,PI/2)}}
+  /* the deck: planks across the casing, a hatch at the bow, and a brass screw behind */
+  for(let i=0;i<8;i++)box(.014,.004,.250,shade(tint,.420),-.140+i*.105,.367,0);rod(.070,.040,IRON,.560,.380,0);rod(.045,.090,0xe0a52e,-.950,.110,0,0,0,PI/2);for(const a of [0,1])box(.024,a?.300:.060,a?.060:.300,0xe0a52e,-.980,.110,0);
+  return o}
+/* a battleship: long and broad, a turret with two guns at the bow, a stepped bridge and a stout funnel */
+const warG=hullOf(shipPath,1.960,.740,.310,.520);
+function war0(tint,ghost){const o=new T3.Group(),mt=c=>ghost?new T3.MeshBasicMaterial({color:c,transparent:true,opacity:.62,depthWrite:false}):lam(c),add=(g,m,x,y,z,...k)=>{const q=ghost?new T3.Mesh(g,m):k.length?lined(g,m,...k):mesh(g,m);q.position.set(x,y,z);o.add(q);return q},STEEL=0x9fb0ba,DARK=0x465560;
+  add(warG,mt(tint),0,0,0,1.080,1.190,1.210);
+  const turret=(x,y,s)=>{add(new T3.CylinderGeometry(.150,.165,.060,10),mt(ghost?tint:DARK),x,y,0);add(new T3.BoxGeometry(.250,.120,.290),mt(ghost?tint:STEEL),x,y+.085,0,1.180,1.300,1.160);for(const z of [-.070,.070]){const q=add(new T3.CylinderGeometry(.026,.032,.300,7),mt(ghost?tint:DARK),x+s*.250,y+.120,z,...ghost?[]:[1.500,1.060,1.500]);q.rotation.z=PI/2-s*.120}};
+  turret(.680,.345,1);
+  add(new T3.BoxGeometry(.290,.270,.440),mt(0xfff6dc),-.420,.450,0,1.200,1.130,1.140);add(new T3.BoxGeometry(.200,.190,.280),mt(ghost?tint:STEEL),-.400,.680,0,1.260,1.160,1.200);add(new T3.CylinderGeometry(.075,.088,.250,8),mt(ghost?tint:NAVY),-.545,.740,0,1.280,1.080,1.280);
+  if(ghost)return o;
+  roof(o,tint,.240,.330,-.395,.795);
+  const {box,rod}=trim(o,tint,{path:shipPath,L:1.960,B:.740,D:.310,bay:[-.230,.480,.250],sole:.322,house:[-.420,.450,.290,.270,.440],ports:[.300,.440,.580],holes:[-.560,-.360,-.160,.040]});
+  for(let i=0;i<3;i++)box(-.298,.690,(i-1)*.085,.012,.070,.062,GLASS);rod(-.545,.790,0,.083,.050,0xfff0cf);rod(-.545,.868,0,.088,.022,0x07131f);
+  /* a mast with its yard and a rangefinder, and a small gun on either side */
+  rod(-.370,.960,0,.016,.300,DARK);box(-.370,1.030,0,.024,.024,.240,DARK);box(-.370,.850,0,.070,.050,.230,STEEL);for(const z of [-1,1]){box(-.150,.375,z*.305,.100,.070,.070,STEEL);rod(-.050,.390,z*.305,.014,.130,DARK,0,PI/2)}
+  return o}
 /* now and then a leaf or two goes tumbling across the whole screen on the wind, its shadow running over the sea beneath */
 const LEAVES=(()=>{const p=[],tone=[];let lit=1;const add=(...v)=>v.forEach(q=>{p.push(...q);tone.push(lit,lit,lit)}),rib=[[-.500,.020,0],[-.200,0,0],[.150,0,0],[.500,.060,0]];for(const k of [-1,1]){lit=k<0?1:.720;const side=[[-.500,.020,0],[-.220,.110,k*.200],[.120,.120,k*.215],[.500,.060,0]];for(let i=0;i<3;i++)add(rib[i],side[i],side[i+1],rib[i],side[i+1],rib[i+1])}lit=.450;add([-.480,.020,-.030],[-.480,.020,.030],[-.760,.070,0]);
   const g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute(p,3));g.setAttribute('color',new T3.Float32BufferAttribute(tone,3));const q=new T3.InstancedMesh(g,new T3.MeshBasicMaterial({side:T3.DoubleSide,vertexColors:true}),4);q.castShadow=true;q.frustumCulled=false;q.visible=false;scene.add(q);return q})(),
@@ -56,11 +89,11 @@ function gust(dt){if(clock>nextLeaf&&!blown.length){nextLeaf=clock+10+Math.rando
 const PUFFS=12,smokes=new T3.InstancedMesh(new T3.IcosahedronGeometry(1,0),new T3.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.820,depthWrite:false}),12*PUFFS),puffs=[...Array(12*PUFFS)].map((_,i)=>({t:-(i%PUFFS)/PUFFS-Math.floor(i/PUFFS)*.137%1,x:0,y:0,z:0,k:.8+Math.random()*.4,d:0})),CLEAN=new T3.Color('#f6f1e4'),SOOT=new T3.Color('#4a433f'),TAR=new T3.Color('#0d0b0c'),FUG=new T3.Color('#2b2728'),haze=new T3.Color();for(let i=0;i<12*PUFFS;i++)smokes.setColorAt(i,CLEAN);smokes.frustumCulled=false;scene.add(smokes);
 /* how each kind of ship carries itself. pace: how long a step or a berthing takes; hop: how high it leaps; give: how far it squashes; nod: how much its bow swings; wash: the water it throws; spring: how quickly it rights itself.
    b is a tanker with a speedster's engines */
-const GAITS={'':{pace:1,hop:1,give:1,nod:1,wash:.750,spring:1},t:{pace:1.500,hop:.420,give:.500,nod:.450,wash:1.250,spring:.420},f:{pace:.680,hop:.860,give:.700,nod:1.350,wash:.480,spring:1.700},b:{pace:1.150,hop:.520,give:.550,nod:.600,wash:1.150,spring:.550}},gait=b=>GAITS[b.tank&&b.fast?'b':kit(b)],
-  /* its horn, its engine under strain, and its engine on the move */VOICES={'':['toot','chug'],t:['bellow','throb','growl'],f:['beep','rev','zip']},noise=(b,i,arg)=>{const n=VOICES[kit(b)][i];if(n)play(n,arg)};
-const STACK={'':[-.670,.870],t:[-.740,.880],f:[-.765,.590]},whiff=new T3.Object3D(),tip=V(0,0,0);
+const GAITS={'':{pace:1,hop:1,give:1,nod:1,wash:.750,spring:1},t:{pace:1.500,hop:.420,give:.500,nod:.450,wash:1.250,spring:.420},f:{pace:.680,hop:.860,give:.700,nod:1.350,wash:.480,spring:1.700},s:{pace:1.050,hop:.300,give:.600,nod:.600,wash:.600,spring:.900},w:{pace:1.250,hop:.500,give:.550,nod:.600,wash:1.100,spring:.550},b:{pace:1.150,hop:.520,give:.550,nod:.600,wash:1.150,spring:.550}},gait=b=>GAITS[b.tank&&b.fast?'b':kit(b)],
+  /* its horn, its engine under strain, and its engine on the move */VOICES={'':['toot','chug'],t:['bellow','throb','growl'],f:['beep','rev','zip'],s:['beep','chug'],w:['foghorn','throb','growl']},noise=(b,i,arg)=>{const n=VOICES[kit(b)][i];if(n)play(n,arg)};
+const STACK={'':[-.670,.870],t:[-.740,.880],f:[-.765,.590],s:[-.430,.740],w:[-.545,.880]},whiff=new T3.Object3D(),tip=V(0,0,0);
 /* idling, four small pale puffs in turn. Working, seven, quicker, bigger and darker, thrown up harder: chug, chug, chug. A speedster burns cleaner, with fewer and smaller. A tanker pours out all twelve, thick and black, even lying still */
-function smoke(dt){puffs.forEach((u,i)=>{const id=Math.floor(i/PUFFS),m=models[id],b=G.boats[id],w=m?m.work:0,tar=b&&b.tank,lean=b&&b.fast&&!tar,rank=i%PUFFS*7%PUFFS,go=dt*(.420+.500*Math.max(w,u.d));u.t+=go;if(u.t>=1||u.t<0&&u.t+go>=0||u.t>=0&&!u.on){u.t=u.t>=1?0:Math.max(u.t,0);u.on=tar||rank<(lean?2:4)||w>.150&&rank<(lean?5:7);u.d=w;u.live=1;if(m&&b){const [x,y]=STACK[kit(b)];tip.set(x,y,0);m.localToWorld(tip);u.x=tip.x;u.y=tip.y;u.z=tip.z}smokes.setColorAt(i,tar?haze.copy(FUG).lerp(TAR,Math.min(1,u.d*2)):haze.copy(CLEAN).lerp(SOOT,Math.min(1,u.d*(lean?.350:.850))));smokes.instanceColor.needsUpdate=true}
+function smoke(dt){puffs.forEach((u,i)=>{const id=Math.floor(i/PUFFS),m=models[id],b=G.boats[id],w=m?m.work:0,tar=b&&b.tank,lean=b&&b.fast&&!tar,rank=i%PUFFS*7%PUFFS,go=dt*(.420+.500*Math.max(w,u.d));u.t+=go;if(u.t>=1||u.t<0&&u.t+go>=0||u.t>=0&&!u.on){u.t=u.t>=1?0:Math.max(u.t,0);u.on=!(b&&b.sub)&&(tar||rank<(lean?2:4)||w>.150&&rank<(lean?5:7));u.d=w;u.live=1;if(m&&b){const [x,y]=STACK[kit(b)];tip.set(x,y,0);m.localToWorld(tip);u.x=tip.x;u.y=tip.y;u.z=tip.z}smokes.setColorAt(i,tar?haze.copy(FUG).lerp(TAR,Math.min(1,u.d*2)):haze.copy(CLEAN).lerp(SOOT,Math.min(1,u.d*(lean?.350:.850))));smokes.instanceColor.needsUpdate=true}
     const on=u.on&&u.live&&u.t>=0&&m&&b&&m.visible&&m.scale.x>.6,blow=1+2.500*dusk.value,up=1-(1-u.t)**(1+1.200*u.d);whiff.position.set(u.x+u.t*.340*blow,u.y+up*(.520+.380*u.d)*(tar?1.450:1),u.z-u.t*.160*blow);whiff.rotation.set(0,0,0);whiff.scale.setScalar(on?u.k*(tar?2.100:lean?.750:1)*(.040+.030*u.d+(.090+.075*u.d)*u.t)*Math.min(1,(1-u.t)*2.600):.0001);whiff.updateMatrix();smokes.setMatrixAt(i,whiff.matrix)});smokes.instanceMatrix.needsUpdate=true}
 /* show what each quay still holds */
 const shelves=()=>PORTS.forEach((P,i)=>P.stack?.forEach(q=>{q.count=Math.min(G.stock[i],P.goods.length);q.visible=q.count>0}));
