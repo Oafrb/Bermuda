@@ -110,12 +110,15 @@ const MAPS = [
     ['LF', 'RM', [[-3.7, 3.1], [0, 3.4], [3.6, 3.1]], { 4: 'c' }, { out: [.85, .5], in: [.85, -.5] }], ['LF', 'LM', [], { 2: 's' }], ['LM', 'P0', []]],
   fleet: [['', 0], ['', 1]] },
 
-/* the tutorial: one round of the sea, one ship each, and lesson.js to say what to do. It always comes last, and has no island on the great map */
-{ id: 'lesson', name: 'First Voyage', say: 'A short game that shows you how', goal: 12, storms: 1, buoy: [0, 9], lesson: 1, fill: 1,
-  ports: [[-3.4, -1.6, -1, 0, 'coffee', 20], [3.5, 1.2, 1, 0, 'market']],
-  cross: {}, head: { P0: [0, -1], P1: [0, 1] }, fork: {},
-  lanes: [['P0', 'P1', [[-5.2, -4.9], [0, -5.6], [5.4, -4.6]], { 4: 'c' }], ['P1', 'P0', [[5, 4.6], [0, 5.2], [-5.4, 3.6]], { 4: 's', 7: 'c' }]],
-  fleet: [['', 0]] }
+/* the tutorial: one ship each, a short round that passes one thing after another worth knowing, and a way through the middle. lesson.js says what to do and sees that it all comes up. It always comes last, and has no island on the great map */
+{ id: 'lesson', name: 'First Voyage', say: 'A short game that shows you how', goal: 20, fee: 3, stride: 2.8, storms: 1, buoy: [6.6, 10.6], lesson: 1,
+  ports: [[-3.5, -4.4, -1, 0, 'coffee', 10], [3.5, 1.6, 1, 0, 'market'], [.1, 6.2, 0, 1, 'yard'], [-3.5, 2.9, -1, 0, 'oil', 3]],
+  cross: { RM: [7.2, -1.2], LM: [-7.2, -.6] },
+  head: { P0: [0, -1], P1: [0, 1], P2: [-1, 0], P3: [0, -1], RM: [0, 1], LM: [0, -1] },
+  fork: { LM: [1, -1] },
+  lanes: [['P0', 'RM', [[-6.6, -7.4], [-3.4, -8.8], [0, -9.1], [3.4, -8.8], [6.6, -7.2]], { 4: 'c' }], ['RM', 'P1', []], ['P1', 'P2', [[6.8, 5.8], [4.2, 9.2]]],
+    ['P2', 'P3', [[-4.2, 9.3], [-6.8, 6.6]], { 3: 's' }], ['P3', 'LM', []], ['LM', 'P0', []], ['LM', 'RM', [[-3.6, -1], [0, -1.2], [3.6, -1.5]], {}, { out: [.85, -.5], in: [.8, .6] }]],
+  fleet: [['', 0]], spread: [0, 3, 0, 3] }
 ];
 let id = null; try { id = localStorage.getItem('bermuda-map'); } catch (e) {}
 window.MAPS = MAPS; window.CHART = MAPS.find(m => m.id === id) || MAPS[0];
