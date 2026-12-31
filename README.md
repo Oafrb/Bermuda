@@ -73,7 +73,7 @@ Some strict office or school networks block direct links.
 | `storm.js` | The storm's looks and lightning |
 | `dangers.js` | Pirates, police and shark |
 | `dice.js` | What the dice look like, and where they float |
-| `scenery.js` | Chance rafts, crossroads, buoy, the lamps along the lanes at night, seagulls |
+| `scenery.js` | Chance rafts, crossroads, buoy, the lanterns along the lanes at night, seagulls |
 | `throwing.js` | A throw of the die, and the arrows for steering a storm |
 | `motion.js` | Animation, and how a ship moves along a lane |
 | `choosing.js` | Where a ship can go, picking one, the pictures on the cards |

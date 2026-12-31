@@ -1,6 +1,6 @@
 /* Everything that touches the water does it here, so that a gull, a buoy, a ship, a storm, a shark and a crate lost overboard all make the same foam and the same waves, only bigger or smaller.
    A thing afloat wears a skirt of foam. A thing that lands makes a splash: spray, then two rings running out, and whatever the first ring reaches is rocked by it as it goes by */
-const MOSTRIPS=128,ripA=new Float32Array(MOSTRIPS*4),ripB=new Float32Array(MOSTRIPS*4),RIPPLES=(()=>{const g=new T3.InstancedBufferGeometry(),p=new T3.PlaneGeometry(2,2),q=k=>new T3.InstancedBufferAttribute(k,4);g.setIndex(p.index);g.setAttribute('position',p.attributes.position);g.setAttribute('at',q(ripA));g.setAttribute('form',q(ripB));g.instanceCount=0;
+const MOSTRIPS=192,ripA=new Float32Array(MOSTRIPS*4),ripB=new Float32Array(MOSTRIPS*4),RIPPLES=(()=>{const g=new T3.InstancedBufferGeometry(),p=new T3.PlaneGeometry(2,2),q=k=>new T3.InstancedBufferAttribute(k,4);g.setIndex(p.index);g.setAttribute('position',p.attributes.position);g.setAttribute('at',q(ripA));g.setAttribute('form',q(ripB));g.instanceCount=0;
   const m=new T3.Mesh(g,new T3.ShaderMaterial({transparent:true,depthWrite:false,side:T3.DoubleSide,uniforms:{t:TENTH},/* at: x, z, which way it is turned, a number of its own. form: half its length, half its width, how wide the foam is (less than nothing for a ring that is running out), how much foam */
     vertexShader:`attribute vec4 at,form;varying vec2 wp;varying vec4 a,f;void main(){a=at;f=form;vec2 q=position.xy*(form.xy+max(form.z,0.)*1.6+.08);float c=cos(at.z),s=sin(at.z);wp=at.xy+vec2(q.x*c+q.y*s,q.y*c-q.x*s);gl_Position=projectionMatrix*modelViewMatrix*vec4(wp.x,.048,wp.y,1.);}`,
     fragmentShader:`varying vec2 wp;varying vec4 a,f;uniform float t;${FROTH}
@@ -16,7 +16,7 @@ const steady=(w,dt)=>{for(let j=0;j<6;j+=2){w[j+1]+=(-46*w[j]-3*w[j+1])*dt;w[j]+
 /* everything afloat, and every beach: [what it is, x, z, what a wave does to it] */
 function adrift(){const all=[],add=(o,p,r,w=o.w)=>all.push([o,p.x,p.z,(u,v,f)=>rock1(w,r,u,v,f)]);
   models.forEach((m,i)=>{const b=G.boats[i];if(!b||b.gone||!m.visible||m.dry||m.position.y>.300)return;const k=b.tank||b.war?.600:1;all.push([m,m.position.x,m.position.z,(u,v,f)=>{const [side,bow]=tip1(m.rotation.y,u,v);kick(m,f*.700*k,side*f*3.200*k,bow*f*1.700*k)}])});
-  for(const c of [...CREW,...COPS])if(c.visible&&c.userData.w)add(c,c.position,c.rotation.y,c.userData.w);for(const q of [...RAFTS,...PLATES,FLOAT])add(q,q.o.position,q.o.rotation.y);for(const q of FLOTSAM)if(q.w)add(q,q.o.position,q.o.rotation.y);for(const g of GULLS)if(!g.trip&&g.spot?.wet)add(g,g.o.position,g.o.rotation.y);
+  for(const c of [...CREW,...COPS])if(c.visible&&c.userData.w)add(c,c.position,c.rotation.y,c.userData.w);for(const q of [...RAFTS,...PLATES,...LANTERNS,FLOAT])add(q,q.o.position,q.o.rotation.y);for(const q of FLOTSAM)if(q.w)add(q,q.o.position,q.o.rotation.y);for(const g of GULLS)if(!g.trip&&g.spot?.wet)add(g,g.o.position,g.o.rotation.y);
   if(dice[0].visible&&!rolling)add(bob,bob,0);SHORES.forEach((P,i)=>{const [x,z]=P.spot(0,0);all.push([P,x,z,(u,v,f)=>surge.value[i]=Math.min(1,surge.value[i]+f*.700),P.edge(0)])});return all}
 const rings=[];
 /* k: how big. A gull .1, a ship .4, a tanker .6, a shark 1, a storm coming down 1.3. by: what made it, which is not rocked by its own wave. n: how many drops; from: how wide the rings are when they start */
@@ -29,7 +29,7 @@ function waterline(dt){TENTH.value=CALM?0:Math.floor(clock*10)/10%600;RIPPLES.ge
   models.forEach((m,i)=>{const b=G.boats[i];if(!b||b.gone||!m.visible||m.dry||m.position.y>.250||m.position.y<-.300||m.scale.x<.8||m.down>.500)return;const [l,w]=SKIRT[kit(b)];skirt(m.position,m.rotation.y,l,w,b.port==null?.900:.650)});
   for(const c of CREW)if(c.visible&&c.position.y<.300)skirt(c.position,c.rotation.y,1.250,.470,.900);for(const c of COPS)if(c.visible)skirt(c.position,c.rotation.y,1.050,.460,.900);
   for(const f of FINS)if(f.visible)skirt(f.position,f.rotation.y,.620,.170,1-f.userData.sink);
-  for(const q of RAFTS)skirt(q.o.position,yaw,.900,.780,.900*(1-.500*q.low));for(const q of PLATES)skirt(q.o.position,0,1.130,1.130,.900*(1-.300*q.low));skirt(FLOAT.o.position,0,.480,.480,.900);
+  for(const q of RAFTS)if(q.o.position.y>-.200)skirt(q.o.position,yaw,.900,.780,.900*(1-.500*q.low));for(const q of PLATES)if(q.o.position.y>-.200)skirt(q.o.position,0,1.130,1.130,.900*(1-.300*q.low));if(FLOAT.o.position.y>-.200)skirt(FLOAT.o.position,0,.480,.480,.900);for(const q of LANTERNS)if(q.o.position.y>-.200)skirt(q.o.position,0,.225,.225,.900*(1-q.low),.050);
   for(const g of GULLS)if(!g.trip&&g.spot?.wet)skirt(g.o.position,g.o.rotation.y,.190,.150,.900,.060);for(const {o,slow} of FLOTSAM)skirt(o.position,o.rotation.y,slow?1.500:.340,slow?.560:.160,.900,slow?.085:.060);
   if(bob.foam>.050&&dice[0].visible)skirt(bob,0,.800,.800,.900*bob.foam);
   /* a storm churns up the sea all round its foot, and sends a wave out now and then */
