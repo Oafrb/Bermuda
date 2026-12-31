@@ -97,6 +97,9 @@ const SOUNDS={
   /* it breaks the surface, and the jaws shut on the hull */
   bite(){puff(0,.900,{type:'lowpass',f:900,g:70,q:.500,v:.480,a:.008});puff(.020,.900,{f:2600,g:500,q:.600,v:.240,a:.030});for(let i=0;i<5;i++){puff(.340+i*.045,.050,{f:1500+Math.random()*1500,q:1.500,v:.300});wood(120+Math.random()*90,.340+i*.050,.200)}note(98,.330,.380,{g:41,type:'triangle',v:.340})},
   cannon(hit){if(hit){puff(0,.300,{type:'lowpass',f:900,g:120,q:.600,v:.300});wood(150,0,.200)}else{puff(0,.380,{type:'lowpass',f:520,g:60,q:.500,v:.480});note(82,0,.260,{g:38,v:.340,type:'triangle'})}},
+  /* the pirates' plank: run out over the rail; down on the deck; dragged back */
+  plank(k=0){if(k===1){wood(131,0,.400);wood(208,.020,.220);puff(0,.080,{f:1100,g:320,q:.7,v:.420});wood(147,.170,.140)}
+    else{puff(0,.260,{f:k?1300:700,g:k?600:1300,q:1.400,v:.170,a:.040});note(k?230:170,0,.260,{g:k?160:240,v:.060,type:'sawtooth',cut:900,wob:.050,rate:24,a:.030,echo:0})}},
   sink(){[0,.180,.330,.520,.690,.900].forEach((t,i)=>note(260-i*28,t,.130,{g:420-i*36,v:.090}));puff(0,1.200,{type:'lowpass',f:700,g:140,q:.500,v:.200})},
   /* the volcano: a low growl as it takes aim, then the blast, and each rock whistling down */
   rumble(){howl(0,1.500,.450,[60,150,55],{type:'lowpass',q:.800,v:.500});for(let i=0;i<5;i++)note(46+i*3,i*.230,.300,{g:36,type:'triangle',v:.140,a:.030})},
