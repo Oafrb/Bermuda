@@ -1,7 +1,7 @@
 const roof=(o,tint,l,w,x,y,tilt=0)=>{const q=mesh(new T3.BoxGeometry(l,.050,w),lam(tint));q.position.set(x,y,0);q.rotation.z=tilt;o.add(q)};
 const SHAPE={'':[boat0,.080,.310,1.160,1.020],t:[tanker0,.050,.345,1.230,1.130],f:[speed0,.090,.265,1.260,.980],s:[sub0,.200,.300,1.230,.960],w:[war0,.100,.340,1.330,1.180]};
 function makeBoat(tint,ghost,k='',look=WEAR[tint]||0,upright=0){const [make,x,y,sx,sz]=SHAPE[k],o=mould((ghost?'g':'b')+k+tint+(look&&!ghost?'.'+look+(upright?'u':''):''),()=>look&&!ghost?dressUp(make(tint,ghost),k,look,upright):make(tint,ghost));if(ghost)o.children.forEach(c=>{c.material=c.material.clone();c.renderOrder=5});
-  else{const c=new T3.Group(),hl=new T3.Mesh(haloG,haloM);hl.rotation.x=-PI/2;hl.position.y=.030;hl.visible=false;hl.scale.set(sx,sz,1);c.position.set(x,y,0);/* everything that rides on the water hangs from one frame, so a ship can fidget without losing its place */const body=new T3.Group();body.add(...o.children.slice(),c);o.add(hl,body);if(k==='s'){const q=new T3.Mesh(haloG,new T3.MeshBasicMaterial({color:0x0b3a5c,transparent:true,opacity:0,depthWrite:false}));q.rotation.x=-PI/2;q.scale.set(1,.620,1);q.visible=false;o.add(q);o.murk=q;o.down=0}o.halo=hl;o.cargo=c;o.body=body;o.fuss=0;o.afloat=1;o.toil=o.work=0;/* how far it is pushed down, rolled and pitched off its rest, and how fast each is moving */o.sway=[0,0,0,0,0,0];o.rotation.order='YXZ'}return o}
+  else{const c=new T3.Group(),hl=new T3.Mesh(haloG,haloM);hl.rotation.x=-PI/2;hl.position.y=.030;hl.visible=false;hl.scale.set(sx,sz,1);c.position.set(x,y,0);/* everything that rides on the water hangs from one frame, so a ship can fidget without losing its place */const body=new T3.Group();body.add(...o.children.slice(),c);o.add(hl,body);if(k==='s'){const q=new T3.Mesh(haloG,new T3.MeshBasicMaterial({color:0x0b3a5c,transparent:true,opacity:0,depthWrite:false}));q.rotation.x=-PI/2;q.scale.set(1,.620,1);q.visible=false;o.add(q);o.murk=q;o.down=0;body.add(o.scope=mould('scope',scope0))}o.halo=hl;o.cargo=c;o.body=body;o.fuss=0;o.afloat=1;o.toil=o.work=0;/* how far it is pushed down, rolled and pitched off its rest, and how fast each is moving */o.sway=[0,0,0,0,0,0];o.rotation.order='YXZ'}return o}
 
 /* small things that make a hull a ship. All of it is baked into the one model, so it costs nothing to draw */
 const shade=(c,k)=>new T3.Color(c).multiplyScalar(k).getHex(),IRON=0x5d6d78,GLASS=0x24506e,SOLE=0x5a3a24;
@@ -43,6 +43,9 @@ function boat0(tint,ghost){const o=new T3.Group(),mt=c=>ghost?new T3.MeshBasicMa
   if(!ghost){const {box,rod}=trim(o,tint,{path:shipPath,L:1.660,B:.590,D:.300,bay:[-.455,.530,.205],sole:.312,house:[-.655,.420,.260,.240,.360],ports:[.400,.530],holes:[-.420,-.200,.020,.220]});
     rod(-.670,.735,0,.0925,.060,0xfff0cf);rod(-.670,.835,0,.0975,.022,0x07131f);/* a vent, a lifebelt */box(-.575,.595,-.105,.070,.040,.070,IRON);const belt=mesh(new T3.TorusGeometry(.042,.016,5,10),lam(0xff7a3c),false);belt.position.set(-.655,.590,-.010);belt.rotation.x=PI/2;belt.position.x=-.560;o.add(belt)}
   return o}
+/* its periscope is a part of its own, so it can be raised. Most of the pipe is down inside the tower until then */
+function scope0(){const o=new T3.Group(),add=(g,c,x,y,k)=>{const q=k?lined(g,lam(c),...k):mesh(g,lam(c));q.position.set(x,y,0);o.add(q)};
+  add(new T3.CylinderGeometry(.024,.024,.620,8),IRON,-.390,.705,[1.800,1.040,1.800]);add(new T3.BoxGeometry(.130,.066,.066),IRON,-.350,1.010,[1.250,1.450,1.450]);add(new T3.BoxGeometry(.012,.044,.046),0x9fd8ee,-.280,1.010);return o}
 /* a submarine: a round hull low in the water, a tower with its periscope, and fins at the stern. Its cargo is lashed to the casing ahead of the tower */
 function sub0(tint,ghost){const o=new T3.Group(),mt=c=>ghost?new T3.MeshBasicMaterial({color:c,transparent:true,opacity:.62,depthWrite:false}):lam(c),add=(g,m,x,y,z,k,rx=0,rz=0)=>{const q=ghost||!k?mesh(g,m,!ghost):lined(g,m,...k);q.position.set(x,y,z);q.rotation.set(rx,0,rz);o.add(q);return q},box=(l,h,w,c,x,y,z,k,rz=0)=>add(new T3.BoxGeometry(l,h,w),mt(c),x,y,z,k,0,rz),rod=(r,h,c,x,y,z,k,rx=0,rz=0,n=8)=>add(new T3.CylinderGeometry(r,r,h,n),mt(c),x,y,z,k,rx,rz);
   /* the hull, turned on a lathe: blunt at the bow, drawn out to a point astern */
@@ -53,7 +56,7 @@ function sub0(tint,ghost){const o=new T3.Group(),mt=c=>ghost?new T3.MeshBasicMat
   /* fins at the stern */
   box(.200,.030,.620,ghost?tint:shade(tint,.640),-.760,.130,0,ghost?0:[1.200,1.800,1.080]);box(.190,.360,.034,ghost?tint:shade(tint,.640),-.780,.250,0,ghost?0:[1.200,1.110,1.900]);
   if(ghost)return o;
-  rod(.020,.330,IRON,-.390,.850,0,[1.800,1.080,1.800]);box(.100,.050,.050,IRON,-.360,1.010,0);box(.012,.034,.036,0x9fd8ee,-.306,1.010,0);rod(.012,.200,IRON,-.500,.800,.040);
+  rod(.012,.200,IRON,-.500,.800,.040);
   box(.150,.024,.460,shade(tint,.640),-.380,.560,0);for(const z of [-1,1]){rod(.052,.020,0x16293a,-.400,.500,z*.104,0,PI/2);rod(.032,.024,0xffe9a6,-.400,.500,z*.106,0,PI/2);
     /* a pale line along the side, and lit portholes toward the bow */box(.900,.034,.020,0xfff0cf,.020,.150,z*.254);for(const x of [.460,.600]){const w=x>.5?.232:.249;rod(.040,.020,0x16293a,x,.200,z*w*.930,0,PI/2);rod(.024,.024,0xffe9a6,x,.200,z*w*.940,0,PI/2)}}
   /* the deck: planks across the casing, a hatch at the bow, and a brass screw behind */
