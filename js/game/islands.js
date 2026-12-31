@@ -25,20 +25,20 @@ PORTS.forEach((P,n)=>{const A=44,Rg=10,pos=[],uv=[],idx=[],edge=a=>(1.300*1.620/
   const band=(a,b,m,y)=>{const s=new T3.Shape(),h=new T3.Path();for(let k=0;k<=72;k++){const t=k/72*PI*2;s[k?'lineTo':'moveTo'](edge(t)*b*Math.cos(t),-edge(t)*b*Math.sin(t));h[k?'lineTo':'moveTo'](edge(t)*a*Math.cos(t),-edge(t)*a*Math.sin(t))}s.holes.push(h);const q=new T3.Mesh(new T3.ShapeGeometry(s),m);q.rotation.x=-PI/2;q.position.y=y;o.add(q)};
   band(.965,1.015,new T3.MeshBasicMaterial({color:NAVY}),.026);
   /* dock: a broad planked quay and boarded piers, the outer two flush with its ends, all inside one ink line; and round piles */
-  const cut=CUTS[P.kind==='market'||P.kind==='yard'?1:0],front=1.760,tip=3.120,back=front-cut.w,half=P.n*GAP/2+.125,piers=[...P.rows.map(k=>k-.500),P.n/2].map(k=>k*GAP);
-  o.add(boards(back,front,-half,half,cut),...piers.map(z=>boards(front,tip,z-.125,z+.125,CUTS[2],1)));
-  {const s=new T3.Shape(),e=.045,to=(x,z)=>s.lineTo(x,-z);s.moveTo(back-e,half+e);for(const z of piers){if(z>piers[0])to(front+e,z-.125-e);to(tip+e,z-.125-e);to(tip+e,z+.125+e);if(z<half-.200)to(front+e,z+.125+e)}to(back-e,half+e);
+  const cut=CUTS[P.kind==='market'||P.kind==='yard'?1:0],front=P.dry?1.420:1.760,tip=P.dry?3.400:3.120,back=front-cut.w,/* half a pier's width */w=P.dry?.085:.125,half=P.n*P.gap/2+w,piers=[...P.rows.map(k=>k-.500),P.n/2].map(k=>k*P.gap);
+  o.add(boards(back,front,-half,half,cut),...piers.map(z=>boards(front,tip,z-w,z+w,CUTS[2],1)));
+  {const s=new T3.Shape(),e=.045,to=(x,z)=>s.lineTo(x,-z);s.moveTo(back-e,half+e);for(const z of piers){if(z>piers[0])to(front+e,z-w-e);to(tip+e,z-w-e);to(tip+e,z+w+e);if(z<half-.200)to(front+e,z+w+e)}to(back-e,half+e);
     const q=new T3.ExtrudeGeometry(s,{depth:THICK*1.350,bevelEnabled:false});q.rotateX(-PI/2);q.translate(0,DECK-THICK*1.175,0);o.add(new T3.Mesh(q,dark))}
   /* the pile at a pier's tip stops short of the water, where its foot would peep out past the ink */
-  piers.forEach((z,i)=>{posts.push([P,3.020,z,.390,.270]);for(const s of [-1,1])if(i?i<P.n||s>0:s<0)posts.push([P,2.300,z+s*.150,.560])});
+  piers.forEach((z,i)=>{posts.push([P,tip-.100,z,.390,.270]);if(!P.dry)for(const s of [-1,1])if(i?i<P.n||s>0:s<0)posts.push([P,2.300,z+s*.150,.560])});
   for(const s of [-1,1])posts.push([P,back+.100,s*(half+.025),.560]);
   /* goods stacked on the quay */
-  const pile=new T3.Group(),shop=P.kind==='market';if(shop)for(const z of P.stalls=P.x>0?[-1.120,0,1.120]:[-.620,.700]){const a=stall(P.x>0);a.position.z=z;pile.add(a)}else if(P.kind!=='yard')P.goods=[...Array(Math.min(P.stock,28))].map((_,i)=>{const u=new T3.Object3D(),row=P.n>3?7:5,k=i%row,up=Math.floor(i/row);u.position.set([.030,-.040,.050,-.030,.020][k%5]+up*.050,up*(P.kind==='oil'?.500:P.kind==='banana'?CRATEUP*1.180:.300),(k-(row-1)/2)*.660);u.rotation.y=[.050,-.070,.040,.080,-.050][k%5];u.scale.setScalar(P.kind==='oil'?1.420:P.kind==='banana'?1.180:1.220);pile.add(u);return u});pile.position.set(P.goods?.800:1.180,DECK,0);o.add(pile);P.pile=pile;
+  const pile=new T3.Group(),shop=P.kind==='market';if(shop)for(const z of P.stalls=P.x>0?[-1.120,0,1.120]:[-.620,.700]){const a=stall(P.x>0);a.position.z=z;pile.add(a)}else if(P.kind!=='yard')P.goods=[...Array(Math.min(P.stock,28))].map((_,i)=>{const u=new T3.Object3D(),row=P.n>3?7:5,k=i%row,up=Math.floor(i/row);u.position.set([.030,-.040,.050,-.030,.020][k%5]+up*.050,up*(P.kind==='oil'?.500:P.kind==='banana'?CRATEUP*1.180:.300),(k-(row-1)/2)*.660);u.rotation.y=[.050,-.070,.040,.080,-.050][k%5];u.scale.setScalar(P.kind==='oil'?1.420:P.kind==='banana'?1.180:1.220);pile.add(u);return u});pile.position.set(P.goods?.800:P.dry?.840:1.180,DECK,0);o.add(pile);P.pile=pile;
   /* the island itself */
   const sh=shed();sh.position.set(-.150,.150,-.700);sh.userData.color.set(P.kind==='yard'?0x5d6f7a:!shop?0x3c7ea6:P.x>0?0xe3ab2f:0xb8482f);if(shop)sh.scale.setScalar(1.180);if(P.goods)o.add(sh);
   PALMS.push(...P.kind==="yard"?[{P,x:-1.000,z:.620,k:.700,ry:2.600},{P,x:-.050,z:1.080,k:.720,ry:1.700}]:[{P,x:-.560,z:.320,k:.860,ry:2.800},{P,x:.020,z:1.000,k:.760,ry:1.900}]);P.edge=edge;
   land.add(o);const at=(x,z)=>[P.x+x*Math.cos(P.turn)+z*Math.sin(P.turn),P.z-x*Math.sin(P.turn)+z*Math.cos(P.turn)];P.spot=at;
-  P.berths=P.rows.map(k=>{const q=at(BERTH,k*GAP);return{x:q[0],z:q[1],y:0,r:P.turn+PI}})});
+  P.berths=P.rows.map(k=>{const q=at(P.berth,k*P.gap);return{x:q[0],z:q[1],y:0,r:P.turn+PI}})});
 land.updateMatrixWorld(true);
 /* the striped cloth over each stall: tied down at the back, loose at the front, with a scalloped edge hanging from it. It feels the very same wind as the palms on its island */
 const cloth=(()=>{const n=24,p=[],uv=[],ix=[],w=[],quad=(rows,cols,at)=>{const o=p.length/3;for(let i=0;i<=rows;i++)for(let j=0;j<=cols;j++){const [x,y,z,free,u=.5]=at(i/rows,j/cols);p.push(x,y,z);uv.push(u,z+.5);w.push(free)}for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){const a=o+i*(cols+1)+j,b=a+cols+1;ix.push(a,a+1,b,b,a+1,b+1)}};

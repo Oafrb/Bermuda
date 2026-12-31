@@ -39,7 +39,7 @@ const gull0=part=>{const o=new T3.Group(),W=0xfffaf0,S=0xa9bac6,K=0x2a3440,Y=0xf
     for(const {root,mid,s} of wings)if(s<0){root.children[0].scale.x=-1;mid.children[0].scale.x=-1}
     o.add(part('body'),shut,legs,...wings.map(w=>w.side));o.scale.setScalar(.880);o.visible=false;scene.add(o);return{o,shut,legs,wings,n,spot:null,trip:null,rest:0,fright:-1,face:0,bank:0,w:[0,0,0,0,0,0]}});
 /* where a gull can land: [x, y, z] on something solid, a patch of open water, or the buoy */
-const PERCHES=(()=>{const list=[{buoy:1}];PORTS.forEach(P=>{const on=(x,y,z)=>{const q=P.spot(x,z);list.push({x:q[0],y,z:q[1]})};if(P.goods)on(-.150,1.310,-.700)});for(const [P,x,z,h] of posts)if(x===.800){const q=P.spot(x,z);list.push({x:q[0],y:h-.050,z:q[1]})}
+const PERCHES=(()=>{const list=[{buoy:1}];PORTS.forEach(P=>{const on=(x,y,z)=>{const q=P.spot(x,z);list.push({x:q[0],y,z:q[1]})};if(P.goods)on(-.150,1.310,-.700)});for(const [P,x,z,h] of posts)if(x<1){const q=P.spot(x,z);list.push({x:q[0],y:h-.050,z:q[1]})}
     const dry=list.length,line=LANE.flatMap(c=>c.line.filter((_,i)=>i%4===0));for(let x=-7;x<=7.010;x+=.700)for(let z=TOP+.700;z<=END-.300;z+=.700){const off=(a,b)=>Math.hypot(a-x,b-z);if(RESTS.every(q=>off(q.x,q.z)>q.r+.900)&&off(FLOAT.o.position.x,FLOAT.o.position.z)>1.300&&(!SLICK||((x-SLICK.x)/SLICK.rx)**2+((z-SLICK.z)/SLICK.rz)**2>1.500)&&line.every(q=>off(q[0],q[1])>1.150))list.push({x,y:0,z,wet:1})}return{dry:list.slice(0,dry),wet:list.slice(dry)}})();
 /* and, now and then, the bow of a ship lying still at sea; in dock the bow is under the quay. A gull there rides along with every nod of the hull */
 const BOW={'':[.740,.400],t:[.740,.380],f:[.800,.340],s:[.780,.290],w:[.860,.410]},DECKS=[...Array(12)].map((_,i)=>({boat:i,x:0,y:0,z:0})),

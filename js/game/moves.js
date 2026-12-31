@@ -25,13 +25,13 @@ async function raid(b){const corsair=raider(b.at),ev=net&&await net.next('raid')
   if(me)tell(whose(b.p),'',b.p);return won}
 function pop(v,t,kind='',dx=0){const q=seen(v),d=document.createElement('div');d.className='pop'+kind;d.append(roomily(()=>fit(rimmed(t,kind?20:25,'#ffc928',INK))));d.style.left=(kind?clamp(q.x+dx,48,innerWidth-48):q.x)+'px';d.style.top=q.y+'px';document.body.append(d);setTimeout(()=>d.remove(),kind?1900:1500)}
 async function sail(o){phase='busy';if(mine())tell(whose(G.turn),'',G.turn);clearGhosts();const b=o.b;let hops=0;clearTrail();chart([o],b.p);if(b.tank&&b.port!=null&&PORTS[b.port].kind==='yard')play('foghorn');else noise(b,0,b.p);if(!mine())await wait(260);picked=null;await descend(b);if(b.port==null)noise(b,2,0);
-  if(b.port!=null){b.port=null;b.prev=-1;await glide(b,{...pose(b),r:bearing(o.path[0],b.at)},mine()?1350:1100)}
+  if(b.port!=null){await letOut(b);b.port=null;b.prev=-1;await glide(b,{...pose(b),r:bearing(o.path[0],b.at)},mine()?1350:1100)}
   /* it only stops on the way if the pirates have it */
   const foe=rival(o),prize=quarry(o);let from=0;while(from<o.path.length){let to=from;if(b.hold.length&&!tough(b)){while(to<o.path.length-1&&!lairs().includes(o.path[to]))to++}else to=o.path.length-1;const leg=o.path.slice(from,to+1),done=to===o.path.length-1;
     await run(b,leg,{ms:(mine()?400:340)*gait(b).pace,pounce:done&&foe?models[foe.id]:null,port:done&&o.port!=null,on:i=>{b.prev=b.at;b.at=leg[i];(b.log??=[]).push(b.at);flat(haloG,lights,STEP[b.at],.036).scale.setScalar(.880);play('pop',hops);if(i<leg.length-1)noise(b,2,hops);const [map,w,h]=digit(++hops);count.material.map=map;count.material.needsUpdate=true;count.w=w;count.h=h;count.visible=true}});
     if(done&&foe)await crunch(b,foe);if(b.hold.length&&!tough(b)&&lairs().includes(b.at)){count.visible=false;if(await raid(b)){clearTrail();return win(b.p)}}from=to+1}
   if(o.port==null&&!foe)await wait(200);count.visible=false;
-  if(o.port!=null){b.port=o.port;b.slot=o.slot;b.last=o.port;b.prev=-1;b.log=[];hail(b);await glide(b,pose(b),mine()?1450:1200);play('bell');clearTrail();if(prize)await broadside(b,prize);if(await trade(b))return win(b.p)}
+  if(o.port!=null){b.port=o.port;b.slot=o.slot;b.last=o.port;b.prev=-1;b.log=[];hail(b);await glide(b,pose(b),mine()?1450:1200);play('bell');await shutIn(b);clearTrail();if(prize)await broadside(b,prize);if(await trade(b))return win(b.p)}
   else{if(prize)await broadside(b,prize);if(foe)await ram(b,foe)}
   if(b.port==null&&!b.deep&&watched(b.at))await nick(b);
   clearTrail();
