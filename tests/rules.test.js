@@ -117,6 +117,15 @@ for (const map of MAPS) test(map + ': solo and online play alike', async () => {
     }
   }
 });
+test('the police catch a ship on their step or one ahead of them, and not one behind', () => {
+  const page = open('night'), next = JSON.parse(page.inside('JSON.stringify(NEXT)')); let behind = 0;
+  next.forEach((ahead, at) => next.forEach((_, ship) => {
+    const cops = [{ at }], caught = at === ship || ahead.includes(ship); if (!caught && next[ship].includes(at)) behind++;
+    assert.equal(page.Referee.Go.prototype.watched.call({ G: { cops } }, ship), caught, `online, police on ${at}, ship on ${ship}`);
+    assert.equal(page.inside(`G.cops=${JSON.stringify(cops)};watched(${ship})`), caught, `solo, police on ${at}, ship on ${ship}`);
+  }));
+  assert.ok(behind, 'some steps should lie behind the police');
+});
 test('the fixed numbers are the same', () => {
   for (const map of MAPS) { const page = open(map); for (const k of ['CATCH', 'APART', 'FAN', 'GOAL', 'ROOM', 'SPURT', 'LEAN', 'TIER', 'DRAG', 'FEE', 'LOST', 'AWOL', 'RANSOM', 'SUNK', 'PRICE', 'PAY', 'POLICE', 'BEAT', 'TICKET', 'BOAT', 'MOST', 'SHARK', 'SCENT', 'FLEE', 'HEADINGS', 'TURNS', 'KIND', 'LEVELS']) assert.equal(page.inside(`JSON.stringify(${k})`), page.referee(`JSON.stringify(${k})`), `${k} on ${map}`); }
 });

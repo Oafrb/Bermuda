@@ -126,8 +126,8 @@ class Go {
   roomy(p, b) { const G = this.G; return BOAT > 0 && G.cash[b.p] >= BOAT && this.fleet(b.p).length < MOST && SLOTS(PORTS[p].n).filter(s => !G.boats.some(o => o !== b && o.port === p && o.slot === s)).length > 1; }
   /* the steps in the spotlights: a ship lying on one when the round ends is caught */
   glare() { return this.G.cops.flatMap(c => c.to); }
-  /* the police see as far as the next step on every side: a ship that ends its sail there, or right on top of them, is caught at once */
-  watched(at) { return this.G.cops.some(c => !c.gone && (c.at === at || NEXT[c.at].includes(at) || NEXT[at].includes(c.at))); }
+  /* the police look ahead: a ship that ends its sail on top of them, or on a step they could sail to next, is caught at once. The step behind them is safe */
+  watched(at) { return this.G.cops.some(c => !c.gone && (c.at === at || NEXT[c.at].includes(at))); }
   /* a hunted ship is taken at the end of its owner's go if a shark is still this close behind it */
   doomed(b, at) { return this.G.sharks.some(s => s.prey === b.id && s.at >= 0 && FAR[s.at][at] <= FLEE); }
   /* where the pirates are, and where they go next */
@@ -403,8 +403,8 @@ const whole = (v, most) => Number.isInteger(v) && v >= 0 && v <= most;
 
 class Room {
   /* r is what gets saved: seats [{who:'human'|'bot'|'open'|'off', key}], phase, snap, tape, count, due, used */
-  constructor(r, save) { this.r = r; r.paint ??= [0, 1, 2, 3]; r.level ??= 1; r.wear ??= [0, 0, 0, 0]; if (r.v !== 23) { r.v = 23; r.tape = []; r.map ??= 'bermuda'; const G = r.snap; if (G) { G.map = r.map; G.aim ??= []; G.cops ??= []; G.sharks ??= Array.from({ length: SHARK }, () => ({ at: -1, prey: -1 })); delete G.shark; G.hold ??= [0, 0, 0]; G.level ??= 1; G.round ??= 1; G.sold ??= [[], [], [], []]; G.lost ??= [0, 0, 0, 0]; G.swept ??= [0, 0, 0, 0]; G.boom ??= [null, null, null, null]; G.anchor ??= [0, 0, 0, 0]; if (!Array.isArray(G.pirate)) G.pirate = [G.pirate || 0]; } } this.save = save; this.go = null; this.lines = new Map(); this.knock = new Set(); this.absent = new Set(); this.last = Date.now(); this.timer = setInterval(() => this.tick(), 1000); }
-  static async fresh(key) { return { v: 23, map: M.id, phase: 'lobby', seats: [{ who: 'human', key: await digest(key) }, { who: 'open' }, { who: 'open' }, { who: 'off' }], snap: null, tape: [], count: 0, due: null, used: Date.now() }; }
+  constructor(r, save) { this.r = r; r.paint ??= [0, 1, 2, 3]; r.level ??= 1; r.wear ??= [0, 0, 0, 0]; if (r.v !== 24) { r.v = 24; r.tape = []; r.map ??= 'bermuda'; const G = r.snap; if (G) { G.map = r.map; G.aim ??= []; G.cops ??= []; G.sharks ??= Array.from({ length: SHARK }, () => ({ at: -1, prey: -1 })); delete G.shark; G.hold ??= [0, 0, 0]; G.level ??= 1; G.round ??= 1; G.sold ??= [[], [], [], []]; G.lost ??= [0, 0, 0, 0]; G.swept ??= [0, 0, 0, 0]; G.boom ??= [null, null, null, null]; G.anchor ??= [0, 0, 0, 0]; if (!Array.isArray(G.pirate)) G.pirate = [G.pirate || 0]; } } this.save = save; this.go = null; this.lines = new Map(); this.knock = new Set(); this.absent = new Set(); this.last = Date.now(); this.timer = setInterval(() => this.tick(), 1000); }
+  static async fresh(key) { return { v: 24, map: M.id, phase: 'lobby', seats: [{ who: 'human', key: await digest(key) }, { who: 'open' }, { who: 'open' }, { who: 'off' }], snap: null, tape: [], count: 0, due: null, used: Date.now() }; }
 
   /* ---- the door: a first message is either the key to a seat or a request to join ---- */
   async admit(line, text) { this.knock.add(line); try { await this.check(line, text); } finally { this.knock.delete(line); } }
@@ -505,7 +505,7 @@ class Room {
 
   /* ---- telling phones ---- */
   present() { const on = [false, false, false, false]; for (const at of this.lines.values()) on[at.seat] = true; return on; }
-  view(seat, bare) { const r = this.r; return { t: 'state', v: 23, map: M.id, paint: r.paint, wear: r.wear, level: r.level, you: seat, host: 0, phase: r.phase, who: r.seats.map(s => s.who), on: this.present(), snap: r.snap, i: r.count - (bare ? 0 : r.tape.length), tape: bare ? [] : r.tape }; }
+  view(seat, bare) { const r = this.r; return { t: 'state', v: 24, map: M.id, paint: r.paint, wear: r.wear, level: r.level, you: seat, host: 0, phase: r.phase, who: r.seats.map(s => s.who), on: this.present(), snap: r.snap, i: r.count - (bare ? 0 : r.tape.length), tape: bare ? [] : r.tape }; }
   tellLobby() { this.cast(p => this.view(p)); }
   here() { this.cast(() => ({ t: 'here', on: this.present(), host: 0, who: this.r.seats.map(s => s.who) })); }
   cast(make) { for (const [l, at] of [...this.lines]) l.say(make(at.seat)); }
