@@ -51,7 +51,7 @@ Some strict office or school networks block direct links.
 - `js/lib/`: three.js and PeerJS, for 3D drawing and linking phones, both open source (notices in `third-party-licenses/`)
 - `images/`: artwork and icons
 - `audio/music.mp3`: the background music, "Caribbean Beach" by Music_For_Videos from Pixabay (see `third-party-licenses/music.txt`), cut to loop without a gap. If you replace it, change `TURN` and `ROUND` in `js/game/sound.js` to match
-- `fonts/`: Bermuda Fell, a lightly changed IM Fell DW Pica Italic by Igino Marini, under the SIL Open Font License (see `fonts/OFL.txt`)
+- `fonts/`: Lilita One by Juan Montoreano, and for the names on the map screen a modified IM Fell by Igino Marini, both under the SIL Open Font License (see `fonts/OFL.txt` and `fonts/BermudaFell-OFL.txt`)
 - `tests/`: checks that solo and online games follow the same rules, and that every file is where the page expects it
 - `tools/stamp.js`: run it after any change in `js/` or `css/` (see below)
 
@@ -61,7 +61,7 @@ Some strict office or school networks block direct links.
 | --- | --- |
 | `setup.js` | The numbers of the game (prices, fees, distances), its state, saving |
 | `sound.js` | Every sound, and the music |
-| `paper.js` | Torn paper, lettering, score strip, the first screen |
+| `paper.js` | Buttons, panels, lettering, score strip, the menu on the first screen |
 | `view.js` | The lanes and their steps, the renderer and its screen effects |
 | `water.js` | The sea, and the lanes drawn on it |
 | `models.js` | Helpers for building models, and small ones: cargo, palms, huts |
@@ -81,10 +81,12 @@ Some strict office or school networks block direct links.
 | `moves.js` | Sailing, robbing a ship, the storm's moves, cards |
 | `bots.js` | How a computer player decides |
 | `lesson.js` | What the tutorial says |
+| `home.js` | The island behind the first screen |
 | `screen.js` | Fitting the board to the screen, each frame, the guide |
 | `touch.js` | Taps and buttons, choosing paint and dice, leaving and resuming |
 | `drydock.js` | The dry dock at the shipyard: afloat in the harbour, with stilts under the ship, a crane and its swinging lamp, and the camera that goes round it all |
 | `shipyard.js` | The shipyard in the menu: flags, stickers, spending stars |
+| `parchment.js` | The old paper look of the map screen |
 | `charts.js` | Choosing a map, setting up a new game |
 | `saves.js` | The three saves on the first screen: opening, starting, deleting |
 | `online.js` | Playing with friends |
