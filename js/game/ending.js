@@ -3,12 +3,14 @@
 const earned=p=>!G.swept[p]&&G.round<TURNS?3:G.swept[p]<=1?2:1;
 /* the best score on each map. Maps won before there were stars count for one, and the tutorial for none */
 const stars=()=>{const s=read('bermuda-stars'),out={};for(const M of MAPS)if(!M.lesson){const n=[1,2,3].includes(s?.[M.id])?s[M.id]:wins().includes(M.id)?1:0;if(n)out[M.id]=n}return out},award=(id,n)=>{const s=stars();if(n>(s[id]||0)||!read('bermuda-stars'))write('bermuda-stars',{...s,[id]:Math.max(n,s[id]||0)})};
+/* all the stars won, spent or not: they open the ships in the shipyard */
+const starSum=()=>Object.values(stars()).reduce((a,b)=>a+b,0);
 /* one star, x and y its middle, k how many dots to each of its own */
 function pip(g,x,y,k,on){const put=(c,o,q)=>{g.fillStyle=c;STAR.forEach((l,j)=>[...l].forEach((v,i)=>{if(v!=='.')g.fillRect(x+(i-4.5)*k-o,y+(j-4.5)*k-o,k+q,k+q)}))};put(INK,1,2);put(on?'#ffc91f':'#c9ab72',0,0);if(on){g.fillStyle='#fff0a8';g.fillRect(x-k*.5,y-k*2.5,k,k);g.fillRect(x-k*1.5,y-k*.5,k,k)}}
 const COIN=['..kkkk..','.kyyggk.','kywyyggk','kyyggygk','kyyggygk','kyyyyggk','.kyyggk.','..kkkk..'],MINT={k:'#5a3208',y:'#ffd238',g:'#e09a1c',w:'#fff7cf'};
 let showing=0;const endWin=()=>{showing++;$('#win').hidden=true;$('#win').replaceChildren()},NTH=['','1st','2nd','3rd','4th'];
 /* p won, or nobody if it is below 0. With fresh the takings are counted up first; without, as on coming back to a finished game, it is all there at once */
-function finale(p,{fresh,got=0,news}={}){const run=++showing,box=$('#win'),mineToo=p<0||G.seats[p]!=='cpu',host=!net||net.boss(),make=(tag,cls)=>{const d=document.createElement(tag);if(cls)d.className=cls;return d},card=make('div'),h=make('h2'),side=make('div','after'),say=p<0?'A draw!':who(p)==='You'?'You win!':who(p)+' wins!',title=t=>{h.setAttribute('aria-label',t);h.replaceChildren(heading(t,30))};
+function finale(p,{fresh,got=0,news,opens=[]}={}){const run=++showing,box=$('#win'),mineToo=p<0||G.seats[p]!=='cpu',host=!net||net.boss(),make=(tag,cls)=>{const d=document.createElement(tag);if(cls)d.className=cls;return d},card=make('div'),h=make('h2'),side=make('div','after'),say=p<0?'A draw!':who(p)==='You'?'You win!':who(p)+' wins!',title=t=>{h.setAttribute('aria-label',t);h.replaceChildren(heading(t,30))};
   let crew=seated();const place=q=>1+crew.filter(o=>G.cash[o]>G.cash[q]).length,most=Math.max(...crew.map(q=>G.sold[q].length)),
     u=grain(),W=Math.floor((Math.min(innerWidth-30,innerWidth>innerHeight&&innerHeight<480?innerWidth*.5:380)-44)/u),ROW=53,c=fine(W,crew.length*ROW),g=c.getContext('2d'),
     /* the ships of each fleet, taken with the same camera as every other likeness */
@@ -26,6 +28,7 @@ function finale(p,{fresh,got=0,news}={}){const run=++showing,box=$('#win'),mineT
       if(got<3){const t=make('p','small');t.textContent=`3 stars: win in under ${TURNS} turns and lose no ship to a storm.`;side.append(t)}}
     const worst=Math.max(...crew.map(q=>G.lost[q]));if(worst){const d=make('p','shoddy'),who1=crew.filter(q=>G.lost[q]===worst),k=fine(40,28),q=k.getContext('2d'),pic=shoot(['end',coat(TINT[who1[0]]),'',0].join(),ship(TINT[who1[0]],[]),46,29,2.06);q.save();q.translate(20,17);q.rotate(.55);q.drawImage(pic,-22,-15);q.restore();q.fillStyle='#2f6fdc';for(let x=0;x<40;x++)q.fillRect(x,21+Math.round(1.4*Math.sin(x*.7)),1,8);const t=make('span');t.textContent=`Shoddy Sailor: ${who1.map(who).join(' and ')}, ${worst} ship${worst>1?'s':''} lost`;d.append(fit(k),t);side.append(d)}
     if(LESSON&&!net){const q=make('p','small');q.textContent='That is all there is to it. Pick a map and set sail.';side.append(q)}
+    if(opens.length){const q=make('p');q.textContent=`${opens.join(' and ')} unlocked! Buy ${opens.length>1?'them':'it'} at a shipyard on the map.`;side.append(q)}
     if(news){const q=make('p');q.textContent='New map unlocked!';side.append(q)}else if(!host){const q=make('p');q.textContent='Waiting for a retry';side.append(q)}
     const row=make('div','row');for(const [id,t] of [...host?[['retry','Retry']]:[],['menu',net?'Menu':'Maps']]){const b=make('button');b.id=id;b.textContent=t;if(id==='retry')b.className='go';row.append(b)}side.append(row);
     if(fresh){play(mineToo||!G.seats.includes('you')?'win':'lose');if(mineToo)shower(box,card)}};
