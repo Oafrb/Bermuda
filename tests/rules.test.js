@@ -56,7 +56,7 @@ const SEAT = { human: 'you', bot: 'cpu', off: 'off' }, near = v => Math.round(v 
 /* everything in a position that the rules look at */
 const position = G => ({
   turn: G.turn, first: G.first, over: G.over ?? null, last: G.last ?? null, level: G.level, round: G.round, sold: G.sold.map(l => l.map(s => [...s])), lost: [...G.lost], swept: [...G.swept], boom: [...G.boom], anchor: [...G.anchor], wet: G.wet, cash: [...G.cash], stock: [...G.stock], hold: [...G.hold], pirate: [...G.pirate], aim: [...G.aim], cops: G.cops.map(c => ({ at: c.at, to: [...c.to], gone: c.gone || 0, fresh: !!c.fresh })), sharks: G.sharks.map(s => ({ at: s.at, prey: s.prey })), storms: [G.tri, ...G.more].map(q => [...q].map(near)),
-  boats: G.boats.map(b => ({ id: b.id, p: b.p, n: b.n, at: b.at, port: b.port ?? null, slot: b.port == null ? null : b.slot, last: b.last, hold: [...b.hold], tank: !!b.tank, fast: !!b.fast, sub: !!b.sub, war: !!b.war, gone: b.gone || 0, sunk: !!b.sunk, fresh: !!b.fresh })),
+  boats: G.boats.map(b => ({ id: b.id, p: b.p, n: b.n, at: b.at, port: b.port ?? null, slot: b.port == null ? null : b.slot, last: b.last, hold: [...b.hold], tank: !!b.tank, fast: !!b.fast, sub: !!b.sub, deep: !!b.deep, war: !!b.war, gone: b.gone || 0, sunk: !!b.sunk, fresh: !!b.fresh })),
 });
 /* let everything under way finish; a card with one button only tells the player something, so press it */
 const settle = async page => { do await new Promise(done => setImmediate(done)); while (page.told() && (page.inside('answer(0)'), true)); };
@@ -112,18 +112,18 @@ for (const map of MAPS) test(map + ': solo and online play alike', async () => {
       const was = G; G = done.G; for (const t of done.tape) seen[t.k] = (seen[t.k] || 0) + 1;
       if (was.anchor.some((a, p) => a && !G.anchor[p])) seen['held by an anchor'] = 1; if (was.boom.some((k, p) => k && !G.boom[p])) seen['sold for double'] = 1; if (G.over !== null && G.round > 50) seen['out of turns'] = 1; if (G.level === 2 && was.seats[was.turn] === 'bot') seen['a deadly bot'] = 1;
       if (done.tape.some(t => t.k === 'shark' && t.now.some(s => s.bite >= 0))) seen['sunk by the shark'] = 1;
-      if (was.cops.some((c, i) => !c.gone && G.cops[i].gone)) seen['police lost'] = 1; if (G.boats.length > was.boats.length) seen['new ship'] = 1; for (const k of ['sub', 'war']) if (G.boats.some(b => b[k])) seen[k] = 1;
+      if (was.cops.some((c, i) => !c.gone && G.cops[i].gone)) seen['police lost'] = 1; if (G.boats.length > was.boats.length) seen['new ship'] = 1; for (const k of ['sub', 'war']) if (G.boats.some(b => b[k])) seen[k] = 1; if (was.boats.some((b, i) => b.deep && b.port == null && G.boats[i].sub)) seen['under water'] = 1;
       if (was.cops.length && G.turn !== G.first && was.boats.some((b, i) => b.p === was.turn && b.hold.length && !G.boats[i].gone && G.boats[i].port != null) && was.stock[0] < G.stock[0]) seen['caught beside the police'] = 1;
     }
   }
 });
 test('the fixed numbers are the same', () => {
-  for (const map of MAPS) { const page = open(map); for (const k of ['CATCH', 'APART', 'FAN', 'GOAL', 'ROOM', 'SPURT', 'KNOT', 'LEAN', 'TIER', 'DRAG', 'FEE', 'LOST', 'AWOL', 'RANSOM', 'SUNK', 'PRICE', 'PAY', 'POLICE', 'BEAT', 'TICKET', 'BOAT', 'MOST', 'SHARK', 'SCENT', 'FLEE', 'HEADINGS', 'TURNS', 'KIND', 'LEVELS']) assert.equal(page.inside(`JSON.stringify(${k})`), page.referee(`JSON.stringify(${k})`), `${k} on ${map}`); }
+  for (const map of MAPS) { const page = open(map); for (const k of ['CATCH', 'APART', 'FAN', 'GOAL', 'ROOM', 'SPURT', 'LEAN', 'TIER', 'DRAG', 'FEE', 'LOST', 'AWOL', 'RANSOM', 'SUNK', 'PRICE', 'PAY', 'POLICE', 'BEAT', 'TICKET', 'BOAT', 'MOST', 'SHARK', 'SCENT', 'FLEE', 'HEADINGS', 'TURNS', 'KIND', 'LEVELS']) assert.equal(page.inside(`JSON.stringify(${k})`), page.referee(`JSON.stringify(${k})`), `${k} on ${map}`); }
 });
 test('a storm keeps a ship for one go where players start with one ship, and for five elsewhere', () => {
   for (const map of MAPS) { const page = open(map); assert.equal(page.inside('LOST'), ['mayhem', 'night', 'lesson'].includes(map) ? 1 : 5, map); assert.equal(page.inside('AWOL'), 5, map); }
 });
-test('those games had everything in them', () => { for (const k of ['die', 'sail', 'aim', 'wind', 'luck', 'raid', 'offer', 'mood', 'yard', 'rocks', 'beam', 'caught', 'caught beside the police', 'police lost', 'new ship', 'sub', 'war', 'fired on', 'held by an anchor', 'sold for double', 'out of turns', 'a deadly bot', 'shark', 'sunk by the shark']) assert.ok(seen[k], 'nothing of this kind happened: ' + k); });
+test('those games had everything in them', () => { for (const k of ['die', 'sail', 'aim', 'wind', 'luck', 'raid', 'offer', 'mood', 'yard', 'rocks', 'beam', 'caught', 'caught beside the police', 'police lost', 'new ship', 'sub', 'war', 'under water', 'fired on', 'held by an anchor', 'sold for double', 'out of turns', 'a deadly bot', 'shark', 'sunk by the shark']) assert.ok(seen[k], 'nothing of this kind happened: ' + k); });
 test('the shipyard costs what the maps can earn, and both sides know as many colours', () => {
   const page = open('bermuda'), all = JSON.parse(page.inside('JSON.stringify(WARES)')); assert.equal(Object.values(all).flat().reduce((t, w) => t + w[1], 0), 3 * MAPS.filter(m => m !== 'lesson').length);
   assert.equal(page.inside('PAINTS.length'), page.referee('PAINTS')); assert.deepEqual([all.f.length, all.s.length], [7, 7], 'an outfit is written as seven times the flag and the sticker');

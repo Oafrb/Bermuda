@@ -12,7 +12,7 @@ async function plunder(){for(const b of G.boats)if(!b.gone&&!tough(b)&&b.port==n
 /* the volcano goes off: a rock for every step that has been glowing. A ship there loses its cargo and is thrown back to port. Then, more often than not, new steps begin to glow */
 const boulder=new T3.IcosahedronGeometry(.300,0);
 async function erupt(){if(G.aim.length){fire.wild=1;play('erupt');await tween(700,t=>{scene.position.set(.070*Math.sin(clock*70)*(1-t),0,.070*Math.cos(clock*63)*(1-t))});scene.position.set(0,0,0);
-    const hit=G.boats.filter(b=>!b.gone&&b.port==null&&G.aim.includes(b.at)),fly=async(at,k)=>{await wait(k*170);const s=new T3.Mesh(boulder,new T3.MeshBasicMaterial({color:0x2a1716})),glow=new T3.Mesh(boulder,new T3.MeshBasicMaterial({color:0xff7a1c,side:T3.BackSide})),q=STEP[at],a=V(HILL.x,1.900,HILL.z),l=Math.hypot(q.x-a.x,q.z-a.z);glow.scale.setScalar(1.400);s.add(glow);launch(s);play('hurl');await tween(700+l*28,t=>{s.position.set(a.x+(q.x-a.x)*t,a.y*(1-t)+Math.sin(t*PI)*(2.600+l*.120)+.150*t,a.z+(q.z-a.z)*t);s.rotation.set(t*9,t*7,0);s.scale.setScalar(.700+.700*Math.sin(t*PI))});land1(s);s.material.dispose();glow.material.dispose();splash(q,.850);play('crash');const m=EMBERS[k];if(m)m.visible=false;
+    const hit=G.boats.filter(b=>!b.gone&&!b.deep&&b.port==null&&G.aim.includes(b.at)),fly=async(at,k)=>{await wait(k*170);const s=new T3.Mesh(boulder,new T3.MeshBasicMaterial({color:0x2a1716})),glow=new T3.Mesh(boulder,new T3.MeshBasicMaterial({color:0xff7a1c,side:T3.BackSide})),q=STEP[at],a=V(HILL.x,1.900,HILL.z),l=Math.hypot(q.x-a.x,q.z-a.z);glow.scale.setScalar(1.400);s.add(glow);launch(s);play('hurl');await tween(700+l*28,t=>{s.position.set(a.x+(q.x-a.x)*t,a.y*(1-t)+Math.sin(t*PI)*(2.600+l*.120)+.150*t,a.z+(q.z-a.z)*t);s.rotation.set(t*9,t*7,0);s.scale.setScalar(.700+.700*Math.sin(t*PI))});land1(s);s.material.dispose();glow.material.dispose();splash(q,.850);play('crash');const m=EMBERS[k];if(m)m.visible=false;
       const b=hit.find(b=>b.at===at);if(b)await tween(260,t=>models[b.id].rotation.z=.500*Math.sin(t*PI*2)*(1-t))};
     await Promise.all(G.aim.map(fly));for(const b of hit){b.hold=[];stow(b);chips();await sendHome(b)}
     tween(1500,t=>fire.wild=1-t)}
@@ -26,7 +26,7 @@ let beams=()=>{const ends=new Set();return G.cops.map(c=>{if(c.gone)return[];con
 async function patrol(){const seen=new Set(),live=G.cops.filter(c=>!c.gone&&c.to.length);if(!live.length)return;tell('The police move');play('creep');
   for(let j=0;j<BEAT;j++){let any=false;for(const c of live)if(j<c.to.length&&!c.halt){if(shut(c.to[j]))c.halt=true;else{seen.add(c.at=c.to[j]);any=true}}if(any)await wait(300)}
   for(const c of G.cops){delete c.halt;c.to=[]}
-  for(const b of G.boats)if(!b.gone&&!b.sub&&b.port==null&&seen.has(b.at))await nick(b);}
+  for(const b of G.boats)if(!b.gone&&!b.deep&&b.port==null&&seen.has(b.at))await nick(b);}
 /* a caught ship loses its cargo and goes back to port, and its owner pays the fine if they can. What the police seize goes back to the warehouse it came from */
 async function nick(b){const you=who(b.p)==='You',m=models[b.id],at=V(0,0,0),had=b.hold.length;m.cargo.getWorldPosition(at);play('siren');shout(you?'The police have you!':`The police catch ${who(b.p)}`);await tween(700,t=>m.rotation.z=.260*Math.sin(t*PI*4)*(1-t));
     for(const k of b.hold)G.stock[PORTS.findIndex(P=>P.kind===k)]++;b.hold=[];stow(b);shelves();if(had)splash(m.position,.350,{by:m});const pays=G.cash[b.p]>=TICKET;if(pays){G.cash[b.p]-=TICKET;pop(at,'-$'+TICKET)}play(pays?'fee':'drop');chips();shout(you?`Back to port${pays?`, and a $${TICKET} fine`:''}`:`${who(b.p)} goes back to port`);await wait(900);await sendHome(b);chips();shout('')}
@@ -42,7 +42,7 @@ async function pass(){const free=[0,1,2].filter(i=>!G.hold[i]);G.hold=G.hold.map
   else if(n===G.first&&free[0]===0){await wait(260);await fly([[0,...await drift()]])}await surface();if(spent())return finish('The cargo has run out');
   if(G.last==null){if(!G.stock.some(n=>n>0)){G.last=s.length*10;play('bell');shout('Ports empty: ten goes each');await wait(1900)}}else if(--G.last<=0)return finish('Time is up');else if(G.last===s.length){play('bell');shout('Last go each');await wait(1500)}
   if(n===G.first&&++G.round>TURNS)return finish(`${TURNS} turns are up`);if(n===G.first&&G.last==null&&(G.round===TURNS||G.round===TURNS-4)){play('bell');shout(G.round===TURNS?'Last turn each':'Five turns left');await wait(1500)}
-  if(POLICE&&n===G.first)await watch();if(net)return net.turn();G.turn=n;begin()}
+  if(POLICE&&n===G.first)await watch();{const was=fleet(n).map(b=>b.deep);dive(n);const moved=fleet(n).filter((b,i)=>b.port==null&&b.deep!==was[i]);for(const b of moved)splash(pose(b),.300,{by:models[b.id]});if(moved.length)play('drop')}if(net)return net.turn();G.turn=n;begin()}
 /* nothing left ashore or afloat: whoever has most money wins */
 const spent=()=>!G.stock.some(n=>n>0)&&!G.boats.some(b=>b.hold.length);
 async function finish(why){shout(why);await wait(1800);const top=Math.max(...seated().map(p=>G.cash[p])),best=seated().filter(p=>G.cash[p]===top);win(best.length>1?-1:best[0])}

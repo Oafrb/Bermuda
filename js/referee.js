@@ -47,7 +47,7 @@ const FAR = M.shark ? STEP.map((_, i) => reach(i)) : [];
 const MAP = { STEP, NEXT, PORTS, MARK, LOOP, LONG };
 
 /* ---------- fixed numbers ---------- */
-const CATCH = 2.05, APART = 6, GOAL = M.goal, ROOM = 2, SPURT = 2, KNOT = 1, DRAG = 2, FEE = M.fee || 10, /* how many goes a storm keeps a ship: just the one where each player starts with a single ship; and how many rounds it keeps the police */ LOST = M.fleet.length > 1 ? 5 : 1, AWOL = 5, RANSOM = 5, SUNK = 3, BOTTANK = .3, PRICE = { oil: 10, banana: 2, coffee: 3, sugar: 20 }, POLICE = M.police || 0, BEAT = M.beat || 0, TICKET = 5, BOAT = M.boat || 0, MOST = 3, /* how many great whites; how far ahead one can smell a ship; and how many steps a hunted ship has to put behind it to be left alone */ SHARK = M.shark || 0, SCENT = 7, FLEE = 4;
+const CATCH = 2.05, APART = 6, GOAL = M.goal, ROOM = 2, SPURT = 2, DRAG = 2, FEE = M.fee || 10, /* how many goes a storm keeps a ship: just the one where each player starts with a single ship; and how many rounds it keeps the police */ LOST = M.fleet.length > 1 ? 5 : 1, AWOL = 5, RANSOM = 5, SUNK = 3, BOTTANK = .3, PRICE = { oil: 10, banana: 2, coffee: 3, sugar: 20 }, POLICE = M.police || 0, BEAT = M.beat || 0, TICKET = 5, BOAT = M.boat || 0, MOST = 3, /* how many great whites; how far ahead one can smell a ship; and how many steps a hunted ship has to put behind it to be left alone */ SHARK = M.shark || 0, SCENT = 7, FLEE = 4;
 const PAINTS = 14; /* how many colours there are to choose from, as in js/game/setup.js */
 const TURNS = M.turns || 50; /* a game is over when everyone has had this many turns */
 /* the chance cards: a sum of money, or a buyer who pays double for the next load of one cargo, or an anchor that holds one ship in one storm. Someone far behind is a little likelier to draw the ones with money in them */
@@ -59,7 +59,7 @@ const edge = (G, b) => LEVELS[G.seats[b.p] === 'bot' ? G.level : 1];
 const LEAN = 1;
 const PAY = { oil: PRICE.oil / 2.5, banana: PRICE.banana / 2.5, coffee: PRICE.coffee / 2.5, sugar: PRICE.sugar / 2.5 };
 const worth = b => b.hold.reduce((t, k) => t + PAY[k], 0), dear = b => [...b.hold].sort((x, y) => PAY[y] - PAY[x]), finest = b => dear(b)[0], drop = (b, k) => b.hold.splice(b.hold.indexOf(k), 1);
-const cap = b => b.tank ? ROOM * 2 : b.war ? ROOM + 1 : ROOM, /* how many it loads at one call, and how many it can seize from another ship */ take = (b, G) => b.tank || b.war ? cap(b) : !plain(b) || M.fill || edge(G, b).full ? ROOM : 1, seize = b => b.tank || b.war ? cap(b) : M.fill ? ROOM : 1, /* a speedster sails further than it rolled, the last two ships in the yard's tree a step further, a heavy tanker less far, but always a step */ pace = (b, n, G) => Math.max(1, n + edge(G, b).extra + (b.fast ? SPURT : tough(b) ? KNOT : 0) - (b.tank ? DRAG : 0)), plain = b => !b.tank && !b.fast && !b.sub && !b.war, /* pirates, sharks and a battleship's guns do nothing to these */ tough = b => !!(b.sub || b.war), haul = (b, n) => dear(b).slice(0, Math.max(0, n));
+const cap = b => b.tank ? ROOM * 2 : b.sub || b.war ? ROOM + 1 : ROOM, /* how many it loads at one call, and how many it can seize from another ship */ take = (b, G) => b.tank || b.sub || b.war ? cap(b) : b.fast || M.fill || edge(G, b).full ? ROOM : 1, seize = b => b.tank || b.sub || b.war ? cap(b) : M.fill ? ROOM : 1, /* a speedster sails further than it rolled, a heavy tanker less far, but always a step */ pace = (b, n, G) => Math.max(1, n + edge(G, b).extra + (b.fast ? SPURT : 0) - (b.tank ? DRAG : 0)), plain = b => !b.tank && !b.fast && !b.sub && !b.war, /* a submarine spends every other go of its owner's under water, where nothing at all can touch it: deep is set while it does. Robbers, pirates, sharks and guns can do nothing to a battleship either */ tough = b => !!(b.deep || b.war), haul = (b, n) => dear(b).slice(0, Math.max(0, n));
 /* the shipyard's tree, in the order its ships are unlocked, with the answer that asks for each. The bots know as many as the map says; the people, whatever stars they have, know them all, so that nobody starts ahead */
 const TIER = M.tier || 0, TREE = [['tank', 0], ['fast', 1], ['sub', 4], ['war', 5]], known = (G, p) => G.seats[p] === 'bot' ? TIER : TREE.length;
 /* what the yard can still do to a ship: anything known to a plain one, and at some yards the other of the first two jobs as well */
@@ -144,9 +144,9 @@ class Go {
     const walk = (at, path, used, inside) => {
       for (const x of NEXT[at]) {
         const way = [...path, x], p = PORTAT.get(x), spent = used + (MARK.get(x) === 'o' ? 2 : 1);
-        const wall = this.shut(x) && !b.sub; if (wall && !inside || p !== undefined && this.berth(p, b) === undefined) { queue(path); continue; }
+        const wall = this.shut(x) && !b.deep; if (wall && !inside || p !== undefined && this.berth(p, b) === undefined) { queue(path); continue; }
         if (p !== undefined && this.useful(p, b)) { keep('p' + p, { path: way, port: p, slot: this.berth(p, b) }); if (spent >= n) continue; }
-        if (spent < n) walk(x, way, spent, wall); else if (on(x)?.p === b.p || on(x)?.war) queue(path); else keep('s' + x, { path: way, port: null });
+        if (spent < n) walk(x, way, spent, wall); else if (on(x)?.p === b.p || on(x) && tough(on(x))) queue(path); else keep('s' + x, { path: way, port: null });
       }
     };
     /* a ship that its anchor held may sail out of the storm it is lying in */ walk(b.at, [], 0, b.port == null && this.shut(b.at)); return [...out.values()];
@@ -178,7 +178,7 @@ class Go {
     const R = this.R, all = this.cones(i)[k]; if (!all.length) { const [x, z] = this.eye(i); return { x, z }; }
     const d = 3.5 + R.coin() * 6.5, by = q => Math.abs(q[2] - d), near = all.filter(q => by(q) < 1), q = near.length ? near[R.rnd(near.length)] : all.reduce((m, q) => by(q) < by(m) ? q : m); return { x: q[0], z: q[1] };
   }
-  lit(b, x, z) { return !b.gone && !b.sub && b.port == null && Math.hypot(STEP[b.at].x - x, STEP[b.at].z - z) < CATCH; }
+  lit(b, x, z) { return !b.gone && !b.deep && b.port == null && Math.hypot(STEP[b.at].x - x, STEP[b.at].z - z) < CATCH; }
 
   /* ---- a go from start to finish ---- */
   *play() {
@@ -193,7 +193,7 @@ class Go {
     b.port = null;
     for (const at of o.path) { b.at = at; if (b.hold.length && !tough(b) && this.lairs().includes(at) && (yield* this.raid(b))) return this.end(b.p); }
     if (o.port != null) { b.port = o.port; b.slot = o.slot; b.last = o.port; if (shot) this.fire(shot); if (yield* this.trade(b)) return this.end(b.p); }
-    else { if (shot) this.fire(shot); const foe = this.rival(o); if (foe) this.ram(b, foe); if (!b.sub && this.watched(b.at)) this.nick(b); }
+    else { if (shot) this.fire(shot); const foe = this.rival(o); if (foe) this.ram(b, foe); if (!b.deep && this.watched(b.at)) this.nick(b); }
     const mark = b.port == null ? MARK.get(b.at) : null;
     if (mark === 'c') { const it = this.mark('luck', () => this.draw(b.p)), n = LUCK[it.i]; if (n === 'boom') G.boom[b.p] = it.good; else if (n === 'anchor') G.anchor[b.p] = 1; else { G.cash[b.p] = Math.max(0, G.cash[b.p] + n); if (G.cash[b.p] >= GOAL) return this.end(b.p); } }
     else if (mark === 'm') this.monsoon();
@@ -242,7 +242,7 @@ class Go {
   patrol() {
     const G = this.G, seen = new Set();
     for (const c of G.cops) if (!c.gone) { for (const x of c.to) { if (this.shut(x)) break; seen.add(c.at = x); } c.to = []; }
-    for (const b of G.boats) if (!b.gone && !b.sub && b.port == null && seen.has(b.at)) this.nick(b);
+    for (const b of G.boats) if (!b.gone && !b.deep && b.port == null && seen.has(b.at)) this.nick(b);
   }
   /* a caught ship loses its cargo and goes back to port, and its owner pays the fine if they can. What the police seize goes back to the warehouse it came from */
   nick(b) { const G = this.G; for (const k of b.hold) G.stock[PORTS.findIndex(P => P.kind === k)]++; b.hold = []; if (G.cash[b.p] >= TICKET) G.cash[b.p] -= TICKET; this.moor(b); }
@@ -339,11 +339,11 @@ class Go {
     if (!some && !G.boats.some(b => b.hold.length)) return this.finish();
     if (G.last == null) { if (!some) G.last = s.length * 10; } else if (--G.last <= 0) return this.finish();
     if (n === G.first && ++G.round > TURNS) return this.finish();
-    if (POLICE && n === G.first) this.watch(); G.turn = n;
+    if (POLICE && n === G.first) this.watch(); /* as a player's go comes round, its submarines go under or come up */ for (const b of this.fleet(n)) if (b.sub && !b.gone) b.deep = !b.deep; G.turn = n;
   }
   /* the volcano: rocks land on the steps that have been glowing for a round; ships there lose their cargo and are thrown back to port. Then, more often than not, it takes aim again */
   erupt() {
-    const G = this.G, hit = G.boats.filter(b => !b.gone && b.port == null && G.aim.includes(b.at)); for (const b of hit) { b.hold = []; this.moor(b); }
+    const G = this.G, hit = G.boats.filter(b => !b.gone && !b.deep && b.port == null && G.aim.includes(b.at)); for (const b of hit) { b.hold = []; this.moor(b); }
     G.aim = this.mark('rocks', () => { if (!G.aim.length && this.R.coin() < .25) return { at: [] }; const at = new Set(), out = G.boats.filter(b => !b.gone && b.port == null && !PORTAT.has(b.at)); for (let k = 0; k < 2 && out.length; k++) at.add(out[this.R.rnd(out.length)].at); while (at.size < 5) at.add(SEA[this.R.rnd(SEA.length)]); return { at: [...at] }; }).at;
   }
   finish() { const G = this.G, s = this.seated(), top = Math.max(...s.map(p => G.cash[p])), best = s.filter(p => G.cash[p] === top); this.end(best.length > 1 ? -1 : best[0]); }
@@ -369,16 +369,16 @@ class Go {
     const best = (w, far) => Math.max(...PORTS.map(P => P.pays ? w * P.pays * 3 - rush * far[P.at] : -99));
     const hope = (w, room, at, n = 1) => { const d = reach(at), sell = w ? best(w, d) : -99; return room ? Math.max(sell, ...PORTS.map((P, i) => P.pays || !G.stock[i] ? -99 : best(w + PAY[P.kind] * Math.min(n, room, G.stock[i]), DIST[i]) - rush * d[P.at] - (i || !w || !BAY ? 0 : 1.2))) : sell; };
     const all = opts.map((o, i) => {
-      const b = G.boats[o.b], up = G.boom[b.p], w = worth(b) + b.hold.filter(k => k === up).length * (PAY[up] || 0), n = take(b, G), room = cap(b) - b.hold.length, end = o.path[o.path.length - 1], P = o.port != null ? PORTS[o.port] : null, foe = this.rival(o), dry = b.sub ? 0 : 1, shot = this.quarry(o);
+      const b = G.boats[o.b], up = G.boom[b.p], w = worth(b) + b.hold.filter(k => k === up).length * (PAY[up] || 0), n = take(b, G), room = cap(b) - b.hold.length, end = o.path[o.path.length - 1], P = o.port != null ? PORTS[o.port] : null, foe = this.rival(o), dry = b.deep ? 0 : 1, shot = this.quarry(o);
       let v = -hope(w, room, b.at, n) + (b.port == null ? chance(b.at) * 12 * dry : 0) + this.R.coin() * L.noise;
       if (P) v += P.pays ? w * P.pays * 3 + /* selling never counts against a ship, however long the next trip */ Math.max(0, hope(0, cap(b), end, n)) : P.kind === 'yard' ? hope(w, room + 1, end, 2) + (this.wants(b) ? 5 : this.grows(o.port, b) ? 3 : -9) : hope(w + PAY[P.kind] * Math.min(n, room, G.stock[o.port]), room - n, end, n);
       else { const loot = foe ? haul(foe, Math.min(seize(b), room)) : [], x = loot.reduce((t, k) => t + PAY[k], 0); v += hope(w + x, room - loot.length, end, n) - chance(end) * 12 * dry - ({ s: -.8 - L.hunt * 1.5, m: .25 }[MARK.get(end)] || 0) + (foe ? .2 + L.hunt * (this.fair(foe.p) ? 2 + worth(foe) : -3) : 0); }
       if (shot) v += .2 + L.hunt * (this.fair(shot.p) ? 2 + worth(shot) : -3);
       if (b.hold.length && !tough(b) && this.lairs().some(q => o.path.includes(q))) v -= PAY[finest(b)] * 1.1;
-      if (b.port == null && G.aim.includes(b.at)) v += 3 + w; if (!P && G.aim.includes(end)) v -= 3 + w;
+      if (b.port == null && !b.deep && G.aim.includes(b.at)) v += 3 + w; if (!P && !b.deep && G.aim.includes(end)) v -= 3 + w;
       if (P?.kind !== 'yard' && PORTS[b.port]?.kind !== 'yard' && (BOAT ? this.errand(b) : this.wants(b))) v += (BOAT ? .5 : LEAN) * (yardward(b.at) - yardward(end));
-      if (POLICE && !b.sub) { const hot = this.glare(); if (b.port == null && hot.includes(b.at)) v += 5 + w * 2; if (!P && this.watched(end)) v -= 8 + w * 3; else if (!P && hot.includes(end)) v -= 5 + w * 2; }
-      if (SHARK) { if (b.port == null && this.doomed(b, b.at)) v += this.doomed(b, end) && !P ? 0 : 3 + w * 1.5; if (!P && !tough(b) && !G.sharks.some(s => s.prey === b.id) && G.sharks.some(s => s.at >= 0 && FAR[s.at][end] <= SCENT)) v -= .4; }
+      if (POLICE && !b.deep) { const hot = this.glare(); if (b.port == null && hot.includes(b.at)) v += 5 + w * 2; if (!P && this.watched(end)) v -= 8 + w * 3; else if (!P && hot.includes(end)) v -= 5 + w * 2; }
+      if (SHARK) { if (b.port == null && !tough(b) && this.doomed(b, b.at)) v += this.doomed(b, end) && !P ? 0 : 3 + w * 1.5; if (!P && !tough(b) && !G.sharks.some(s => s.prey === b.id) && G.sharks.some(s => s.at >= 0 && FAR[s.at][end] <= SCENT)) v -= .4; }
       if (!P && !tough(b) && this.next().includes(end)) v -= w ? w * 1.1 : 5;
       if (P && P.pays && G.cash[b.p] + this.fetches(b) >= GOAL) v += 50;
       return [v, i];

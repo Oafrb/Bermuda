@@ -26,7 +26,7 @@ function splash(q,k=.420,{by=null,n=Math.round(3+20*k),from=.100+.450*Math.min(1
 /* each frame: the rings run out, and every skirt is laid afresh */
 function waterline(dt){TENTH.value=CALM?0:Math.floor(clock*10)/10%600;RIPPLES.geometry.instanceCount=0;surge.value.forEach((v,i)=>surge.value[i]=v*Math.exp(-dt*.900));const s=CALM?0:1,rough=1+.400*dusk.value,skirt=(p,r,long,wide,much=1,edge=.085)=>rip(p.x,p.z,r,(p.seed??=Math.random()*6),long,wide,edge*rough,much*.780);
   for(let i=rings.length;i--;){const q=rings[i];q.t+=dt;if(q.t<0)continue;const u=q.t/q.life,run=u=>q.from+(q.far-q.from)*(1-(1-u)**2);for(const h of q.hits)if(!h.done&&(run(Math.min(1,u))>=h.d-.500||u>=1)){h.done=1;h.go()}if(u>=1){rings.splice(i,1);continue}const v=Math.floor(q.t*10)/10/q.life;rip(q.x,q.z,0,q.seed,run(v),run(v),-.340,q.much*(1-v*.800))}
-  models.forEach((m,i)=>{const b=G.boats[i];if(!b||b.gone||!m.visible||m.position.y>.250||m.position.y<-.300||m.scale.x<.8)return;const [l,w]=SKIRT[kit(b)];skirt(m.position,m.rotation.y,l,w,b.port==null?.900:.650)});
+  models.forEach((m,i)=>{const b=G.boats[i];if(!b||b.gone||!m.visible||m.position.y>.250||m.position.y<-.300||m.scale.x<.8||m.down>.500)return;const [l,w]=SKIRT[kit(b)];skirt(m.position,m.rotation.y,l,w,b.port==null?.900:.650)});
   for(const c of CREW)if(c.visible&&c.position.y<.300)skirt(c.position,c.rotation.y,1.250,.470,.900);for(const c of COPS)if(c.visible)skirt(c.position,c.rotation.y,1.050,.460,.900);
   for(const f of FINS)if(f.visible)skirt(f.position,f.rotation.y,.620,.170,1-f.userData.sink);
   for(const q of RAFTS)skirt(q.o.position,yaw,.900,.780,.900*(1-.500*q.low));for(const q of PLATES)skirt(q.o.position,0,1.130,1.130,.900*(1-.300*q.low));skirt(FLOAT.o.position,0,.480,.480,.900);

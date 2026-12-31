@@ -33,7 +33,7 @@ async function sail(o){phase='busy';if(mine())tell(whose(G.turn),'',G.turn);clea
   if(o.port==null&&!foe)await wait(200);count.visible=false;
   if(o.port!=null){b.port=o.port;b.slot=o.slot;b.last=o.port;b.prev=-1;b.log=[];hail(b);await glide(b,pose(b),mine()?1450:1200);play('bell');clearTrail();if(prize)await broadside(b,prize);if(await trade(b))return win(b.p)}
   else{if(prize)await broadside(b,prize);if(foe)await ram(b,foe)}
-  if(b.port==null&&!b.sub&&watched(b.at))await nick(b);
+  if(b.port==null&&!b.deep&&watched(b.at))await nick(b);
   clearTrail();
   const mark=b.port==null&&MARK.get(b.at);
   if(mark==='c'){await wait(200);if(await fortune(b))return win(b.p)}else if(mark==='m'){await wait(200);await monsoon()}
@@ -50,7 +50,7 @@ const legal=(x,z)=>PORTS.every(P=>Math.hypot(x-P.x-P.ox*1.150,z-P.z-P.oz*1.150)>
 const cones=(i=0)=>{const [a,c]=eyeAt(i),near=storms().map((_,k)=>k).filter(k=>k!==i).map(sweep),out=[[],[],[],[]];for(let p=0;p<37;p++)for(let q=0;TOP+.600+q*.400<=END;q++){const x=-7.200+p*.400,z=TOP+.600+q*.400,u=x-a,v=z-c,l=Math.hypot(u,v);if(l<1.600||!legal(x,z))continue;const room=Math.min(99,...near.map(n=>clear(n,a,c,x,z)));HEADINGS.forEach((w,k)=>{if((u*w[0]+v*w[1])/l>Math.cos(FAN))out[k].push([x,z,l,room])})}
   return out.map(all=>{for(const room of [APART,5,4.200]){const ok=all.filter(q=>q[3]>=room),far=ok.filter(q=>q[2]>=3);if(ok.length)return far.length?far:ok}return[]})},
   hurl=(i,k)=>{const all=cones(i)[k]||[];if(!all.length)return[...eyeAt(i)];const d=3.500+Math.random()*6.500,by=q=>Math.abs(q[2]-d),near=all.filter(q=>by(q)<1),q=near.length?near[rnd(near.length)]:all.reduce((m,q)=>by(q)<by(m)?q:m);return[q[0],q[1]]};
-const lit=(b,x,z)=>!b.gone&&!b.sub&&b.port==null&&Math.hypot(STEP[b.at].x-x,STEP[b.at].z-z)<CATCH;
+const lit=(b,x,z)=>!b.gone&&!b.deep&&b.port==null&&Math.hypot(STEP[b.at].x-x,STEP[b.at].z-z)<CATCH;
 /* move one storm or several, then see which ships they came down on */
 async function fly(list,sent){phase='busy';aimers=null;setTimeout(unpin,600/speed);sky=true;chips();tell(list.length>1?'The storms move':'The storm moves');const many=list.length>1,from=list.map(([i])=>[EYE[i].position.x,EYE[i].position.z]),d=Math.max(...list.map(([,x,z],k)=>Math.hypot(x-from[k][0],z-from[k][1]))),hold=many?1100:sent?1300:1900+Math.random()*400,heat=v=>list.forEach(([i])=>EYE[i].userData.want=v);
   const trips=list.map(([i,x,z],k)=>{const [a,c]=from[k],l=Math.hypot(x-a,z-c)||1;return{i,a,c,x,z,l,u:(x-a)/l,v:(z-c)/l,back:Math.min(1.100,.350+l*.100),bow:(Math.random()<.5?-1:1)*Math.min(.900,l*.090)}}),place=(q,s,o,y=0)=>EYE[q.i].position.set(q.a+q.u*s-q.v*o,y,q.c+q.v*s+q.u*o);
