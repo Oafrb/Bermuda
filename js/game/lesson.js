@@ -1,4 +1,4 @@
-/* ---------- the tutorial: a slip of paper at the foot of the screen that says what to do next ---------- */
+/* ---------- the tutorial: a panel at the foot of the screen that says what to do next ---------- */
 let coached='';
 /* what to say now, on the tutorial map and on the learner's own go */
 const advice=()=>{if(!LESSON||net||!$('#cover').hidden||!$('#card').hidden||phase==='over'||phase==='cover'||!G.boats.length||!mine())return'';const b=fleet(G.turn)[0],sold=G.sold[G.turn].length;

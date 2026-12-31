@@ -1,15 +1,10 @@
-BermudaFell-Italic.woff2 is a modified version of IM Fell DW Pica Italic, by Igino Marini.
-https://fonts.google.com/specimen/IM+Fell+DW+Pica
-
-Changes: the capitals J, Q and Y are slanted copies of those in IM Fell DW Pica
-Regular, so that they read clearly at small sizes, and the font is renamed.
+LilitaOne.woff2 is Lilita One, by Juan Montoreano, unchanged from the Latin file that Google Fonts and
+Fontsource publish. https://fonts.google.com/specimen/Lilita+One
 
 It is used, and may only be passed on, under the SIL Open Font License below.
 
-----------------------------------------------------------------------
-
-Copyright (c) 2010, Igino Marini (mail@iginomarini.com)
-(c) 2007 Igino Marini (www.iginomarini.com) With Reserved Font Name IM FELL DW Pica Italic
+Copyright (c) 2011 Juan Montoreano (juan@remolacha.biz), 
+with Reserved Font Name Lilita
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
