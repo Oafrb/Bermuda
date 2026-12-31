@@ -95,7 +95,7 @@ function docks(dt){if(!BASINS.length)return;for(const m of models)m.dry=0;const 
   for(const q of BASINS){const was=q.full,b=lodger(q);q.held=!!b;
     if(b){if(q.shut<1){if(!q.shut)play('slosh',.500);q.shut=Math.min(1,q.shut+dt/SWING*quick);if(q.shut===1){const [x,z]=q.P.spot(IN1+.150,q.v);splash({x,z},.200);play('slosh',.900)}}else q.full=Math.max(0,q.full-dt/DRAIN*quick)}
     else if(q.full<1){if(!q.full)play('slosh',.900);q.full=Math.min(1,q.full+dt/DRAIN*quick*1.300)}else if(q.shut>0){if(q.shut===1){const [x,z]=q.P.spot(IN1+.300,q.v);splash({x,z},.260)}q.shut=Math.max(0,q.shut-dt/SWING*quick)}
-    const wet=q.full,y=-PITDEEP*(1-wet),open=wet<1;q.below.visible=q.hole.visible=open;q.pool.visible=open&&wet>0;q.pool.position.y=y;q.gate.rotation.z=-1.900*(1-ease(q.shut));q.gate.visible=q.shut>0;q.bulb.material=q.shut?LAMPR:LAMPG;
+    const wet=q.full,y=-PITDEEP*(1-wet),open=wet<1;q.below.visible=open;q.pool.visible=wet>0;q.pool.position.y=y;q.gate.rotation.z=-1.900*(1-ease(q.shut));q.gate.visible=q.shut>0;q.bulb.material=q.shut?LAMPR:LAMPG;
     /* whoever has this berth goes down with the water, but no further than the blocks */
     const own=G.boats.find(b=>!b.gone&&basinOf(b)===q),m=own&&models[own.id];if(m){m.dry=Math.min(SINKS,-y)/BS;if(!air.has(own.id))m.halo.position.y=.030-m.dry}
     /* foam turning on the water while it rises or falls, and a jet pumped out over the gate while it falls */

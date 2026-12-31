@@ -7,7 +7,7 @@
 const LONG = 1.2, TOP = -13.2 * LONG, END = 11.3 * LONG;
 const M = window.CHART;
 const PORTS = M.ports.map(([x, z0, ox, oz, kind, stock = 0, n = 3]) => ({ x, z0, z: (z0 + oz * 3.9) * LONG - oz * 3.9, ox, oz, kind, pays: kind === 'market' ? 1 : 0, stock, n }));
-const CROSS = M.cross, HEAD = M.head, LANES = M.lanes, HILL = M.volcano && { ...M.volcano, z: M.volcano.z * LONG };
+const CROSS = M.cross, HEAD = M.head, LANES = M.lanes, HILL = M.volcano && { ...M.volcano, z: M.volcano.port === undefined ? M.volcano.z * LONG : PORTS[M.volcano.port].z + M.volcano.z };
 const BAY = M.bay && { ...M.bay, z: M.bay.z * LONG, rz: M.bay.rz * LONG };
 
 /* each lane as one smooth line, then steps set out evenly along it */
@@ -24,7 +24,7 @@ const LANE = (() => {
     }
     const sum = [0]; for (let i = 1; i < line.length; i++) sum.push(sum[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
     const long = sum[sum.length - 1];
-    return { count: Math.max(1, Math.round(long / 2)), at(f) { const d = f * long; let i = 1; while (i < sum.length - 1 && sum[i] < d) i++; const A = line[i - 1], B = line[i], t = (d - sum[i - 1]) / (sum[i] - sum[i - 1] || 1); return { x: A[0] + (B[0] - A[0]) * t, z: A[1] + (B[1] - A[1]) * t }; } };
+    return { count: Math.max(1, Math.round(long / (M.stride || 2))), at(f) { const d = f * long; let i = 1; while (i < sum.length - 1 && sum[i] < d) i++; const A = line[i - 1], B = line[i], t = (d - sum[i - 1]) / (sum[i] - sum[i - 1] || 1); return { x: A[0] + (B[0] - A[0]) * t, z: A[1] + (B[1] - A[1]) * t }; } };
   });
 })();
 const STEP = [], NEXT = [], ID = {}, PORTAT = new Map(), MARK = new Map();
@@ -403,8 +403,8 @@ const whole = (v, most) => Number.isInteger(v) && v >= 0 && v <= most;
 
 class Room {
   /* r is what gets saved: seats [{who:'human'|'bot'|'open'|'off', key}], phase, snap, tape, count, due, used */
-  constructor(r, save) { this.r = r; r.paint ??= [0, 1, 2, 3]; r.level ??= 1; r.wear ??= [0, 0, 0, 0]; if (r.v !== 25) { r.v = 25; r.tape = []; r.map ??= 'bermuda'; const G = r.snap; if (G) { G.map = r.map; G.aim ??= []; G.cops ??= []; G.sharks ??= Array.from({ length: SHARK }, () => ({ at: -1, prey: -1 })); delete G.shark; G.hold ??= [0, 0, 0]; G.level ??= 1; G.round ??= 1; G.sold ??= [[], [], [], []]; G.lost ??= [0, 0, 0, 0]; G.swept ??= [0, 0, 0, 0]; G.boom ??= [null, null, null, null]; G.anchor ??= [0, 0, 0, 0]; if (!Array.isArray(G.pirate)) G.pirate = [G.pirate || 0]; /* a map that has been given another port since: the steps are counted anew, so ships at sea go back to a dock */ if (r.map === M.id && G.stock.length < PORTS.length) { PORTS.forEach((P, i) => G.stock[i] ??= P.stock); G.aim = []; const go = Object.assign(Object.create(Go.prototype), { G }); for (const b of G.boats) if (!b.gone && b.port == null) go.moor(b); } } } this.save = save; this.go = null; this.lines = new Map(); this.knock = new Set(); this.absent = new Set(); this.last = Date.now(); this.timer = setInterval(() => this.tick(), 1000); }
-  static async fresh(key) { return { v: 25, map: M.id, phase: 'lobby', seats: [{ who: 'human', key: await digest(key) }, { who: 'open' }, { who: 'open' }, { who: 'off' }], snap: null, tape: [], count: 0, due: null, used: Date.now() }; }
+  constructor(r, save) { this.r = r; r.paint ??= [0, 1, 2, 3]; r.level ??= 1; r.wear ??= [0, 0, 0, 0]; if (r.v !== 26) { r.v = 26; r.tape = []; r.map ??= 'bermuda'; const G = r.snap; if (G) { G.map = r.map; G.aim ??= []; G.cops ??= []; G.sharks ??= Array.from({ length: SHARK }, () => ({ at: -1, prey: -1 })); delete G.shark; G.hold ??= [0, 0, 0]; G.level ??= 1; G.round ??= 1; G.sold ??= [[], [], [], []]; G.lost ??= [0, 0, 0, 0]; G.swept ??= [0, 0, 0, 0]; G.boom ??= [null, null, null, null]; G.anchor ??= [0, 0, 0, 0]; if (!Array.isArray(G.pirate)) G.pirate = [G.pirate || 0]; /* a map that has gained or lost a port since: the steps are counted anew, so ships at sea, or at a port that is gone, go back to a dock */ if (r.map === M.id && (G.stock.length !== PORTS.length || G.boats.some(b => !b.gone && !NEXT[b.at]))) { G.stock = PORTS.map((P, i) => P.stock && G.stock[i] || P.stock); G.aim = []; for (const b of G.boats) if (!PORTS[b.last]) b.last = 0; const go = Object.assign(Object.create(Go.prototype), { G }); for (const b of G.boats) if (!b.gone && !PORTS[b.port]) go.moor(b); } } } this.save = save; this.go = null; this.lines = new Map(); this.knock = new Set(); this.absent = new Set(); this.last = Date.now(); this.timer = setInterval(() => this.tick(), 1000); }
+  static async fresh(key) { return { v: 26, map: M.id, phase: 'lobby', seats: [{ who: 'human', key: await digest(key) }, { who: 'open' }, { who: 'open' }, { who: 'off' }], snap: null, tape: [], count: 0, due: null, used: Date.now() }; }
 
   /* ---- the door: a first message is either the key to a seat or a request to join ---- */
   async admit(line, text) { this.knock.add(line); try { await this.check(line, text); } finally { this.knock.delete(line); } }
@@ -507,7 +507,7 @@ class Room {
 
   /* ---- telling phones ---- */
   present() { const on = [false, false, false, false]; for (const at of this.lines.values()) on[at.seat] = true; return on; }
-  view(seat, bare) { const r = this.r; return { t: 'state', v: 25, map: M.id, paint: r.paint, wear: r.wear, level: r.level, you: seat, host: 0, phase: r.phase, who: r.seats.map(s => s.who), on: this.present(), snap: r.snap, i: r.count - (bare ? 0 : r.tape.length), tape: bare ? [] : r.tape }; }
+  view(seat, bare) { const r = this.r; return { t: 'state', v: 26, map: M.id, paint: r.paint, wear: r.wear, level: r.level, you: seat, host: 0, phase: r.phase, who: r.seats.map(s => s.who), on: this.present(), snap: r.snap, i: r.count - (bare ? 0 : r.tape.length), tape: bare ? [] : r.tape }; }
   tellLobby() { this.cast(p => this.view(p)); }
   here() { this.cast(() => ({ t: 'here', on: this.present(), host: 0, who: this.r.seats.map(s => s.who) })); }
   cast(make) { for (const [l, at] of [...this.lines]) l.say(make(at.seat)); }
