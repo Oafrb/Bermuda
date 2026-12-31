@@ -144,7 +144,7 @@ test('stars unlock the ships one after another, bots know what the map says, and
   page.inside("G=fresh();G.seats=['you','cpu','cpu','off'];G.boats=[{p:0,hold:[]},{p:1,hold:[]}]"); const win = (...n) => { store['bermuda-stars'] = JSON.stringify(Object.fromEntries(n.map((v, i) => [MAPS[i], v]))); };
   for (const [won, open] of [[[], []], [[1], []], [[2], [0]], [[3, 1], [0]], [[3, 2], [0, 1]], [[3, 3, 3], [0, 1, 4]], [[3, 3, 3, 3, 2], [0, 1, 4, 5]]]) { win(...won); assert.deepEqual(see('jobs(G.boats[0])'), open, won.join()); assert.deepEqual(see('jobs(G.boats[1])'), [0, 1], 'a bot on the fourth map'); }
   assert.deepEqual([...page.referee("jobs({p:0},{seats:['human','bot']})")], [0, 1, 4, 5]); assert.deepEqual([...page.referee("jobs({p:1},{seats:['human','bot']})")], [0, 1]);
-  assert.deepEqual([...MAPS.map(m => open(m).CHART.tier || 0)], [0, 0, 0, 2, 0, 0, 3, 4, 4, 0], 'no fewer from one map with a yard to the next');
+  assert.deepEqual([...MAPS.map(m => open(m).CHART.tier || 0)], [0, 1, 1, 2, 2, 2, 3, 4, 4, 0], 'no fewer from one map to the next');
 });
 test('a win says which ships it has unlocked', async () => {
   const page = open('bermuda'), store = { 'bermuda-stars': '{"banana":1}', 'bermuda-won': '["banana"]' }; page.inside(STEADY.replace(/;win=async.*?ended=true}/, ''));
@@ -169,6 +169,13 @@ test('after a game the host can take everyone back to the waiting room', async (
   room.r.phase = 'over'; room.go = null; room.hear(guest, '{"t":"regroup"}'); assert.equal(room.r.phase, 'over', 'only the host');
   room.hear(host, '{"t":"regroup"}'); assert.equal(last(guest).phase, 'lobby'); assert.deepEqual([...last(guest).who], ['human', 'human', 'open', 'open']);
   room.hear(guest, '{"t":"wear","n":10}'); assert.equal(last(host).wear[1], 10); room.hear(host, '{"t":"start"}'); assert.equal(room.r.phase, 'play');
+});
+test('every map but the tutorial has a shipyard, and a game from before it had one goes on', async () => {
+  for (const M of open('bermuda').MAPS) assert.equal(M.ports.some(P => P[4] === 'yard'), !M.lesson, M.id);
+  const page = open('volcano'), G = JSON.parse(JSON.stringify(page.Referee.newGame(['human', 'bot', 'off', 'off'], R, 1))), ports = page.Referee.MAP.PORTS; G.stock.pop(); G.aim = [30]; G.turn = G.first = 0; Object.assign(G.boats[0], { port: null, at: 40, hold: ['oil'] });
+  const fine = q => { assert.equal(q.stock.length, ports.length); assert.deepEqual([...q.aim], []); const b = q.boats[0]; assert.equal(b.at, ports[b.port].at); assert.deepEqual([...b.hold], ['oil']); assert.equal(q.boats.filter(o => o.port === b.port && o.slot === b.slot).length, 1); };
+  const solo = structuredClone(G); solo.seats = solo.seats.map(k => SEAT[k]); page.old1 = solo; page.inside('mend(window.old1)'); fine(page.inside('G'));
+  const r = { ...await page.Referee.Room.fresh(page.Referee.newKey()), v: 24, phase: 'play', snap: G }, room = new page.Referee.Room(r, () => { }); fine(room.r.snap); assert.ok(room.need());
 });
 test('friends see how each ship is dressed', async () => {
   const { Room, newKey } = open('banana').Referee, key = newKey(), line = () => ({ got: [], say(m) { this.got.push(m); }, bye() { } }), last = l => l.got.filter(m => m.t === 'state').pop().wear;
