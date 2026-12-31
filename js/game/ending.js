@@ -33,7 +33,7 @@ function finale1(p,{fresh,got=0,news,opens=[]}={}){let ROW=53,low=false,last=[0,
     if(LESSON&&!net){const q=make('p','small');q.textContent='That is all there is to it. Pick a map and set sail.';side.append(q)}
     if(opens.length){const q=make('p');q.textContent=`${opens.join(' and ')} unlocked! Buy ${opens.length>1?'them':'it'} at a shipyard on the map.`;side.append(q)}
     if(news){const q=make('p');q.textContent='New map unlocked!';side.append(q)}else if(!host){const q=make('p');q.textContent='Waiting for a retry';side.append(q)}
-    const row=make('div','row');for(const [id,t] of [...host?[['retry','Retry']]:[],['menu',net?'Menu':'Maps']]){const b=make('button');b.id=id;b.textContent=t;b.dataset.paper=id==='retry'?'red':'plain';row.append(b)}side.append(row);squeeze();row.childNodes.forEach(b=>{dress(b);cutter?.observe(b)});
+    const row=make('div',net&&host?'row trio':'row');for(const [id,t] of [...host?[['retry','Retry']]:[],...net&&host?[['regroup','Shipyard']]:[],['menu',net?'Menu':'Maps']]){const b=make('button');b.id=id;b.textContent=t;b.dataset.paper=id==='retry'?'red':'plain';row.append(b)}side.append(row);squeeze();row.childNodes.forEach(b=>{dress(b);cutter?.observe(b)});
     if(fresh){play(mineToo||!G.seats.includes('you')?'win':'lose');if(mineToo)shower(box,card)}};
   if(!fresh)return after();
   title('Cargo sold');paint(0,0,9);play('card');{const row=make('div','row'),b=make('button');b.textContent='Skip';b.dataset.paper='plain';b.onclick=()=>hurry=true;row.append(b);side.append(row);squeeze();dress(b)}

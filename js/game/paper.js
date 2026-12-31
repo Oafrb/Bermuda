@@ -35,7 +35,9 @@ function drawCover(){const room=!!net&&net.phase==='lobby';roomily(()=>{const D=
 /* the waiting room: the code in big letters, and a button that sends it */
 function drawRoom(){const {C:W}=deck(),[top,foot]=net.words(),open=net.phase==='lobby',c=$('#room canvas'),fits=(t,z,k)=>{let q=type(t,z,k);while(q.width>W-12&&z>9)q=type(t,--z,k);return q},a=fits(top,18,INK),b=open?fits(INVITE.slice(0,4).split('').join(' ')+'   '+INVITE.slice(4).split('').join(' '),25,INK):null,d=foot?fits(foot,14,SOFT):null,H=open?88:62,mid=(q,y)=>q&&g.drawImage(q,(W-q.width)/2,y-q.height/2);resize(c,W,H);fit(c);const g=c.getContext('2d');
   mid(a,open?10:foot?20:31);if(b){slab(g,0,24,W,38,8,INK);slab(g,1.500,25.500,W-3,35,6.500,'#ffffff');mid(b,43)}mid(d,open?76:44);$('#room .say').textContent=top+(open?'. Code '+INVITE.split('').join(' '):'')+(foot?'. '+foot:'');
-  const s=$('#share');s.hidden=!open;const t=type(net.sent||'Send invite',17,PALE),w=t.width+34,k=fine(w+2,38),q=k.getContext('2d');lie(q,strip(w,34,'blue'),0,0);q.drawImage(t,17,15.500-t.height/2);s.replaceChildren(fit(k))}
+  /* the two buttons side by side, cut down until they fit */
+  $('#pair').hidden=!open;const said=[['#share',net.sent||'Send invite','blue'],['#dress','Shipyard','plain']];let z=17,pad=30;const long=()=>said.reduce((n,[,t])=>n+type(t,z,INK).width+pad+7,0);while(long()>W&&z>10)if(pad>18)pad-=2;else z--;
+  for(const [id,say,kind] of said){const t=type(say,z,kind==='blue'?PALE:INK),w=t.width+pad,k=fine(w+2,38),q=k.getContext('2d');lie(q,strip(w,34,kind),0,0);q.drawImage(t,pad/2,15.500-t.height/2);$(id).replaceChildren(fit(k))}}
 /* who is who: "You" when one person plays, colours when several do, and every computer player is a bot */
 const solo=()=>G.seats.filter(k=>k==='you').length===1,isBot=p=>G.seats[p]==='cpu',who=p=>isBot(p)?NAMES[p]+' bot':G.seats[p]==='pal'?NAMES[p]:solo()?'You':NAMES[p],whose=p=>G.seats[p]==='you'&&solo()?'Your turn':who(p)+'’s turn';
 let sky=false,turnTo=()=>{};

@@ -16,7 +16,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #cover{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:6px;padding:calc(12px + var(--st)) calc(6px + var(--sr)) calc(32px + var(--sb)) calc(6px + var(--sl))}
 #cover canvas{display:block;flex:none}#cover button{line-height:0;flex:none}#cover button:active:not(:disabled){transform:translateY(3px)}#cover button:disabled{cursor:default}
 #deck{display:flex;flex-direction:column;align-items:center;gap:7px;padding:18px 18px 17px;background:center/100% 100%;filter:drop-shadow(0 6px 0 #06203a55)}
-#set,#slots,#room{display:grid;gap:5px;justify-items:center}#slots>div{display:flex}#tools{display:flex;gap:5px}.seats{display:flex;gap:4px}.berth{display:grid;justify-items:center}.berth .tin{margin-top:-13px;position:relative}#deck.dry .tin{display:none}
+#set,#slots,#room{display:grid;gap:5px;justify-items:center}#slots>div{display:flex}#tools{display:flex;gap:5px}#pair{display:flex;gap:5px}.seats{display:flex;gap:4px}.berth{display:grid;justify-items:center}.berth .tin{margin-top:-13px;position:relative}#deck.dry .tin{display:none}
 #deck.two{display:grid;grid-template:"w s" auto "t m" auto/auto auto;gap:6px 16px;align-items:center}#deck.two #who{grid-area:w}#deck.two #set{grid-area:s}#deck.two #mates{grid-area:m}#deck.two #tools{grid-area:t}#deck.two.shared{grid-template:"r w" auto "r s" auto "t m" auto/auto auto}#deck.two #room{grid-area:r}
 #cover.side{flex-direction:row;align-items:center;justify-content:space-around;padding-bottom:calc(20px + var(--sb))}#cover.side #logo{align-self:flex-start;margin-top:3vh}
 #by{position:absolute;left:0;right:0;bottom:max(7px,env(safe-area-inset-bottom));margin:0;text-align:center;font-size:16px;line-height:1;color:#fff;text-shadow:0 2px 0 #10243c99;pointer-events:none}.side>#by{right:auto;left:calc(18px + var(--sl))}
@@ -73,3 +73,4 @@ dialog{border:0;background:none center/100% 100%;image-rendering:pixelated;color
 @media(min-aspect-ratio:1/1) and (min-width:800px) and (min-height:600px){#coach{width:min(40vw,520px)}}
 /* the tutorial's panel, moved off what has to be tapped: see aside() in lesson.js */
 #coach.over{bottom:auto;top:calc(8px + var(--strip,88px) + var(--st))}@media(min-aspect-ratio:1/1){#coach.over{top:auto;bottom:calc(10px + var(--sb));right:auto;left:calc(10px + var(--sl))}}
+#win .trio{flex-wrap:wrap}@media(max-width:480px){#win .trio{gap:6px}#win .trio button{font-size:19px;padding-left:4px;padding-right:4px;min-width:0;flex:1 1 auto}}
