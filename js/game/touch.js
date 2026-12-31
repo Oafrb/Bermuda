@@ -34,7 +34,7 @@ function repaint(k){const p=brushFor;$('#paints').close();play('seat',1);if(net)
 const toss=()=>net?net.ask({t:'roll'}):go(roll);
 /* anything thrown through the air: remembered, so that it can be cleared away if the game is left half way through */
 const loose=new Set(),launch=o=>{scene.add(o);loose.add(o);return o},land1=o=>{scene.remove(o);loose.delete(o)};
-function halt(){endWin();[...loose].forEach(land1);scene.position.set(0,0,0);closeUp(0,0,0);if(fire)fire.wild=0;dusk.value=0;bolt.value=0;token++;tweens=[];rolling=null;if(net)net.want=null;nod.visible=guides.visible=false;clearGhosts();picked=null;air.clear();calmed();swell.value=1;aimers=null;aiming=0;plan=[];unpin();bound=0;putAway();clearTrail();document.querySelectorAll('.pop,.slip').forEach(d=>d.remove())}
+function halt(){if(LESSON)speed=1;endWin();[...loose].forEach(land1);scene.position.set(0,0,0);closeUp(0,0,0);if(fire)fire.wild=0;dusk.value=0;bolt.value=0;token++;tweens=[];rolling=null;if(net)net.want=null;nod.visible=guides.visible=false;clearGhosts();picked=null;air.clear();calmed();swell.value=1;aimers=null;aiming=0;plan=[];unpin();bound=0;putAway();clearTrail();document.querySelectorAll('.pop,.slip').forEach(d=>d.remove())}
 /* behind the start screen is the island of home.js, the board kept back until the game begins */
 function showcase(){models.forEach(m=>scene.remove(m));models=[];$('#cover').hidden=false;$('#top').hidden=$('#turn').hidden=$('#pay').hidden=true;frame();drawCover()}
 function lobby(){halt();const s=LESSON&&!net&&read('bermuda-crew')||G.seats;G=fresh();G.seats=s;phase='cover';showcase()}

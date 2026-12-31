@@ -170,8 +170,20 @@ test('after a game the host can take everyone back to the waiting room', async (
   room.hear(host, '{"t":"regroup"}'); assert.equal(last(guest).phase, 'lobby'); assert.deepEqual([...last(guest).who], ['human', 'human', 'open', 'open']);
   room.hear(guest, '{"t":"wear","n":10}'); assert.equal(last(host).wear[1], 10); room.hear(host, '{"t":"start"}'); assert.equal(room.r.phase, 'play');
 });
-test('every map but the tutorial has a shipyard, and a game from before it had one goes on', async () => {
-  for (const M of open('bermuda').MAPS) assert.equal(M.ports.some(P => P[4] === 'yard'), !M.lesson, M.id);
+test('the tutorial shows everything in turn, and is soon won, whatever is bought at the yard', async () => {
+  const page = open('lesson'), solo = page.inside; page.inside(STEADY);
+  for (let game = 0; game < 9; game++) {
+    luck.seed = 7000 + game; luck.fresh(); solo(`G.seats=[...PAIR];start();tutor()`); let taps = 0;
+    while (solo('G.over') === null && taps < 200) {
+      page.play1(solo('G')); await settle(page);
+      while (!solo('ended') && taps++ < 200) { solo(`answer?answer(${game % 3}):phase==='roll'?toss():phase==='pick'?sendOff(next1(OPTS)[1]):aimers((([x,z])=>({x,z}))(hurl(aiming,${game % 4})))`); await settle(page); }
+    }
+    assert.equal(solo('G.over'), 0, 'the learner wins'); assert.ok(solo('G.round') <= 10, 'in a few turns, not ' + solo('G.round'));
+    assert.deepEqual([...solo('G.learnt')].sort(), [...solo('Object.keys(TOPICS)')].sort());
+  }
+});
+test('every map has a shipyard, and a game from before it had one goes on', async () => {
+  for (const M of open('bermuda').MAPS) assert.equal(M.ports.some(P => P[4] === 'yard'), true, M.id);
   const page = open('volcano'), G = JSON.parse(JSON.stringify(page.Referee.newGame(['human', 'bot', 'off', 'off'], R, 1))), ports = page.Referee.MAP.PORTS; G.stock.pop(); G.aim = [30]; G.turn = G.first = 0; Object.assign(G.boats[0], { port: null, at: 40, hold: ['oil'] });
   const fine = q => { assert.equal(q.stock.length, ports.length); assert.deepEqual([...q.aim], []); const b = q.boats[0]; assert.equal(b.at, ports[b.port].at); assert.deepEqual([...b.hold], ['oil']); assert.equal(q.boats.filter(o => o.port === b.port && o.slot === b.slot).length, 1); };
   const solo = structuredClone(G); solo.seats = solo.seats.map(k => SEAT[k]); page.old1 = solo; page.inside('mend(window.old1)'); fine(page.inside('G'));

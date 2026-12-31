@@ -8,7 +8,7 @@ Carry oil, bananas, coffee and sugar from port to port, sell them at a market, a
 
 Tap the dice, then a ship, then where it goes. A ship never sails further than it rolled: storms and full docks are walls, and ships queue behind them. Land on a swirl and a storm is yours to steer: tap an arrow to send it that way. It only vaguely listens: it can veer well off to either side, and goes as far as it likes. It keeps a ship it swallows for five goes, or for one on the maps where you start with a single ship. The **?** button explains the rest.
 
-A game lasts 50 turns each at most; then whoever has most money wins. Winning a map earns one to three stars: three for a win in under 50 turns with no ship lost to a storm, two with one ship lost, one for any win. Bots play at three levels: Easy, Normal and Deadly. Deadly bots sail a step further, fill up at one call, and go for the people. **Tutorial**, on the map screen, is a short game that explains itself. **Shipyard**, the other tab on that screen, shows your ship, to turn and look at closely, and sells colours, flags and stickers for stars. It also shows the ship tree: the stars you have won open the tanker (2), the speedster (5), the submarine (9) and the battleship (14), without being spent, and an open ship can then be bought at a shipyard on the map. Bots can buy more of them on the later maps.
+A game lasts 50 turns each at most; then whoever has most money wins. Winning a map earns one to three stars: three for a win in under 50 turns with no ship lost to a storm, two with one ship lost, one for any win. Bots play at three levels: Easy, Normal and Deadly. Deadly bots sail a step further, fill up at one call, and go for the people. **Tutorial**, on the map screen, is a short game that explains itself: a chance card, a sale, a robbery, the shipyard, steering the storm, loading, and a win, in about eight turns. Its dice, cards and rival are arranged so that each comes up in order. **Shipyard**, the other tab on that screen, shows your ship, to turn and look at closely, and sells colours, flags and stickers for stars. It also shows the ship tree: the stars you have won open the tanker (2), the speedster (5), the submarine (9) and the battleship (14), without being spent, and an open ship can then be bought at a shipyard on the map. Bots can buy more of them on the later maps.
 
 When people play together, on their own phones or several at one, it is a game apart: every ship can be bought at the yards on the map, and every colour, flag and sticker is free to wear, whatever the stars. What is worn there is kept apart from the saves, and winning adds no stars or maps to them. With friends, **Shipyard** is in the waiting room, beside the invite, and everyone sees how each ship is dressed. After a game the phone that started it can take everyone back there. On one phone it is the usual tab, with a ship to tap for each person.
 
@@ -83,7 +83,7 @@ Some strict office or school networks block direct links.
 | `splash.js` | Everything the water does when touched: foam, spray, rings, wakes, and what they rock |
 | `moves.js` | Sailing, robbing a ship, the storm's moves, cards |
 | `bots.js` | How a computer player decides |
-| `lesson.js` | What the tutorial says |
+| `lesson.js` | The tutorial: what it says, and the dice, cards and rival that bring each thing up in turn |
 | `home.js` | The island behind the first screen |
 | `screen.js` | Fitting the board to the screen, each frame, the guide |
 | `touch.js` | Taps and buttons, choosing paint and dice, leaving and resuming |
