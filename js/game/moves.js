@@ -15,14 +15,14 @@ const deal=async(title,text,buttons,bot,art,ask,as=a=>a)=>{let i=bot;const c=car
   /* with friends: a choice waits for the referee's word, and a card that only tells you something puts itself away */
   if(net){if(ask){if(mine())c.then(a=>net.ask({t:'answer',a:as(a)}));i=(await Promise.all([net.next(ask),wait(mine()?1:1700)]))[0].a}else await(mine()?Promise.race([c,wait(7000)]):wait(2300));putAway();return i}
   if(mine())i=as(await c);else await wait(2300);putAway();return i};
-async function raid(b){const corsair=raider(b.at),ev=net&&await net.next('raid'),k=finest(b),goods=WORD[k],me=mine(),name=who(b.p),ship=V(0,0,0);play('raid');shout('Pirates!');await wait(1000);
+async function raid(b){const corsair=raider(b.at),ev=net&&await net.next('raid'),k=finest(b),goods=WORD[k],me=mine(),name=who(b.p),ship=V(0,0,0);play('raid');shout('Pirates!');await wait(300);await harpoon(corsair,b);
   models[b.id].cargo.getWorldPosition(ship);const lose=async()=>{drop(b,k);stow(b);play('robbed');await hop(k,ship,V(corsair.position.x,.700,corsair.position.z))},luck=ev?ev.bid==null?0:1:CREWS>1?0:Math.random();let won=false;
   if(luck<.330){await deal('Boarded',me?`The pirates take your ${goods}.`:`The pirates take ${name}’s ${goods}.`,['Hand it over'],0,scenic('boarded',b,k));await lose()}
   else{const bid=ev?ev.bid:LOWBID(k),sell=await deal('An offer',me?`They offer half the market price: $${bid} for your ${goods}. Refuse, and they may just take it.`:`They offer ${name} half price, $${bid}, for its ${goods}.`,[`Sell for $${bid}`,'Refuse'],bid>=PRICE[k]||Math.random()<.300?0:1,scenic('offer',b,k),'offer');
     if(sell===0){const to=V(corsair.position.x,.700,corsair.position.z);drop(b,k);G.sold[b.p].push([k,bid]);stow(b);await hop(k,ship,to);won=await earn(b,bid,ship)}
     else if(net?(await net.next('mood')).take:Math.random()<.340){await deal('Boarded',me?`They take your ${goods} anyway.`:`They take ${name}’s ${goods} anyway.`,['Hand it over'],0,scenic('robbed',b,k));await lose()}
     else await deal('They let it go',me?`You keep your ${goods}.`:`${name} keeps its ${goods}.`,['Sail on'],0,scenic('spared',b,k))}
-  if(me)tell(whose(b.p),'',b.p);return won}
+  await castOff();if(me)tell(whose(b.p),'',b.p);return won}
 function pop(v,t,kind='',dx=0){const q=seen(v),d=document.createElement('div');d.className='pop'+kind;d.append(roomily(()=>fit(rimmed(t,kind?20:25,'#ffc928',INK))));d.style.left=(kind?clamp(q.x+dx,48,innerWidth-48):q.x)+'px';d.style.top=q.y+'px';document.body.append(d);setTimeout(()=>d.remove(),kind?1900:1500)}
 async function sail(o){phase='busy';if(mine())tell(whose(G.turn),'',G.turn);clearGhosts();const b=o.b;let hops=0;clearTrail();chart([o],b.p);if(b.tank&&b.port!=null&&PORTS[b.port].kind==='yard')play('foghorn');else noise(b,0,b.p);if(!mine())await wait(260);picked=null;await descend(b);if(b.port==null)noise(b,2,0);
   if(b.port!=null){await letOut(b);b.port=null;b.prev=-1;await glide(b,{...pose(b),r:bearing(o.path[0],b.at)},mine()?1350:1100)}
