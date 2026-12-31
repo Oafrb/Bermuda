@@ -10,10 +10,9 @@ async function plunder(){for(const b of G.boats)if(!b.gone&&!tough(b)&&b.port==n
     play('sink');await tween(1400,t=>{const e=t*t;m.position.y=p.y-1.500*e;m.rotation.set(.250*e,r+.500*e,.160+.900*e)});splash(p,.700,{by:m});G.lost[b.p]++;b.at=-9;b.gone=SUNK;b.fresh=true;b.sunk=true;b.prev=-1;b.log=[];m.visible=false;m.rotation.set(0,0,0);chips();await wait(500)}
   shout('')}}
 /* the volcano goes off: a rock for every step that has been glowing. A ship there loses its cargo and is thrown back to port. Then, more often than not, new steps begin to glow */
-const boulder=new T3.IcosahedronGeometry(.300,0);
 async function erupt(){if(G.aim.length){fire.wild=1;play('erupt');await tween(700,t=>{scene.position.set(.070*Math.sin(clock*70)*(1-t),0,.070*Math.cos(clock*63)*(1-t))});scene.position.set(0,0,0);
-    const hit=G.boats.filter(b=>!b.gone&&!b.deep&&b.port==null&&G.aim.includes(b.at)),fly=async(at,k)=>{await wait(k*170);const s=new T3.Mesh(boulder,new T3.MeshBasicMaterial({color:0x2a1716})),glow=new T3.Mesh(boulder,new T3.MeshBasicMaterial({color:0xff7a1c,side:T3.BackSide})),q=STEP[at],a=V(HILL.x,1.900,HILL.z),l=Math.hypot(q.x-a.x,q.z-a.z);glow.scale.setScalar(1.400);s.add(glow);launch(s);play('hurl');await tween(700+l*28,t=>{s.position.set(a.x+(q.x-a.x)*t,a.y*(1-t)+Math.sin(t*PI)*(2.600+l*.120)+.150*t,a.z+(q.z-a.z)*t);s.rotation.set(t*9,t*7,0);s.scale.setScalar(.700+.700*Math.sin(t*PI))});land1(s);s.material.dispose();glow.material.dispose();splash(q,.850);play('crash');const m=EMBERS[k];if(m)m.visible=false;
-      const b=hit.find(b=>b.at===at);if(b)await tween(260,t=>models[b.id].rotation.z=.500*Math.sin(t*PI*2)*(1-t))};
+    const hit=G.boats.filter(b=>!b.gone&&!b.deep&&b.port==null&&G.aim.includes(b.at)),fly=async(at,k)=>{await wait(k*170);const b=hit.find(b=>b.at===at);await lob(STEP[at],k,!!b);const m=EMBERS[k];if(m)m.visible=false;
+      if(b)await tween(260,t=>models[b.id].rotation.z=.500*Math.sin(t*PI*2)*(1-t))};
     await Promise.all(G.aim.map(fly));for(const b of hit){b.hold=[];stow(b);chips();await sendHome(b)}
     tween(1500,t=>fire.wild=1-t)}
   let at;if(net)at=(await net.next('rocks')).at;else if(!G.aim.length&&Math.random()<.250)at=[];else{const set=new Set(),out=G.boats.filter(b=>!b.gone&&b.port==null&&!PORTAT.has(b.at)),sea=STEP.map((_,i)=>i).filter(i=>!PORTAT.has(i));for(let k=0;k<2&&out.length;k++)set.add(out[rnd(out.length)].at);while(set.size<5)set.add(sea[rnd(sea.length)]);at=[...set]}
