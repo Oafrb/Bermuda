@@ -4,14 +4,14 @@ const EDGE={t:0,r:0,b:0,l:0,up:0,down:0};function measure(){const c=getComputedS
 const seen=v=>{const q=v.clone().project(cam);return{x:(q.x+1)/2*innerWidth,y:(1-q.y)/2*(innerHeight+EDGE.up+EDGE.down)-EDGE.up}};
 /* the course is drawn for a short screen and pulled longer to fill a tall one. Steps are counted at one fixed length, so every screen has the same number */
 const SIDE=innerWidth>innerHeight*1.050,LONG=INVITE?1.200:(()=>{const w=innerWidth||1,h=innerHeight||1,len=SIDE?w-10-EDGE.l-EDGE.r:h-104-EDGE.t-EDGE.b*.700,wide=SIDE?h-111-EDGE.t-EDGE.b*.700:w;return clamp((19.450*len/wide-1.350)/24.500,1.120,1.500)})(),TOP=-13.200*LONG,END=11.300*LONG;
-PORTS.forEach(P=>{P.z0=P.z;P.z=(P.z0+P.oz*3.900)*LONG-P.oz*3.900});for(const q of [BAY,HILL,SLICK])if(q){q.z*=LONG;if(q.rz)q.rz*=LONG}
+PORTS.forEach(P=>{P.z0=P.z;P.z=(P.z0+P.oz*3.900)*LONG-P.oz*3.900});for(const q of [BAY,HILL,SLICK])if(q){q.z=q.port===undefined?q.z*LONG:PORTS[q.port].z+q.z;if(q.rz)q.rz*=LONG}
 /* a lane as one smooth line: it leaves and arrives along the headings above and bends evenly through the points between */
 const course0=q=>{const C={},norm=v=>{const l=Math.hypot(v[0],v[1])||1;return[v[0]/l,v[1]/l]};for(const k in CROSS)C[k]=[CROSS[k][0],CROSS[k][1]*q];PORTS.forEach((P,i)=>C['P'+i]=[P.x+P.ox*3.900,(P.z0+P.oz*3.900)*q]);
   return LANES.map(([a,b,mid,,bend={}])=>{const p=[C[a],...mid.map(m=>[m[0],m[1]*q]),C[b]],n=p.length,D=p.slice(1).map((v,i)=>Math.hypot(v[0]-p[i][0],v[1]-p[i][1])),
     T=p.map((v,i)=>norm(!i?bend.out||HEAD[a]:i===n-1?bend.in||HEAD[b]:[0,1].map(k=>(p[i+1][k]-v[k])/D[i]*D[i-1]+(v[k]-p[i-1][k])/D[i-1]*D[i]))),line=[];
     for(let i=0;i<n-1;i++)for(let j=0;j<(i===n-2?61:60);j++){const t=j/60,u=t*t,w=u*t,h=[2*w-3*u+1,(w-2*u+t)*D[i],3*u-2*w,(w-u)*D[i]];line.push([0,1].map(k=>h[0]*p[i][k]+h[1]*T[i][k]+h[2]*p[i+1][k]+h[3]*T[i+1][k]))}
     const sum=[0];for(let i=1;i<line.length;i++)sum.push(sum[i-1]+Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]));const long=sum[sum.length-1];
-    return{line,long,at(f){const d=f*long;let i=1;while(i<sum.length-1&&sum[i]<d)i++;const A=line[i-1],B=line[i],t=(d-sum[i-1])/(sum[i]-sum[i-1]||1);return{x:A[0]+(B[0]-A[0])*t,z:A[1]+(B[1]-A[1])*t,r:-Math.atan2(B[1]-A[1],B[0]-A[0])}}}})},LANE=course0(LONG),COUNT=course0(1.200).map(c=>Math.max(1,Math.round(c.long/2)));
+    return{line,long,at(f){const d=f*long;let i=1;while(i<sum.length-1&&sum[i]<d)i++;const A=line[i-1],B=line[i],t=(d-sum[i-1])/(sum[i]-sum[i-1]||1);return{x:A[0]+(B[0]-A[0])*t,z:A[1]+(B[1]-A[1])*t,r:-Math.atan2(B[1]-A[1],B[0]-A[0])}}}})},LANE=course0(LONG),COUNT=course0(1.200).map(c=>Math.max(1,Math.round(c.long/(CHART.stride||2))));
 for(const k in CROSS)CROSS[k][1]*=LONG;
 /* every step on every lane, evenly spaced, and which steps touch */
 const toward=k=>-Math.atan2(HEAD[k][1],HEAD[k][0]),STEP=[],NEXT=[],ID={},PORTAT=new Map(),MARK=new Map(),node=(x,z,r,cross)=>{STEP.push({x,z,r,cross,bay:!!BAY&&((x-BAY.x)/BAY.rx)**2+((z-BAY.z)/BAY.rz)**2<1});NEXT.push([]);return STEP.length-1},link=(a,b)=>NEXT[a].push(b);
