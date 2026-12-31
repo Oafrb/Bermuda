@@ -8,7 +8,7 @@ Carry oil, bananas, coffee and sugar from port to port, sell them at a market, a
 
 Tap the dice, then a ship, then where it goes. A ship never sails further than it rolled: storms and full docks are walls, and ships queue behind them. Land on a swirl and a storm is yours to steer: tap an arrow to send it that way. It only vaguely listens: it can veer well off to either side, and goes as far as it likes. It keeps a ship it swallows for five goes, or for one on the maps where you start with a single ship. The **?** button explains the rest.
 
-A game lasts 50 turns each at most; then whoever has most money wins. Winning a map earns one to three stars: three for a win in under 50 turns with no ship lost to a storm, two with one ship lost, one for any win. Bots play at three levels: Easy, Normal and Deadly. Deadly bots sail a step further, fill up at one call, and go for the people. **Tutorial**, on the map screen, is a short game that explains itself. **Shipyard**, the other tab on that screen, shows your ship, to turn and look at closely, and sells colours, flags and stickers for stars.
+A game lasts 50 turns each at most; then whoever has most money wins. Winning a map earns one to three stars: three for a win in under 50 turns with no ship lost to a storm, two with one ship lost, one for any win. Bots play at three levels: Easy, Normal and Deadly. Deadly bots sail a step further, fill up at one call, and go for the people. **Tutorial**, on the map screen, is a short game that explains itself. **Shipyard**, the other tab on that screen, shows your ship, to turn and look at closely, and sells colours, flags and stickers for stars. It also shows the ship tree: the stars you have won open the tanker (2), the speedster (5), the submarine (9) and the battleship (14), without being spent, and an open ship can then be bought at a shipyard on the map. Bots can buy more of them on the later maps. With friends, everybody can buy all four.
 
 The first screen has three saves. Tap one to open its maps, or tap an empty one to start afresh; the bin beside a save deletes it for good. Each keeps its own stars, maps won, shipyard and game under way, which **Continue** on the map screen goes back to.
 
@@ -51,7 +51,7 @@ Some strict office or school networks block direct links.
 - `js/lib/`: three.js and PeerJS, for 3D drawing and linking phones, both open source (notices in `third-party-licenses/`)
 - `images/`: artwork and icons
 - `audio/music.mp3`: the background music, "Caribbean Beach" by Music_For_Videos from Pixabay (see `third-party-licenses/music.txt`), cut to loop without a gap. If you replace it, change `TURN` and `ROUND` in `js/game/sound.js` to match
-- `fonts/`: Lilita One by Juan Montoreano, under the SIL Open Font License (see `fonts/OFL.txt`)
+- `fonts/`: Lilita One by Juan Montoreano, and for the names on the map screen a modified IM Fell by Igino Marini, both under the SIL Open Font License (see `fonts/OFL.txt` and `fonts/BermudaFell-OFL.txt`)
 - `tests/`: checks that solo and online games follow the same rules, and that every file is where the page expects it
 - `tools/stamp.js`: run it after any change in `js/` or `css/` (see below)
 
@@ -66,7 +66,7 @@ Some strict office or school networks block direct links.
 | `water.js` | The sea, and the lanes drawn on it |
 | `models.js` | Helpers for building models, and small ones: cargo, palms, huts |
 | `islands.js` | Ports, oil slick, volcano, market boards, beaches, and how foam looks |
-| `ships.js` | The three kinds of ship, smoke, cargo on deck |
+| `ships.js` | The five kinds of ship, smoke, cargo on deck |
 | `storm.js` | The storm's looks and lightning |
 | `dangers.js` | Pirates, police and shark |
 | `dice.js` | What the dice look like, and where they float |
@@ -85,6 +85,7 @@ Some strict office or school networks block direct links.
 | `screen.js` | Fitting the board to the screen, each frame, the guide |
 | `touch.js` | Taps and buttons, choosing paint and dice, leaving and resuming |
 | `shipyard.js` | The shipyard in the menu: flags, stickers, spending stars |
+| `parchment.js` | The old paper look of the map screen |
 | `charts.js` | Choosing a map, setting up a new game |
 | `saves.js` | The three saves on the first screen: opening, starting, deleting |
 | `online.js` | Playing with friends |
