@@ -79,7 +79,10 @@ const SOUNDS={
 /* it lands: a heavy slap on the water, then spray */
   crash(){puff(0,.700,{type:'lowpass',f:520,g:48,q:.600,v:.420,a:.006});note(66,0,.750,{g:29,type:'triangle',v:.300,a:.006});puff(.030,1.300,{f:2300,g:420,q:.600,v:.200,a:.050});puff(.140,1.900,{type:'highpass',f:2600,g:3600,q:.400,v:.050,a:.200})},
   miss(){puff(0,.800,{f:520,g:150,q:2.500,v:.120,a:.120});note(98,0,.700,{g:73,v:.110,type:'triangle',a:.080})},
-  caught(){note(1320,0,1.050,{g:165,v:.110,a:.030,wob:.035,rate:8});for(let i=0;i<9;i++){const f=280+Math.random()*420;note(f,.200+i*.095+Math.random()*.040,.080,{g:f*1.900,v:.080})}},
+/* the whirlpool: a roar of water that climbs and tightens as the ship goes round, timbers groaning in it */
+  caught(l=3){howl(0,l,.900,[110,900,90],{type:'lowpass',q:1.200,v:.420});howl(0,l,.880,[260,1900,300],{q:2.600,v:.150});note(48,0,l,{g:96,type:'sawtooth',cut:300,v:.170,a:l*.800,wob:.030,rate:4});for(let i=0;i<7;i++){const t=.150+l*.800*Math.sqrt(i/7);howl(t,.420,.400,[380,1500+i*120,300],{q:1.200,v:.060+.014*i})}for(const t of [.350,1.050,1.700])note(150+Math.random()*50,t,.380,{g:92,type:'sawtooth',cut:700,v:.075,a:.080,wob:.050,rate:17})},
+  /* and the hull going under: one deep swallow, and bubbles */
+  gulp(){note(190,0,.420,{g:36,type:'triangle',v:.400,a:.010});puff(0,.500,{type:'lowpass',f:800,g:70,q:.900,v:.340,a:.010});for(let i=0;i<7;i++){const f=240+Math.random()*320;note(f,.220+i*.070+Math.random()*.040,.080,{g:f*1.900,v:.075})}},
   raid(){for(const [t,f,v] of [[0,98,.300],[.170,98,.200],[.340,87,.340],[.700,98,.300],[.870,98,.200],[1.040,73,.360]])note(f,t,.300,{g:f*.700,v,type:'triangle'});[[0,220,.300],[.340,208,.300],[.700,220,.250],[1.040,165,.650]].forEach(([t,f,l])=>{note(f,t,l,{type:'sawtooth',v:.085,a:.030,cut:1100});note(f*1.189,t,l,{type:'sawtooth',v:.055,a:.030,cut:1100})})},
   /* the police: a blip of the siren, two quick whoops, each swept up and let fall */
   siren(){const o=ac.createOscillator(),k=ac.createBiquadFilter(),e=ac.createGain(),t=ac.currentTime+.010,f=o.frequency,g=e.gain;o.type='sawtooth';k.type='bandpass';k.frequency.value=1250;k.Q.value=.800;g.setValueAtTime(.0001,t);
