@@ -2,11 +2,11 @@
 const ball=new T3.SphereGeometry(.150,8,6);
 /* three cannonballs from one ship at another, which lies at p and faces r */
 async function volley(from,m,p,r){for(let i=0;i<3;i++){const s=new T3.Mesh(ball,new T3.MeshBasicMaterial({color:0x15181f})),a=V(from.position.x,.700,from.position.z),c=V(p.x+(i-1)*.350,.250,p.z+(i%2?.200:-.150));launch(s);play('cannon');await tween(300,t=>s.position.set(a.x+(c.x-a.x)*t,a.y+(c.y-a.y)*t+Math.sin(t*PI)*.900,a.z+(c.z-a.z)*t));land1(s);s.material.dispose();splash(c,.300,{by:m});play('cannon',1);await tween(170,t=>m.rotation.set(.300*Math.sin(t*PI)*(i%2?-1:1),r,.080*i))}}
-async function plunder(){for(const b of G.boats)if(!b.gone&&!tough(b)&&b.port==null&&lairs().includes(b.at)){const m=models[b.id],corsair=raider(b.at),you=who(b.p)==='You',from=V(0,0,0),deck=()=>V(corsair.position.x,.700,corsair.position.z);play('raid');shout('Pirates!');await wait(800);m.cargo.getWorldPosition(from);
-  if(b.hold.length){const all=b.hold.slice();shout(you?'They take your cargo':`They take ${who(b.p)}’s cargo`);play('robbed');for(const k of all){drop(b,k);stow(b);await hop(k,from,deck())}b.hold=[];stow(b);chips();await wait(700)}
-  else if(G.cash[b.p]>=RANSOM){shout(you?`You pay $${RANSOM} ransom`:`${who(b.p)} pays $${RANSOM} ransom`);G.cash[b.p]-=RANSOM;play('robbed');pop(from,'-$'+RANSOM);chips();await wait(1300)}
+async function plunder(){for(const b of G.boats)if(!b.gone&&!tough(b)&&b.port==null&&lairs().includes(b.at)){const m=models[b.id],corsair=raider(b.at),you=who(b.p)==='You',from=V(0,0,0);play('raid');shout('Pirates!');await wait(300);await board1(corsair,b);m.cargo.getWorldPosition(from);
+  if(b.hold.length){const all=b.hold.slice();shout(you?'They take your cargo':`They take ${who(b.p)}’s cargo`);play('robbed');for(const k of all){drop(b,k);stow(b);await carry(k,from)}b.hold=[];stow(b);chips();await unboard();await wait(400)}
+  else if(G.cash[b.p]>=RANSOM){shout(you?`You pay $${RANSOM} ransom`:`${who(b.p)} pays $${RANSOM} ransom`);G.cash[b.p]-=RANSOM;play('robbed');pop(from,'-$'+RANSOM);chips();await wait(700);await unboard();await wait(300)}
   else{shout(you?'You can’t pay. Fire!':`${who(b.p)} can’t pay. Fire!`);await wait(500);const p=m.position.clone(),r=m.rotation.y;
-    await volley(corsair,m,p,r);
+    await volley(corsair,m,p,r);await unboard();
     play('sink');await tween(1400,t=>{const e=t*t;m.position.y=p.y-1.500*e;m.rotation.set(.250*e,r+.500*e,.160+.900*e)});splash(p,.700,{by:m});G.lost[b.p]++;b.at=-9;b.gone=SUNK;b.fresh=true;b.sunk=true;b.prev=-1;b.log=[];m.visible=false;m.rotation.set(0,0,0);chips();await wait(500)}
   shout('')}}
 /* the volcano goes off: a rock for every step that has been glowing. A ship there loses its cargo and is thrown back to port. Then, more often than not, new steps begin to glow */

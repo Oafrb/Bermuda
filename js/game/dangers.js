@@ -27,9 +27,9 @@ function flap(){const t=CALM?0:clock,gust=1+.140*Math.sin(t*.900)+.080*Math.sin(
     const u=z/w*2,v=y/h,belly=(1-u*u*.850)*Math.sin(PI*(.120+.800*v));p.setX(i,x+.230*w*belly*gust+.030*(1-v)*Math.sin(t*5.200+v*6+u*2.500+k));p.setY(i,y+.035*(1-v)*(1-u*u)*h);p.setZ(i,z*(1-.070*Math.sin(PI*v)))}
   p.needsUpdate=true;g.computeVertexNormals()}}
 /* it stands on its step, or draws alongside, towards open water, when a ship is on the same one */
-function prowl(dt){CREW.forEach((c,k)=>{const q=LOOP[G.pirate[k]];if(!q)return;const e=1-Math.exp(-dt*8),p=c.position;let x=q.x,z=q.z;if(c.userData.fresh!==G.boats){c.userData.fresh=G.boats;p.set(x,0,z)}if(G.boats.some(b=>b.port==null&&b.at===q.i)){const u=BAY?BAY.x-x:Math.abs(x)<1?1:-x,v=BAY?BAY.z-z:0,d=Math.hypot(u,v)||1;x+=u/d*1.350;z+=v/d*1.350}
+function prowl(dt){CREW.forEach((c,k)=>{const q=LOOP[G.pirate[k]];if(!q)return;const e=1-Math.exp(-dt*8),p=c.position;let x=q.x,z=q.z;if(c.userData.fresh!==G.boats){c.userData.fresh=G.boats;p.set(x,0,z)}if(G.boats.some(b=>b.port==null&&b.at===q.i)){const u=BAY?BAY.x-x:Math.abs(x)<1?1:-x,v=BAY?BAY.z-z:0,d=Math.hypot(u,v)||1;const w=c.userData.way;if(w&&w.i===q.i){/* alongside, on the side their plank is */x+=w.u*w.off;z+=w.v*w.off}else{x+=u/d*1.350;z+=v/d*1.350}}
   const w=c.userData.w??=[0,0,0,0,0,0];steady(w,dt);p.set(p.x+(x-p.x)*e,.030*Math.sin(clock*2+k)+bound+w[4],p.z+(z-p.z)*e);let d=(q.r-c.rotation.y)%(2*PI);if(d>PI)d-=2*PI;if(d<-PI)d+=2*PI;c.rotation.set(.050*Math.sin(clock*1.600+k)+w[0],c.rotation.y+d*e,w[2])})}
-async function creep(){if(!CREWS)return;G.pirate=G.pirate.map(k=>(k+1)%LOOP.length);play('creep');await tween(320,t=>bound=Math.sin(t*PI)*.600);await wait(40)}
+async function creep(){if(!CREWS)return;for(const c of CREW)delete c.userData.way;G.pirate=G.pirate.map(k=>(k+1)%LOOP.length);play('creep');await tween(320,t=>bound=Math.sin(t*PI)*.600);await wait(40)}
 
 /* the police: white patrol boats with a blue band, a lamp of each colour turning on the roof, and a searchlight at the bow */
 const COPS=[...Array(POLICE)].map(()=>{const c=new T3.Group(),o=mould('cop',()=>{const o=new T3.Group(),box=(w,h,d,k,x,y,z,...e)=>{const q=e.length?lined(new T3.BoxGeometry(w,h,d),lam(k),...e):mesh(new T3.BoxGeometry(w,h,d),lam(k));q.position.set(x,y,z);o.add(q)};
