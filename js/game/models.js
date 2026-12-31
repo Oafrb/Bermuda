@@ -67,9 +67,4 @@ const SHADES=[];
 function stall(rich){const o=new T3.Group(),k=rich?.940:1.060,top=new T3.Object3D(),bench=lined(new T3.BoxGeometry(.360,.280,k*.780),lam(0x9a6433),1.140,1.080,1.080);top.position.set(-.040,.640,0);top.rotation.z=-.300;top.scale.z=k;SHADES.push({top,rich});bench.position.set(.200,.140,0);o.add(top,bench);for(const z of [-.420,.420])for(const [x,h] of [[-.400,.760],[.320,.520]]){const p=mesh(new T3.CylinderGeometry(.030,.030,h,6),lam(0x5b3517));p.position.set(x,h/2,z*k);o.add(p)}return o}
 
 /* boats */
-const hullG=hullOf(shipPath,1.660,.590,.300,.420),slipG=hullOf(hullPath,1.360,.570,.300,.250);
-/* the shipyard's quay: a red gantry crane over a half-plated hull, and steel in a stack */
-function works(){const o=new T3.Group(),red=lam(0xc2472f),steel=lam(0x8fa3ae),add=(q,x,y,z)=>{q.position.set(x,y,z);o.add(q);return q},box=(w,h,d,m,x,y,z,...k)=>add(lined(new T3.BoxGeometry(w,h,d),m,...k),x,y,z);
-  const h=add(lined(slipG,lam(0x8a4a32),1.100,1.200,1.200),.020,.040,.420);h.rotation.y=PI/2;h.scale.set(1.250,1,1.150);for(const z of [-.150,.120,.390,.660])add(mesh(new T3.BoxGeometry(.520,.060,.070),steel),.020,.360,z+.080);
-  for(const x of [-.420,.420])for(const z of [-.560,1.420])box(.110,1.150,.110,red,x,.575,z,1.500,1.050,1.500);for(const x of [-.420,.420])box(.120,.120,2.180,red,x,1.180,.430,1.500,1.500,1.050);box(1.020,.140,.260,lam(0xffd238),0,1.290,.150,1.080,1.450,1.300);add(mesh(new T3.BoxGeometry(.030,.600,.030),lam(NAVY)),0,.950,.150);
-  for(const [i,a] of [[0,.05],[1,-.08],[2,.04]]){const p=box(.620,.070,.460,steel,-.020,.040+i*.085,-1.220,1.090,1.200,1.120);p.rotation.y=a}return o}
+const hullG=hullOf(shipPath,1.660,.590,.300,.420);
