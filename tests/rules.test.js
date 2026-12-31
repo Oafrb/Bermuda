@@ -176,6 +176,10 @@ test('every map but the tutorial has a shipyard, and a game from before it had o
   const fine = q => { assert.equal(q.stock.length, ports.length); assert.deepEqual([...q.aim], []); const b = q.boats[0]; assert.equal(b.at, ports[b.port].at); assert.deepEqual([...b.hold], ['oil']); assert.equal(q.boats.filter(o => o.port === b.port && o.slot === b.slot).length, 1); };
   const solo = structuredClone(G); solo.seats = solo.seats.map(k => SEAT[k]); page.old1 = solo; page.inside('mend(window.old1)'); fine(page.inside('G'));
   const r = { ...await page.Referee.Room.fresh(page.Referee.newKey()), v: 24, phase: 'play', snap: G }, room = new page.Referee.Room(r, () => { }); fine(room.r.snap); assert.ok(room.need());
+  /* and one from when Bermuda had a second market, with a ship at the yard, whose number is now too high */
+  const less = open('bermuda'), old = JSON.parse(JSON.stringify(less.Referee.newGame(['human', 'bot', 'off', 'off'], R, 1))), home = less.Referee.MAP.PORTS; old.stock.push(0); Object.assign(old.boats[0], { port: 5, last: 5, at: 5, slot: 0 });
+  const sound = q => { assert.equal(q.stock.length, home.length); for (const b of q.boats) assert.equal(b.at, home[b.port].at); }, mine = structuredClone(old); mine.seats = mine.seats.map(k => SEAT[k]); less.old1 = mine; less.inside('mend(window.old1)'); sound(less.inside('G'));
+  sound(new less.Referee.Room({ ...await less.Referee.Room.fresh(less.Referee.newKey()), v: 24, phase: 'play', snap: old }, () => { }).r.snap);
 });
 test('friends see how each ship is dressed', async () => {
   const { Room, newKey } = open('banana').Referee, key = newKey(), line = () => ({ got: [], say(m) { this.got.push(m); }, bye() { } }), last = l => l.got.filter(m => m.t === 'state').pop().wear;
