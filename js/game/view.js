@@ -52,14 +52,5 @@ const post=new T3.Scene(),lens=new T3.OrthographicCamera(-1,1,1,-1,0,1),dusk={va
     k+=vec3(.42,.55,.70)*(1.+1.1*s)*(rain(p,7.,46.,7.5)*.42+rain(p*1.35+40.,8.,40.,5.2)*.24);c=mix(c,k,night);}
   c*=.975+.05*h(floor(p*.5));c=floor(c*19.+b4(p)*.92+.04)/19.;gl_FragColor=vec4(c,1.);}`});
 post.add(new T3.Mesh(new T3.PlaneGeometry(2,2),ink));
-const surf={value:0},shape={value:1},waters=new T3.Scene();waters.add(new T3.Mesh(new T3.PlaneGeometry(2,2),new T3.ShaderMaterial({uniforms:{t:surf,a:shape},depthTest:false,vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`precision highp float;varying vec2 u;uniform float t,a;
-  float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}float fb(vec2 p){return .5*n(p)+.3*n(p*2.1+7.)+.2*n(p*4.3+3.);}
-  void main(){vec2 p=vec2((u.x-.5)*a,u.y);vec3 c=vec3(-1.);
-    /* a few broad waves, nearest first: each a plain wash of colour with one pale crest, and nothing else drawn on it */
-    for(float j=0.;j<6.;j++){float i=5.-j,f=i/5.,dir=mod(i,2.)<1.?1.:-1.,k=7.5-3.*f,m=.016+.016*f,x=p.x+dir*t*(.012+.014*f)+i*1.37,b=.930-.170*i+.006*sin(t*(.45+.10*i)+i*2.),ph=x*k+.50*sin(x*k*.43+i*3.+t*.18),w=.5+.5*sin(ph+.60*dir*cos(ph));w=w*w*(.55+.45*w);float d=b+m*(w*2.6-.8)+m*.45*sin(x*k*.5+i*1.9+t*.15)-u.y;if(d<=0.)continue;
-      c=mix(mix(vec3(.46,.75,.74),vec3(.15,.36,.62),f),mix(vec3(.30,.62,.69),vec3(.08,.19,.42),f),smoothstep(0.,.190,d));c*=.86+.28*fb(vec2(x*4.5,u.y*7.+i*5.));
-      c=mix(c,vec3(.97,.95,.85),step(d,.0035+.0065*w));break;}
-    if(c.r<0.)c=mix(vec3(.50,.76,.74),vec3(.90,.86,.62),smoothstep(.93,1.06,u.y+.16*(fb(p*vec2(3.,5.)+vec2(t*.012,0.))-.5)));
-    c=mix(vec3(.050,.110,.270),c,smoothstep(.012,.062,u.y));gl_FragColor=vec4(c,1.);}`})));
 const lamp=(s,q)=>{const l=new T3.DirectionalLight(0xfff0cf,.78);l.position.set(-9,17,-8);l.castShadow=true;l.shadow.mapSize.set(q,q);Object.assign(l.shadow.camera,{left:-19,right:19,top:19*Math.max(1,LONG*.950),bottom:-19*Math.max(1,LONG*.950),near:1,far:64});l.shadow.bias=-.002;s.add(l,new T3.HemisphereLight(0xdcecff,0xc9b684,.52));return l};
 lamp(scene,2048);lamp(above,1024);
