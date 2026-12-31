@@ -29,7 +29,7 @@ function waterline(dt){TENTH.value=CALM?0:Math.floor(clock*10)/10%600;RIPPLES.ge
   models.forEach((m,i)=>{const b=G.boats[i];if(!b||b.gone||!m.visible||m.dry||m.position.y>.250||m.position.y<-.300||m.scale.x<.8||m.down>.500)return;const [l,w]=SKIRT[kit(b)];skirt(m.position,m.rotation.y,l,w,b.port==null?.900:.650)});
   for(const c of CREW)if(c.visible&&c.position.y<.300)skirt(c.position,c.rotation.y,1.250,.470,.900);for(const c of COPS)if(c.visible)skirt(c.position,c.rotation.y,1.050,.460,.900);
   for(const f of FINS)if(f.visible)skirt(f.position,f.rotation.y,.620,.170,1-f.userData.sink);
-  for(const q of RAFTS)skirt(q.o.position,yaw,.900,.780,.900*(1-.500*q.low));for(const q of PLATES)skirt(q.o.position,0,1.130,1.130,.900*(1-.300*q.low));skirt(FLOAT.o.position,0,.480,.480,.900);
+  for(const q of RAFTS)if(q.o.position.y>-.200)skirt(q.o.position,yaw,.900,.780,.900*(1-.500*q.low));for(const q of PLATES)if(q.o.position.y>-.200)skirt(q.o.position,0,1.130,1.130,.900*(1-.300*q.low));if(FLOAT.o.position.y>-.200)skirt(FLOAT.o.position,0,.480,.480,.900);
   for(const g of GULLS)if(!g.trip&&g.spot?.wet)skirt(g.o.position,g.o.rotation.y,.190,.150,.900,.060);for(const {o,slow} of FLOTSAM)skirt(o.position,o.rotation.y,slow?1.500:.340,slow?.560:.160,.900,slow?.085:.060);
   if(bob.foam>.050&&dice[0].visible)skirt(bob,0,.800,.800,.900*bob.foam);
   /* a storm churns up the sea all round its foot, and sends a wave out now and then */
