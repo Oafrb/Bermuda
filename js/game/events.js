@@ -10,16 +10,15 @@ async function plunder(){for(const b of G.boats)if(!b.gone&&!tough(b)&&b.port==n
     play('sink');await tween(1400,t=>{const e=t*t;m.position.y=p.y-1.500*e;m.rotation.set(.250*e,r+.500*e,.160+.900*e)});splash(p,.700,{by:m});G.lost[b.p]++;b.at=-9;b.gone=SUNK;b.fresh=true;b.sunk=true;b.prev=-1;b.log=[];m.visible=false;m.rotation.set(0,0,0);chips();await wait(500)}
   shout('')}}
 /* the volcano goes off: a rock for every step that has been glowing. A ship there loses its cargo and is thrown back to port. Then, more often than not, new steps begin to glow */
-const boulder=new T3.IcosahedronGeometry(.300,0);
 async function erupt(){if(G.aim.length){fire.wild=1;play('erupt');await tween(700,t=>{scene.position.set(.070*Math.sin(clock*70)*(1-t),0,.070*Math.cos(clock*63)*(1-t))});scene.position.set(0,0,0);
-    const hit=G.boats.filter(b=>!b.gone&&!b.deep&&b.port==null&&G.aim.includes(b.at)),fly=async(at,k)=>{await wait(k*170);const s=new T3.Mesh(boulder,new T3.MeshBasicMaterial({color:0x2a1716})),glow=new T3.Mesh(boulder,new T3.MeshBasicMaterial({color:0xff7a1c,side:T3.BackSide})),q=STEP[at],a=V(HILL.x,1.900,HILL.z),l=Math.hypot(q.x-a.x,q.z-a.z);glow.scale.setScalar(1.400);s.add(glow);launch(s);play('hurl');await tween(700+l*28,t=>{s.position.set(a.x+(q.x-a.x)*t,a.y*(1-t)+Math.sin(t*PI)*(2.600+l*.120)+.150*t,a.z+(q.z-a.z)*t);s.rotation.set(t*9,t*7,0);s.scale.setScalar(.700+.700*Math.sin(t*PI))});land1(s);s.material.dispose();glow.material.dispose();splash(q,.850);play('crash');const m=EMBERS[k];if(m)m.visible=false;
-      const b=hit.find(b=>b.at===at);if(b)await tween(260,t=>models[b.id].rotation.z=.500*Math.sin(t*PI*2)*(1-t))};
-    await Promise.all(G.aim.map(fly));for(const b of hit){b.hold=[];stow(b);chips();await sendHome(b)}
+    const hit=G.boats.filter(b=>!b.gone&&!b.deep&&b.port==null&&G.aim.includes(b.at)),fly=async(at,k)=>{await wait(k*170);const b=hit.find(b=>b.at===at);await lob(STEP[at],k,!!b);const m=EMBERS[k];if(m)m.visible=false;
+      if(b)await wallop(b)};
+    await Promise.all(G.aim.map(fly));for(const b of hit){b.hold=[];stow(b);chips();await sendHome(b,true)}
     tween(1500,t=>fire.wild=1-t)}
   let at;if(net)at=(await net.next('rocks')).at;else if(!G.aim.length&&Math.random()<.250)at=[];else{const set=new Set(),out=G.boats.filter(b=>!b.gone&&b.port==null&&!PORTAT.has(b.at)),sea=STEP.map((_,i)=>i).filter(i=>!PORTAT.has(i));for(let k=0;k<2&&out.length;k++)set.add(out[rnd(out.length)].at);while(set.size<5)set.add(sea[rnd(sea.length)]);at=[...set]}
   G.aim=at;embers();if(at.length){play('rumble');await wait(700)}}
-/* a ship thrown clean across the water, back to port */
-async function sendHome(b){const m=models[b.id];moor(b);const a=m.position.clone(),q=pose(b),r0=m.rotation.y;play('back');await tween(900,t=>{const e=ease(t),u=Math.sin(t*PI);m.position.set(a.x+(q.x-a.x)*e,a.y+(q.y-a.y)*e+u*2.600,a.z+(q.z-a.z)*e);m.rotation.set(0,r0+(q.r-r0+2*PI)*e,u*.250)});put(b,q);berthed(b,.550);play('bell');await restock(b);await wait(160)}
+/* a ship thrown clean across the water, back to port. burnt: a rock hit it, so it trails smoke, and goes on smoking at the quay */
+async function sendHome(b,burnt){const m=models[b.id];moor(b);const a=m.position.clone(),q=pose(b),r0=m.rotation.y;play('back');await tween(900,t=>{if(burnt)ablaze(m,1-t*.6);const e=ease(t),u=Math.sin(t*PI);m.position.set(a.x+(q.x-a.x)*e,a.y+(q.y-a.y)*e+u*2.600,a.z+(q.z-a.z)*e);m.rotation.set(0,r0+(q.r-r0+2*PI)*e,u*.250)});put(b,q);berthed(b,.550);if(burnt)tween(2200,t=>ablaze(m,.35*(1-t),1));play('bell');await restock(b);await wait(160)}
 /* the police: once everyone has had a go each boat sails BEAT steps along the lanes, and its spotlight shows which. It takes either way at a parting, keeps out of the storms, and never makes for a step another of them has picked */
 let beams=()=>{const ends=new Set();return G.cops.map(c=>{if(c.gone)return[];const to=[];let at=c.at;while(to.length<BEAT){const ways=NEXT[at].filter(x=>!shut(x));if(!ways.length)break;at=ways.length>1?ways[rnd(ways.length)]:ways[0];to.push(at)}while(to.length&&ends.has(to[to.length-1]))to.pop();ends.add(to.length?to[to.length-1]:c.at);return to})};
 /* they sail along their beams, as far as the storm lets them. Every ship at rest in the way is caught */
