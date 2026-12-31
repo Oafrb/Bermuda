@@ -56,7 +56,7 @@ const LUCK=[[-2,'Harbour toll','Your annual harbour licence fee is up!<br>Pay $2
 /* the cargoes a player could still sell, and how likely each card is: none that would be no use */
 const wanted=p=>[...new Set(PORTS.filter((P,i)=>P.stock&&(G.stock[i]>0||fleet(p).some(b=>b.hold.includes(P.kind)))).map(P=>P.kind))],behind=p=>{const top=Math.max(...seated().map(q=>G.cash[q]));return G.cash[p]*4<=top&&top*4>=GOAL},
   odds=p=>{const k=behind(p)?KIND:1;return[1,1,1,k,!G.boom[p]&&wanted(p).length?k:0,STORMS&&!G.anchor[p]?1:0]},
-  draw=p=>{const w=odds(p);let x=Math.random()*w.reduce((t,v)=>t+v,0);const i=Math.max(0,w.findIndex(v=>(x-=v)<0)),all=wanted(p);return i===4?{i,good:all[rnd(all.length)]}:{i}};
+  draw=p=>{if(G.learnt)return windfall(p);const w=odds(p);let x=Math.random()*w.reduce((t,v)=>t+v,0);const i=Math.max(0,w.findIndex(v=>(x-=v)<0)),all=wanted(p);return i===4?{i,good:all[rnd(all.length)]}:{i}};
 async function fortune(b){phase='busy';const it=net?await net.next('luck'):draw(b.p),[n,title,text,art]=LUCK[it.i],me=mine(),name=who(b.p),cash=G.cash[b.p],due=n<0?Math.min(-n,cash):n,at=V(0,0,0);models[b.id].cargo.getWorldPosition(at);play('card');cheer(b.at);await wait(680);
   if(n==='boom'){const w=WORD[it.good];await deal(title,me?`Your next ${w} cargo sells for double, due to high demand.`:`${name}’s next ${w} cargo sells for double.`,['Sail on'],0,scenic(art,b,it.good));G.boom[b.p]=it.good;play('double');pop(at,'x2');chips();await wait(500);return false}
   if(n==='anchor'){await deal(title,me?text:`${name} has an anchor to hold a ship in a storm.`,['Take it'],0,scenic(art,b));G.anchor[b.p]=1;play('anchor');chips();await wait(500);return false}
@@ -78,9 +78,9 @@ async function steer(){if(!STORMS)return pass();play('double');const all=G.wet>0
 /* somewhere new for storm i: along one line from where it is, or, for one just arriving, anywhere clear */
 function wander(i=0,far,begin){const pick=a=>a[rnd(a.length)];if(far){let best=[-1,0,6.300*LONG];for(let k=0;k<400;k++){const x=(Math.random()-.5)*14.400,z=TOP+.600+Math.random()*(END-TOP-.600);if(!legal(x,z)||begin&&!offDocks(x,z))continue;const d=Math.min(...[G.tri,...G.more].map(q=>Math.hypot(q[0]-x,q[1]-z)));if(d>=APART+.500)return[x,z];if(d>best[0])best=[d,x,z]}return best.slice(1)}
   const from=i?G.more[i-1]:G.tri,all=tracks(i),short=all.filter(q=>Math.abs(q[0]-from[0])+Math.abs(q[1]-from[1])<11);return pick(short.length?short:all.length?all:[from])}
-async function roll(){phase='busy';let ev=null;if(net){ev=await net.next('die');if(!ev.n)return idle0()}if(mine())tell(whose(G.turn),'',G.turn);$('#sr').innerHTML='';$('#pay').classList.add('dim');play('shake');G.dice=await throwDice(ev&&ev.n);const n=G.dice[0];play('rolled',n);if(!mine())tell(who(G.turn)+' rolled '+n);OPTS=ev?ev.opts.map(o=>({...o,b:G.boats[o.b]})):afloat(G.turn).flatMap(b=>routes(b,legs(b,n)));await wait(mine()?220:160);
+async function roll(){phase='busy';let ev=null;if(net){ev=await net.next('die');if(!ev.n)return idle0()}if(mine())tell(whose(G.turn),'',G.turn);$('#sr').innerHTML='';$('#pay').classList.add('dim');play('shake');G.dice=await throwDice(ev?ev.n:fated());const n=G.dice[0];play('rolled',n);if(!mine())tell(who(G.turn)+' rolled '+n);OPTS=ev?ev.opts.map(o=>({...o,b:G.boats[o.b]})):afloat(G.turn).flatMap(b=>routes(b,legs(b,n)));await wait(mine()?220:160);
   $('#pay').classList.remove('dim');
   if(!OPTS.length){shout(afloat(G.turn).length?'No room to move':'No ships to move');await wait(1000);return pass()}
   if(net){if(mine())offerShips();const o=OPTS[(await net.next('sail')).o];clearGhosts();picked=null;return sail(o)}
-  if(!mine())return sail(choose());
+  if(!mine())return sail(G.learnt?decoy(OPTS):choose());
   offerShips()}
