@@ -67,8 +67,10 @@ async function fortune(b){phase='busy';const it=net?await net.next('luck'):draw(
 const pins=[],unpin=()=>pins.splice(0).forEach(q=>{scene.remove(q);q.material.dispose()});
 /* it shows the arrow that was tapped, not where the storm will really end up */
 const pin=(i,to)=>{const [a,c]=eyeAt(i),u=to.x-a,v=to.z-c,w=sent||ways.find(w=>w.dir[0]?Math.abs(u)>Math.abs(v)&&u*w.dir[0]>0:Math.abs(v)>=Math.abs(u)&&v*w.dir[1]>0);if(!w)return;const q=new T3.Sprite(w.material.clone());q.material.color.copy(GILT);q.scale.setScalar(1.400);{const [x,z]=beside(a,c,w.dir,2.700);q.position.set(x,.900,z)}q.renderOrder=10;scene.add(q);pins.push(q)};
+/* what to do now, in whichever is further from the storm and its arrows: the foot of the screen, or the space under the score cards. In the tutorial the panel at the foot says it */
+function steerSay(text,i){if(LESSON)return tell(text);shout(text,'',G.turn);const [x,z]=eyeAt(i),y=seen(V(x,0,z)).y,r=$('#turn').getBoundingClientRect();$('#turn').classList.toggle('foot',y-r.bottom<innerHeight-r.height-y)}
 async function steer(){if(!STORMS)return pass();play('double');const all=G.wet>0,list=plan=[],me=mine();if(!me)await wait(300);
-  for(const i of all?[0,1,2]:[0]){let q;if(me){aiming=i;sent=null;guide();shout(all?`Steer storm ${i+1} of 3`:'Steer the storm','',G.turn);$('#turn').classList.add('up');phase='aim'}
+  for(const i of all?[0,1,2]:[0]){let q;if(me){aiming=i;sent=null;guide();steerSay(all?`Steer storm ${i+1} of 3`:'Steer the storm',i);phase='aim'}
     if(net)q=await net.next('aim');else if(me)q=await new Promise(done=>aimers=done);else{const [x,z]=target4cpu(i);q={x,z}}
     phase='busy';$('#sr').innerHTML='';list.push([i,q.x,q.z]);if(all&&me){pin(i,q);play('tap');if(i<2)await wait(160)}}
   for(const [i] of list)G.hold[i]=seated().length;shout('');await fly(list,1);plan=[];return pass()}
