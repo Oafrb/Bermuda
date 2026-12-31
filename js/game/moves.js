@@ -8,7 +8,7 @@ async function broadside(b,foe){const m=models[b.id],f=models[foe.id],p=f.positi
 async function earn(b,n,at,rung){G.cash[b.p]+=n;await wait(150);const coins=rung?1:clamp(Math.ceil(n/4),1,4);if(!rung)play('cash',coins);if(at)pop(at,'+$'+n);chips();await wait(240+coins*110);return G.cash[b.p]>=GOAL}
 /* chance cards: what happens when the pirates catch a laden ship in their waters */
 let answer=null;
-function card(title,text,buttons=[],art){$('#card').innerHTML=`<div data-paper="chart">${art||''}<h2 aria-label="${title}"></h2><p>${text}</p>${buttons.length?`<div class="row${buttons.length>3?' quad':buttons.length>2?' tri':''}">${buttons.map((t,i)=>`<button data-a="${i}" data-paper="${i?'plain':'red'}">${t}</button>`).join('')}</div>`:''}</div>`;$('#card h2').append(heading(title,24));$('#card').hidden=false;document.querySelectorAll('#card [data-paper]').forEach(dress);$('#card button')?.focus({preventScroll:true});return new Promise(r=>answer=r)}
+function card(title,text,buttons=[],art){$('#card').innerHTML=`<div data-paper="chart">${art||''}<h2 aria-label="${title}"></h2><p>${text}</p>${buttons.length?`<div class="row${buttons.length>3?' quad':buttons.length>2?' tri':''}">${buttons.map((t,i)=>`<button data-a="${i}" data-paper="${i?'plain':'red'}">${t}</button>`).join('')}</div>`:''}</div>`;$('#card h2').append(roomily(()=>heading(title,24)));$('#card').hidden=false;document.querySelectorAll('#card [data-paper]').forEach(dress);$('#card button')?.focus({preventScroll:true});return new Promise(r=>answer=r)}
 const putAway=()=>{$('#card').hidden=true;answer=null};
 /* people press a button; a bot's card is shown long enough to read */
 const deal=async(title,text,buttons,bot,art,ask,as=a=>a)=>{let i=bot;const c=card(title,text,mine()?buttons:[],art);
@@ -23,7 +23,7 @@ async function raid(b){const corsair=raider(b.at),ev=net&&await net.next('raid')
     else if(net?(await net.next('mood')).take:Math.random()<.340){await deal('Boarded',me?`They take your ${goods} anyway.`:`They take ${name}’s ${goods} anyway.`,['Hand it over'],0,scenic('robbed',b,k));await lose()}
     else await deal('They let it go',me?`You keep your ${goods}.`:`${name} keeps its ${goods}.`,['Sail on'],0,scenic('spared',b,k))}
   if(me)tell(whose(b.p),'',b.p);return won}
-function pop(v,t,kind='',dx=0){const q=seen(v),d=document.createElement('div');d.className='pop'+kind;d.append(fit(rimmed(t,kind?20:25,'#ffc928',INK)));d.style.left=(kind?clamp(q.x+dx,48,innerWidth-48):q.x)+'px';d.style.top=q.y+'px';document.body.append(d);setTimeout(()=>d.remove(),kind?1900:1500)}
+function pop(v,t,kind='',dx=0){const q=seen(v),d=document.createElement('div');d.className='pop'+kind;d.append(roomily(()=>fit(rimmed(t,kind?20:25,'#ffc928',INK))));d.style.left=(kind?clamp(q.x+dx,48,innerWidth-48):q.x)+'px';d.style.top=q.y+'px';document.body.append(d);setTimeout(()=>d.remove(),kind?1900:1500)}
 async function sail(o){phase='busy';if(mine())tell(whose(G.turn),'',G.turn);clearGhosts();const b=o.b;let hops=0;clearTrail();chart([o],b.p);if(b.tank&&b.port!=null&&PORTS[b.port].kind==='yard')play('foghorn');else noise(b,0,b.p);if(!mine())await wait(260);picked=null;await descend(b);if(b.port==null)noise(b,2,0);
   if(b.port!=null){b.port=null;b.prev=-1;await glide(b,{...pose(b),r:bearing(o.path[0],b.at)},mine()?1350:1100)}
   /* it only stops on the way if the pirates have it */
