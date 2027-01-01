@@ -63,11 +63,11 @@ async function fly(list,sent){phase='busy';aimers=null;setTimeout(unpin,600/spee
   await tween(many?450:650,t=>swell.value=1+(big-1)*(1-t)**2*Math.cos(t*7));await snatch(list);sky=false}
 /* the storm opens its eye on a whirlpool, and the ships it came down on are dragged round and down it: they heel over, shed their cargo, go down by the bow, and the cloud slams shut over them.
    The way round is the way the cloud turns. from: what is taken, how far from the middle and at what angle, and which storm has it */
-const SUCK=3000;async function engulf(from){const eyes=[...new Set(from.map(f=>f.i))],one=eyes.length===1&&!CALM,{x:cx,z:cz}=from[0],lean=new T3.Euler(),soft=(t,a,b)=>{const u=clamp((t-a)/(b-a),0,1);return u*u*(3-2*u)},open=v=>{for(const i of eyes)EYE[i].userData.gape.value=v};
+const SUCK=3000;async function engulf(from){const eyes=[...new Set(from.map(f=>f.i))],lean=new T3.Euler(),soft=(t,a,b)=>{const u=clamp((t-a)/(b-a),0,1);return u*u*(3-2*u)},open=v=>{for(const i of eyes)EYE[i].userData.gape.value=v};
   /* the ships go under one after another, those nearest first */
   from.sort((p,q)=>p.r-q.r).forEach((f,n)=>{f.end=.930-(from.length-1-n)*Math.min(.090,.220/from.length);f.off=turnTo2(PI/2-f.a,f.q.r);f.r=Math.max(f.r,.350);f.shed=(f.b?.hold||[]).map((k,j,all)=>({k,at:.260+.300*(j+.500)/all.length}))});
   play('caught',SUCK/1000);mood.act='go';mood.on=eyes;mood.want=3.600;mood.next=clock+.350;for(const i of eyes)EYE[i].userData.want=.850;let spat=0;
-  await tween(SUCK,t=>{open(soft(t,0,.130)*(1-soft(t,.950,1)));swell.value=1.180-.080*soft(t,0,.200)+.030*Math.sin(t*40);if(one)closeUp(cx,cz,.600*soft(t,.020,.300));
+  await tween(SUCK,t=>{open(soft(t,0,.130)*(1-soft(t,.950,1)));swell.value=1.180-.080*soft(t,0,.200)+.030*Math.sin(t*40);
     if(!CALM){const k=.035*soft(t,.300,.900);scene.position.set(k*Math.sin(t*170),0,k*Math.cos(t*143))}
     for(const f of from){const u=clamp(t/f.end,0,1),e=soft(u,.060,.800)**1.600,r=f.r*(1-e*.930),/* round ever faster, three times in all */n=f.a-6*PI*(.250*u+.750*u*u)*soft(u,0,.150),dive=soft(u,.760,1),grip=soft(u,0,.160);
       f.m.position.set(f.x+r*Math.cos(n),.300*Math.sin(PI*clamp((u-.600)/.300,0,1))+.100*Math.sin(u*31)*(1-dive)-2.900*dive*dive,f.z+r*Math.sin(n));
@@ -75,9 +75,9 @@ const SUCK=3000;async function engulf(from){const eyes=[...new Set(from.map(f=>f
       while(f.shed.length&&u>=f.shed[0].at){const {k}=f.shed.shift(),p=f.m.position,o=n-1.500,w=1.750;if(f.b)lade(f.m.cargo,f.shed.map(s=>s.k));const to=V(f.x+w*Math.cos(o),0,f.z+w*Math.sin(o));hop(k,V(p.x,.500,p.z),to,{y1:4,ms:520}).then(()=>splash(to,.220))}
       if(!f.down&&u>.860){f.down=1;splash(f,.700,{by:f.m,from:.300});play('gulp')}if(u>=1)f.m.visible=false}
     if(t-spat>.050&&t<.900){spat=t;if(!CALM)for(const i of eyes)drops(EYE[i].position.x,EYE[i].position.z,3,.500,1.900)}});
-  /* shut: a clap of thunder, a burst of water, and the view draws back */
+  /* shut: a clap of thunder, a burst of water */
   open(0);calmed();mood.next=clock+.900;for(const i of eyes){strike(EYE[i],1.400);splash(EYE[i].position,1.300,{from:.600})}play('crash');
-  await tween(620,t=>{const k=(1-t)**2;swell.value=1+.260*k*Math.cos(t*9);if(one)closeUp(cx,cz,.600*(1-soft(t,.150,1)));if(!CALM)scene.position.set(.110*k*Math.sin(t*46),0,.110*k*Math.cos(t*39))});scene.position.set(0,0,0);closeUp(0,0,0)}
+  await tween(620,t=>{const k=(1-t)**2;swell.value=1+.260*k*Math.cos(t*9);if(!CALM)scene.position.set(.110*k*Math.sin(t*46),0,.110*k*Math.cos(t*39))});scene.position.set(0,0,0);}
 async function snatch(list){const under=q=>list.find(([,x,z])=>Math.hypot(STEP[q.at].x-x,STEP[q.at].z-z)<CATCH),eye=b=>list.find(([,x,z])=>lit(b,x,z)),under1=G.boats.filter(eye),/* an anchor holds one ship, once */held=under1.filter(b=>G.anchor[b.p]&&!(G.anchor[b.p]=0)),got=under1.filter(b=>!held.includes(b)),law=G.cops.filter(c=>!c.gone&&under(c)),any=got.length+law.length>0;if(!any&&!held.length)play('miss');await tween(260,t=>swell.value=1+.180*t);
   if(any){const take1=(m,q,[i,x,z],k,b)=>({m,i,x,z,k,b,q,r:Math.hypot(q.x-x,q.z-z),a:Math.atan2(q.z-z,q.x-x)});await engulf([...got.map(b=>take1(models[b.id],pose(b),eye(b),BS,b)),...law.map(c=>{const m=COPS[G.cops.indexOf(c)];m.userData.held=1;return take1(m,STEP[c.at],under(c),1.300)})])}
   else await tween(240,t=>swell.value=1.180-.180*t);
