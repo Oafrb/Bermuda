@@ -143,6 +143,7 @@ test('the shipyard costs what the maps can earn, and both sides know as many col
   const page = open('bermuda'), all = JSON.parse(page.inside('JSON.stringify(WARES)')); assert.equal(Object.values(all).flat().reduce((t, w) => t + w[1], 0), 3 * MAPS.filter(m => m !== 'lesson').length);
   assert.equal(page.inside('PAINTS.length'), page.referee('PAINTS')); assert.ok(all.f.length <= 10 && all.s.length <= 10, 'an outfit has room for nine flags and nine stickers');
   const dyes = JSON.parse(page.inside('JSON.stringify(DYES)')); for (const [name, , art, long] of [...all.f.slice(1), ...all.s.slice(1)]) for (const [dye, path, line] of [...art, ...long ? long[2] : []]) assert.ok(dyes[dye] && /^M[-\d.\sa-zA-Z]+$/.test(path) && !/NaN|undefined/.test(path) && (line === undefined || line > 0), name);
+  const dots = JSON.parse(page.inside('JSON.stringify(DOTS)')); for (const [k, w, h] of [['f', 15, 10], ['s', 11, 11]]) for (const [name] of all[k].slice(1)) { const rows = dots[name]; assert.ok(rows.length <= h && rows.every(l => l.length === rows[0].length && l.length <= w && [...l].every(c => c === '.' || dyes[c])), name); }
   const looks = JSON.parse(page.inside('JSON.stringify(FLAGS.map((_,f)=>STICKERS.map((_,s)=>{const n=lookOf(f,s);return[n,flagOf(n),stickerOf(n)]})))')); looks.forEach((l, f) => l.forEach(([n, a, b], s) => { assert.deepEqual([a, b], [f, s]); if (f < 7 && s < 7) assert.equal(n, f * 7 + s, 'outfits saved when there were six of each'); }));
 });
 test('the code for trying things out gives 999 stars to copies of the saves, and leaves the real ones alone', () => {
@@ -163,6 +164,11 @@ test('stars unlock the ships one after another, bots know what the map says, and
   for (const [won, open] of [[[], []], [[1], []], [[2], [0]], [[3, 1], [0]], [[3, 2], [0, 1]], [[3, 3, 3], [0, 1, 4]], [[3, 3, 3, 3, 2], [0, 1, 4, 5]]]) { win(...won); assert.deepEqual(see('jobs(G.boats[0])'), open, won.join()); assert.deepEqual(see('jobs(G.boats[1])'), [0, 1], 'a bot on the fourth map'); }
   assert.deepEqual([...page.referee("jobs({p:0},{seats:['human','bot']})")], [0, 1, 4, 5]); assert.deepEqual([...page.referee("jobs({p:1},{seats:['human','bot']})")], [0, 1]);
   assert.deepEqual([...MAPS.map(m => open(m).CHART.tier || 0)], [0, 1, 1, 2, 2, 2, 3, 4, 4, 0], 'no fewer from one map to the next');
+});
+test('the ship chosen in the shipyard stays there while it is painted and dressed', () => {
+  const page = open('bermuda'), see = code => JSON.parse(page.inside(`JSON.stringify(${code})`)); page.inside('drawYard=()=>{};G=fresh();yardRoom();ware(1)'); assert.deepEqual(see('[docked,yard.try]'), [1, 1]);
+  for (const k of ['c', 'f', 's']) { page.inside(`shelf('${k}');ware(2)`); assert.equal(page.inside('docked'), 1, k); } page.inside("shelf('k')"); assert.equal(page.inside('yard.try'), 1);
+  page.inside('shutYard();yardRoom()'); assert.equal(page.inside('yard.try'), 1, 'and when it is opened again'); page.inside('ware(1)'); assert.deepEqual(see('[docked,yard.try]'), [-1, -1], 'a second tap puts the plain ship back');
 });
 test('a win says which ships it has unlocked', async () => {
   const page = open('bermuda'), store = { 'bermuda-stars': '{"banana":1}', 'bermuda-won': '["banana"]' }; page.inside(STEADY.replace(/;win=async.*?ended=true}/, ''));
