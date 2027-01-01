@@ -117,6 +117,9 @@ const SOUNDS={
   back(){note(260,0,.090,{g:780,v:.180});[784,988,1175].forEach((f,i)=>ding(f,.080+i*.070,.050,.4))},
   monsoon(){puff(0,1.500,{type:'lowpass',f:500,g:80,q:.300,v:.700,a:.060});puff(.250,2.200,{f:300,g:110,q:.600,v:.420,a:.200});[[147,0],[175,.180],[139,.420]].forEach(([f,t])=>{note(f,t,1.300,{type:'sawtooth',v:.090,a:.080,cut:900,wob:.010});note(f*2,t,1.100,{type:'triangle',v:.080,a:.080})})},
   card(){puff(0,.070,{f:3200,g:1700,q:1,v:.300,a:.010});wood(659,.070,.160);wood(988,.150,.140)},
+  /* what a chance card brings, said very quietly in two notes: up for good luck, down for bad */
+  glad(){note(784,0,.140,{v:.085});note(1047,.100,.300,{v:.085})},
+  glum(){note(440,0,.170,{v:.100,type:'triangle'});note(349,.140,.360,{g:330,v:.100,type:'triangle'})},
   fee(){[1976,1480,1175].forEach((f,i)=>ding(f,i*.130,.075,.35));wood(196,.400,.180)},
   spat(){puff(0,.300,{f:240,g:1500,q:1.400,v:.420,a:.120});note(196,.120,.420,{g:784,v:.170,wob:.030,rate:9});puff(.300,.420,{f:2400,g:700,q:.8,v:.260});[784,988,1175].forEach((f,i)=>ding(f,.480+i*.070,.050,.4))},
   hammer(){for(const t of [0,.150,.300,.450]){ding(1420,t,.110,.22);note(2230,t,.060,{v:.090,type:'triangle'});puff(t,.030,{f:3200,q:1.500,v:.260})}},
