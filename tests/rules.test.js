@@ -282,3 +282,13 @@ test('three saves keep apart, and the first is the one from when there was only 
   page.inside('wipe(1)'); assert.deepEqual(all(), [[false, 0, 0], [true, 1, 2], [false, 0, 0]]);
   page.inside('turnSlot(2)'); assert.equal(see('!!going()'), true);
 });
+test('every map has an island of its own on the ocean, and a ship can sail up to it', () => {
+  const page = open('bermuda'), see = code => JSON.parse(page.inside(`JSON.stringify(${code})`)), isles = see('ISLES.map(q=>({id:q.id,x:q.x,z:q.z}))');
+  assert.deepEqual(isles.map(q => q.id), [...MAPS].filter(id => id !== 'lesson')); assert.deepEqual(see('ISLES.filter(q=>!PLACES[q.id]||!LANDMARKS[q.id]).map(q=>q.id)'), [], 'a place and a landmark each');
+  for (const a of isles) for (const b of isles) if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 2 * page.inside('CALL'), `${a.id} and ${b.id} are far enough apart to tell which the ship is at`);
+  /* from off each jetty, steer for the shore: the ship is at that island, and never on it */
+  page.inside('embark(0);let push=[0,0];wish=()=>push;window.sail=(n,x,z,sx,sy,t)=>{const q=ISLES[n];HELM.x=q.x+x;HELM.z=q.z+z;HELM.vx=HELM.vz=0;push=[sx,sy];while((t-=.03)>0)underHand(.03);return[HELM.near,HELM.x-q.x,HELM.z-q.z]}');
+  for (const [n, q] of isles.entries()) { const [near, x, z] = page.sail(n, 0, 12, 0, -1, 6); assert.equal(near, n, q.id); assert.ok(Math.hypot(x, z) > page.inside('HULL0') - .1, q.id + ' is solid'); }
+  /* and however long it sails one way, it stays on the ocean */
+  for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { page.sail(0, 9, 9, x, y, 60); assert.ok(page.inside('outside(HELM.x,HELM.z)') <= 5, 'the edge holds'); }
+});
