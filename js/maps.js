@@ -59,7 +59,7 @@ const MAPS = [
     ['P1', 'P5', [[7, 9.4], [4.8, 11.1], [0, 11.2], [-4.2, 11.1], [-6.5, 9.9]], { 3: 'c', 6: 's' }], ['P5', 'LM', []], ['LM', 'P3', []]],
   fleet: [['', 0]], spread: [0, 1, 0, 1] },
 
-{ id: 'volcano', name: 'Volcano Port', say: 'Glowing steps? Rocks are coming', goal: 40, stride: 2.4, tier: 2, fee: 5, fill: 1, storms: 1, buoy: [6.8, -12.2],
+{ id: 'volcano', name: 'Volcano Port', say: 'See a flame? Rocks are coming', goal: 40, stride: 2.4, tier: 2, fee: 5, fill: 1, storms: 1, buoy: [6.8, -12.2],
   ports: [[-3.7, -8.3, 0, -1, 'oil', 15], [2.4, -1.3, 0, -1, 'market'], [-3.5, -.8, -1, 0, 'coffee', 15], [-3.3, 6.2, 0, 1, 'market'], [3.7, 6.5, 0, 1, 'banana', 15], [3.8, -8.0, 0, -1, 'yard']],
   cross: { T: [.1, -12.25], RM: [7.3, -3.6], RF: [7.2, 1.4], LM: [-7.3, 2.9] },
   head: { P0: [1, 0], P1: [1, 0], P2: [0, -1], P3: [-1, 0], P4: [-1, 0], P5: [1, 0], T: [1, 0], RM: [0, 1], RF: [0, 1], LM: [0, -1] },
