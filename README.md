@@ -12,7 +12,7 @@ A game lasts 50 turns each at most; then whoever has most money wins. Winning a 
 
 When people play together, on their own phones or several at one, it is a game apart: every ship can be bought at the yards on the map, and every colour, flag and sticker is free to wear, whatever the stars. What is worn there is kept apart from the saves, and winning adds no stars or maps to them. With friends, **Shipyard** is in the waiting room, beside the invite, and everyone sees how each ship is dressed. After a game the phone that started it can take everyone back there. On one phone it is the usual tab, with a ship to tap for each person.
 
-The map screen is an ocean with an island for each map. Sail your ship to one and press **Play** there. On a phone, drag anywhere on the water or push the stick; on a computer, use the arrow keys or WASD and Enter, or hold the mouse button down and the ship follows. The golden arrow points to the next map to win, and the small chart in the corner shows them all. Each save remembers where its ship was left.
+The map screen is an ocean with an island for each map. Sail your ship to one and press **Play** there. On a phone, drag anywhere on the water; on a computer, use the arrow keys or WASD and Enter, or hold the mouse button down and the ship follows. The golden arrow points to the next map to win, and the small chart in the corner shows them all. Each save remembers where its ship was left.
 
 The first screen has three saves. Tap one to open its maps, or tap an empty one to start afresh; the bin beside a save deletes it for good. Each keeps its own stars, maps won, shipyard and game under way, which **Continue** on the map screen goes back to.
 
@@ -97,7 +97,7 @@ Some strict office or school networks block direct links.
 | `dressing.js` | The flags and stickers as drawings, and how each kind of ship wears them |
 | `shipyard.js` | The shipyard in the menu: trying things on, spending stars |
 | `ocean.js` | The ocean between the maps: where each map's island lies, what stands on it, the sea, rocks and the dashes that lead from one to the next |
-| `sailing.js` | The ship on that ocean: steering by stick, keys or mouse, what it bumps into, the camera, the names and the small chart |
+| `sailing.js` | The ship on that ocean: steering by finger, keys or mouse, what it bumps into, the camera, the names and the small chart |
 | `charts.js` | What stands over the ocean on the map screen, landing on a map, setting up a new game |
 | `saves.js` | The three saves on the first screen: opening, starting, deleting |
 | `online.js` | Playing with friends |
