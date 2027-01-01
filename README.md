@@ -46,6 +46,7 @@ Some strict office or school networks block direct links.
 
 - `index.html`: the page, which loads everything else
 - `css/game.css`: how the menus, cards and dialogs look
+- `sw.js`: keeps a copy of the game on a phone that has it on its home screen, so that it opens at once and plays without a signal
 - `js/maps.js`: the nine maps and the tutorial, as plain data
 - `js/game/`: the game on one phone, one file for each part of it, listed below
 - `js/referee.js`: the rules for a friends' game, the private room and the locked line between phones
@@ -96,6 +97,7 @@ Some strict office or school networks block direct links.
 | `charts.js` | Choosing a map, setting up a new game |
 | `saves.js` | The three saves on the first screen: opening, starting, deleting |
 | `online.js` | Playing with friends |
+| `app.js` | Saved to a phone's home screen: the picture shown while it opens, and setting `sw.js` going |
 | `boot.js` | Starting up |
 
 These files share one scope: a name made at the top of one can be used in all of them, so it can be made only once. While the page loads, a file can use only what is in the files above it.
