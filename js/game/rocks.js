@@ -21,7 +21,7 @@ function plumes(dt){for(let i=plume.length;i--;){const q=plume[i];q.t+=dt/q.life
 const COALS=['#ffe27a','#ffab2e','#ff6a16','#d8380c'].map(c=>new T3.Color(c));
 /* from the crater to a step, k-th of its throw */
 async function lob(q,k,struck){const o=launch(lump(k)),a=V(HILL.x,1.900,HILL.z),far=Math.hypot(q.x-a.x,q.z-a.z),was=a.clone(),end=struck?.420:.120;play('hurl');
-  await tween(700+far*28,t=>{const p=o.position;p.set(a.x+(q.x-a.x)*t,a.y+(end-a.y)*t+Math.sin(t*PI)*(2.600+far*.120),a.z+(q.z-a.z)*t);o.turn.rotation.set(k+t*8,k*2+t*6,0);o.scale.setScalar(.750+.350*t+.550*Math.sin(t*PI));
+  await tween(700+far*28,t=>{const p=o.position,m=EMBERS[k];/* the target closes as the rock comes down on it */if(m)m.userData.shut=clamp((t-.820)/.120,0,1);p.set(a.x+(q.x-a.x)*t,a.y+(end-a.y)*t+Math.sin(t*PI)*(2.600+far*.120),a.z+(q.z-a.z)*t);o.turn.rotation.set(k+t*8,k*2+t*6,0);o.scale.setScalar(.750+.350*t+.550*Math.sin(t*PI));
     const gap=CALM?.900:.260;let d=was.distanceTo(p);while(d>gap){was.lerp(p,gap/d);d-=gap;const j=()=>(Math.random()-.5)*.160;puffOut(was.x+j(),was.y+j(),was.z+j(),j(),.150,j(),.600+Math.random()*.300,(.170+Math.random()*.110)*o.scale.x)}});
   smash(o,q,k,struck)}
 /* it lands: a flash, the sea's own splash, coals flying out of it, a burst of smoke. In the water it hisses and goes under; on a ship it breaks up */
