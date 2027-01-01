@@ -4,7 +4,7 @@ const earned=p=>!G.swept[p]&&G.round<TURNS?3:G.swept[p]<=1?2:1;
 /* the best score on each map. Maps won before there were stars count for one, and the tutorial for none */
 const stars=()=>{const s=read('bermuda-stars'),out={};for(const M of MAPS)if(!M.lesson){const n=[1,2,3].includes(s?.[M.id])?s[M.id]:wins().includes(M.id)?1:0;if(n)out[M.id]=n}return out},award=(id,n)=>{const s=stars();if(n>(s[id]||0)||!read('bermuda-stars'))write('bermuda-stars',{...s,[id]:Math.max(n,s[id]||0)})};
 /* all the stars won, spent or not: they open the ships in the shipyard */
-const starSum=()=>Object.values(stars()).reduce((a,b)=>a+b,0);
+const starSum=()=>TRYING?999:Object.values(stars()).reduce((a,b)=>a+b,0);
 /* one star, x and y its middle, k how many dots to each of its own */
 function pip(g,x,y,k,on){const star=(r,c)=>{g.fillStyle=g.strokeStyle=c;g.lineJoin='round';g.lineWidth=r*.220;g.beginPath();for(let i=0;i<10;i++){const a=(i/5-.5)*Math.PI,q=(i%2?.520:1)*r;g[i?'lineTo':'moveTo'](x+q*Math.cos(a),y+k*.300+q*Math.sin(a))}g.closePath();g.fill();g.stroke()};star(6*k,INK);star(4.100*k,on?'#ffb91c':'#b4c9d4');if(on)star(2.500*k,'#ffdf5e')}
 const COIN=['..kkkk..','.kyyggk.','kywyyggk','kyyggygk','kyyggygk','kyyyyggk','.kyyggk.','..kkkk..'],MINT={k:'#5a3208',y:'#ffd238',g:'#e09a1c',w:'#fff7cf'};
