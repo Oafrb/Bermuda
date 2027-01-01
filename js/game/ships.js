@@ -1,6 +1,27 @@
+/* ---------- the paints that are more than a plain colour ---------- */
+/* each is a few lines for the graphics chip, worked out dot by dot on the ship itself, so that the pattern goes with it. p is the place on the ship, bow at +x; n is which way the side faces in the world; ft is the time. What comes back is the paint, before the light falls on it */
+const GLAZES={
+  Rainbow:`float k=mod(floor((p.x-p.z*.45+p.y*.45+2.)/.19),6.);c=k<1.?vec3(1.,.16,.13):k<2.?vec3(1.,.50,.05):k<3.?vec3(1.,.86,.12):k<4.?vec3(.20,.78,.22):k<5.?vec3(.13,.52,1.):vec3(.60,.27,.95);`,
+  Chrome:`c=metal(p,n,vec3(.20,.29,.37),vec3(.52,.64,.73),vec3(.84,.92,.97),vec3(1.25,1.28,1.30));`,
+  Gold:`c=metal(p,n,vec3(.50,.26,.02),vec3(.86,.55,.05),vec3(1.,.77,.16),vec3(1.35,1.22,.66));`,
+  Sunset:`float k=(p.x+.95)/1.9+(grain(p)-.5)*.10;k=clamp(k,0.,1.)*4.;c=mix(vec3(.36,.18,.72),vec3(.86,.22,.58),clamp(k,0.,1.));c=mix(c,vec3(1.,.30,.34),clamp(k-1.,0.,1.));c=mix(c,vec3(1.,.53,.14),clamp(k-2.,0.,1.));c=mix(c,vec3(1.,.83,.22),clamp(k-3.,0.,1.));`,
+  Galaxy:`float a=cloud(p*3.1+4.),b=cloud(p*4.3+17.);c=mix(vec3(.07,.05,.24),vec3(.25,.13,.58),smoothstep(.30,.60,a));c=mix(c,vec3(.80,.24,.72),smoothstep(.54,.76,b)*.85);c=mix(c,vec3(.12,.50,.86),smoothstep(.60,.80,a)*.8);float s=grain(p+3.);if(s>.955)c=vec3(1.45,1.40,1.30)*(.62+.38*sin(ft*2.2+s*900.));`,
+  Lava:`vec3 q=p*3.3+cloud(p*5.)*.7,i=floor(q),f=q-i;float d=9.,e=9.;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){vec3 o=vec3(x,y,z);float l=length(o+vec3(rough(i+o),rough(i+o+7.),rough(i+o+13.))-f);if(l<d){e=d;d=l;}else if(l<e)e=l;}float w=e-d,h=.5+.5*sin(ft*1.3+p.x*3.);c=mix(vec3(.20,.10,.11),vec3(.30,.15,.14),rough(i));if(w<.20)c=vec3(.66,.11,.04);if(w<.125)c=vec3(1.25,.38+.10*h,.05);if(w<.050)c=vec3(1.5,.92+.20*h,.25);`};
+const GLAZET={value:0},COATS=[1,.640,.620,.600,.420];/* the shades of its paint that a hull has: see shade() */
+const GLOSS=`varying vec3 fp,fn;varying float fc;uniform float ft;
+float rough(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float grain(vec3 p){return rough(floor(p*26.+.5)+3.);}
+float cloud(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(rough(i),rough(i+vec3(1,0,0)),f.x),mix(rough(i+vec3(0,1,0)),rough(i+vec3(1,1,0)),f.x),f.y),mix(mix(rough(i+vec3(0,0,1)),rough(i+vec3(1,0,1)),f.x),mix(rough(i+vec3(0,1,1)),rough(i+vec3(1,1,1)),f.x),f.y),f.z);}
+/* polished metal: bright sky above, a dark line where the sea meets it, light off the water below; over the flat parts, bars of light that slide as the ship turns */
+vec3 metal(vec3 p,vec3 n,vec3 a,vec3 b,vec3 c,vec3 d){float side=1.-smoothstep(.35,.75,abs(n.y)),u=side>.5?p.y*3.1+.10*sin(p.x*5.):fract((p.x+p.z*.7)*.85+n.x*.3+ft*.05)*.95,k=u+dot(n.xz,vec2(.45,.35))*side*.35;k=fract(k);return k<.16?b:k<.30?c:k<.38?d:k<.56?c:k<.68?b:k<.78?a:k<.90?b:c;}
+`;
+function glaze(m,tint){const {name}=FINISH[tint];m.onBeforeCompile=k=>{k.uniforms.ft=GLAZET;k.vertexShader='attribute float coat;varying vec3 fp,fn;varying float fc;\n'+k.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfp=position;fn=mat3(modelMatrix)*normal;fc=coat;');
+  k.fragmentShader=GLOSS+k.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>\nif(fc>.01){vec3 p=floor(fp*26.+.513)/26.,n=normalize(fn),c=vec3(1.);${GLAZES[name]}diffuseColor.rgb=c*fc;}`)};
+  m.customProgramCacheKey=()=>'glaze'+name;/* a copy of a material leaves this behind, unless told */m.clone=()=>glaze(new m.constructor().copy(m),tint);return m}
+
 const roof=(o,tint,l,w,x,y,tilt=0)=>{const q=mesh(new T3.BoxGeometry(l,.050,w),lam(tint));q.position.set(x,y,0);q.rotation.z=tilt;o.add(q)};
 const SHAPE={'':[boat0,.080,.310,1.160,1.020],t:[tanker0,.050,.345,1.230,1.130],f:[speed0,.090,.265,1.260,.980],s:[sub0,.200,.300,1.230,.960],w:[war0,.100,.340,1.330,1.180]};
-function makeBoat(tint,ghost,k='',look=WEAR[tint]||0,upright=0){const [make,x,y,sx,sz]=SHAPE[k],o=mould((ghost?'g':'b')+k+tint+(look&&!ghost?'.'+look+(upright?'u':''):''),()=>look&&!ghost?dressUp(make(tint,ghost),k,look,upright):make(tint,ghost));if(ghost)o.children.forEach(c=>{c.material=c.material.clone();c.renderOrder=5});
+function makeBoat(tint,ghost,k='',look=WEAR[tint]||0,upright=0){const [make,x,y,sx,sz]=SHAPE[k],o=mould((ghost?'g':'b')+k+tint+(look&&!ghost?'.'+look+(upright?'u':''):''),()=>look&&!ghost?dressUp(make(tint,ghost),k,look,upright):make(tint,ghost),!ghost&&FINISH[tint]?tint:'');if(ghost)o.children.forEach(c=>{c.material=c.material.clone();c.renderOrder=5});
   else{const c=new T3.Group(),hl=new T3.Mesh(haloG,haloM);hl.rotation.x=-PI/2;hl.position.y=.030;hl.visible=false;hl.scale.set(sx,sz,1);c.position.set(x,y,0);/* everything that rides on the water hangs from one frame, so a ship can fidget without losing its place */const body=new T3.Group();body.add(...o.children.slice(),c);o.add(hl,body);if(k==='s'){const q=new T3.Mesh(haloG,new T3.MeshBasicMaterial({color:0x0b3a5c,transparent:true,opacity:0,depthWrite:false}));q.rotation.x=-PI/2;q.scale.set(1,.620,1);q.visible=false;o.add(q);o.murk=q;o.down=0;body.add(o.scope=mould('scope',scope0))}o.halo=hl;o.cargo=c;o.body=body;o.fuss=0;o.afloat=1;o.toil=o.work=0;/* how far it is pushed down, rolled and pitched off its rest, and how fast each is moving */o.sway=[0,0,0,0,0,0];o.rotation.order='YXZ'}return o}
 
 /* small things that make a hull a ship. All of it is baked into the one model, so it costs nothing to draw */
