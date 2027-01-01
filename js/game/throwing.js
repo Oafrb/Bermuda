@@ -1,15 +1,21 @@
 /* the die is always afloat: one motion that never switches off. A throw only hides the swell for as long as the die is in the air, and it swells up again from nothing as the die comes to rest */
-const LOW=DS*RS-.800,bob={rise:0,eager:0,stir:0,foam:0,hop:0,t:0,x:0,z:0,w:[0,0,0,0,0,0]};buoy.v.value=1;
+const LOW=DS*RS-.800,bob={dunk:null,rise:0,eager:0,stir:0,foam:0,hop:0,t:0,x:0,z:0,w:[0,0,0,0,0,0]};buoy.v.value=1;
 function beckon(call){const d=dice[0],dt=clamp(clock-bob.t,0,.050);bob.t=clock;buoy.t.value=clock%1000;const toward=(k,to,rate)=>bob[k]+=(to-bob[k])*(1-Math.exp(-dt*rate)),wet=d.visible&&(!rolling||!rolling.film||rolling.k>rolling.wet);
   toward('foam',wet?1:0,wet?3.500:14);if(wet||bob.foam<.050){bob.x=d.position.x;bob.z=d.position.z}steady(bob.w,dt);
   nod.userData.at.set(d.position.x,d.position.y+.350,d.position.z);if(nod.visible)bounce(nod);else nod.userData.born=clock;
-  if(!d.visible||rolling&&!(rolling.k>rolling.firm)){bob.rise=bob.eager=bob.stir=0;poise=null;return}
+  if(!d.visible||rolling&&!(rolling.k>rolling.firm)){bob.rise=bob.eager=bob.stir=0;poise=null;wallow(d);return}
   /* the swell takes over while the last of the throw is still dying away, so that there is no moment when the die lies dead still */
   const base=rolling?d.position.y:LOW;if(rolling)poise=(poise||new T3.Quaternion()).copy(d.quaternion);else poise??=d.quaternion.clone();const join=ease(bob.rise);bob.rise=Math.min(1,bob.rise+dt*.800);toward('stir',call?1:0,3);toward('eager',bob.stir,4);const f=ease(bob.rise)*(CALM?0:1);
   /* low in the water, rising and dipping with the swell; on your go it rides a little higher and rocks more, never in fits and starts */
   const e=bob.eager*f;bob.hop+=dt*(1.700+1.500*bob.eager);
   tilt.set((.062+.050*e)*f*Math.sin(clock*1.270)+.045*e*Math.sin(clock*3.900)+bob.w[0]*join,.070*e*Math.sin(clock*2.300),(.052+.050*e)*f*Math.sin(clock*1.030+1.300)+.045*e*Math.sin(clock*3.300+2)+bob.w[2]*join);d.quaternion.copy(rock.setFromEuler(tilt)).multiply(poise);
-  d.position.y=base+(.100+.050*e)*f*Math.sin(bob.hop)+.080*e+bob.w[4]*join}
+  d.position.y=base+(.130+.050*e)*f*Math.sin(bob.hop)+.080*e+bob.w[4]*join;wallow(d)}
+/* the plunge: the faster the die comes down, the deeper it goes under and the longer it bobs and rocks before only the swell is left */
+function plunge(r){const at=k=>r.film[k][0],end=r.film.length-1;let c=end;while(c>r.wet&&at(c).y<.450)c--;let fall=0;for(let k=Math.max(1,r.wet);k<=c;k++)fall=Math.max(fall,(at(k-1).y-at(k).y)*120);
+  const a=at(Math.max(0,c-1)),b=at(Math.min(end,c+1)),x=(b.x-a.x)*60,z=(b.z-a.z)*60,go=Math.hypot(x,z);return{k:c,deep:clamp((fall+.250*go)*.026,.080,.420),x:go>.010?x/go:1,z:go>.010?z/go:0}}
+const lurch=new T3.Quaternion(),pivot3=new T3.Vector3();
+function wallow(d){const q=bob.dunk;if(!q||CALM)return;const t=clock-q.t,a=q.deep*Math.exp(-t*.700);if(a<.003){bob.dunk=null;return}
+  d.position.y-=a*Math.sin(t*5.200);d.quaternion.premultiply(lurch.setFromAxisAngle(pivot3.set(q.z,0,-q.x),a*.600*Math.sin(t*4.300)))}
 /* steering: an arrow each way the storm can be sent, with a fan of pale water beyond it, because it only roughly does as it is told */
 const HEADINGS=[[1,0],[-1,0],[0,1],[0,-1]],FAN=1.050;let finger=null,sent=null/* the arrow just tapped */;const guides=new T3.Group(),CHALK=new T3.Color(0xfff6dc),ways=HEADINGS.map(d=>{const a=new T3.Sprite(DOWN.clone()),f=new T3.Mesh(new T3.RingGeometry(2.300,8.500,28,1,-FAN,FAN*2),new T3.MeshBasicMaterial({color:0xfff6dc,transparent:true,depthTest:false,depthWrite:false,side:T3.DoubleSide}));a.renderOrder=10;a.dir=d;a.fan=f;f.renderOrder=8;f.rotation.set(-PI/2,0,Math.atan2(-d[1],d[0]));guides.add(a,f);return a});guides.visible=false;scene.add(guides);
 function guide(){const all=cones(aiming),none=all.every(l=>!l.length);ways.forEach((w,k)=>{const [x,z]=w.dir;w.visible=w.fan.visible=none||all[k].length>0;
@@ -23,7 +29,7 @@ const wayTo=p=>{const [a,c]=eyeAt(aiming),u=p.x-a,v=p.z-c;return Math.hypot(u,v)
   send=w=>{const k=ways.indexOf(w);finger=null;if(phase!=='aim'||!mine()||k<0)return;sent=w;if(net){net.ask({t:'steer',d:k});return}if(aimers){const [x,z]=hurl(aiming,k),done=aimers;aimers=null;phase='busy';done({x,z})}};
 /* square a die up to the viewer without changing its top face, then set it back down */
 const square=q=>{const a=[V(1,0,0),V(0,1,0),V(0,0,1)].map(v=>v.applyQuaternion(q)).sort((a,b)=>Math.abs(a.y)-Math.abs(b.y))[0],h=Math.atan2(a.z,a.x),k=Math.round((h+yaw)/(PI/2))*(PI/2)-yaw;return new T3.Quaternion().setFromAxisAngle(V(0,1,0),h-k).multiply(q)};
-const seat=()=>dice.forEach((d,i)=>{poise=null;bob.rise=0;const n=G.dice?G.dice[i]:[5,2][i];const [x,z]=lies();d.position.set(x,LOW,z);d.quaternion.copy(square(new T3.Quaternion().setFromUnitVectors(V(...AX[FACE.indexOf(n)]),V(0,1,0))));d.scale.setScalar(RS);d.visible=true});
+const seat=()=>dice.forEach((d,i)=>{poise=bob.dunk=null;bob.rise=0;const n=G.dice?G.dice[i]:[5,2][i];const [x,z]=lies();d.position.set(x,LOW,z);d.quaternion.copy(square(new T3.Quaternion().setFromUnitVectors(V(...AX[FACE.indexOf(n)]),V(0,1,0))));d.scale.setScalar(RS);d.visible=true});
 /* One whole throw, worked out before it is shown: the die leaps out of the water from exactly where and how it floats, skips
    over the sea, bounces off the islands, and as it slows the water takes hold: it sinks in, rights itself, drifts clear of
    the docks and comes to rest floating. There is no floor to land on and no step at which one motion is swapped for another */
@@ -56,7 +62,7 @@ function flight(p0,q0){const p=p0.clone(),q=q0.clone(),v=V(0,0,0),w=V(0,0,0),h=1
   const ok=film.length<745&&!!rest,dead=film.length-1;if(ok){/* the last hair's breadth, spread over the whole of the settling */const e=V(rest[0]-p.x,LOW-p.y,rest[1]-p.z),fix=square(new T3.Quaternion().setFromUnitVectors(V(...AX[face]).applyQuaternion(q),UP).multiply(q)).multiply(q.clone().invert()),none=new T3.Quaternion();for(let k=wet;k<=dead;k++){const m=(k-wet)/(dead-wet),z=m*m*(3-2*m);film[k][0].addScaledVector(e,z);film[k][1].premultiply(none.clone().slerp(fix,z))}}
   return{film,ok,wet,hits,far,face,rest,firm:Math.max(firm,wet+32)}}
 /* The throw is chosen while the die crouches in the water before its leap, a little of the work in each frame, so that nothing stalls at the tap */
-function throwDice(n){n=n||1+Math.floor(Math.random()*6);return new Promise(done=>{const d=dice[0];d.visible=true;
+function throwDice(n){n=n||1+Math.floor(Math.random()*6);return new Promise(done=>{const d=dice[0];d.visible=true;bob.dunk=null;
   rolling={from:d.position.clone(),set:d.quaternion.clone(),low:d.position.clone().setY(d.position.y-DIP),down:0,tries:0,mark:-1,best:null,rate:isBot(G.turn)?1.700:1.300,k:0,wet:1/0,firm:1/0,seen:0,n,done}})}
 /* one more throw to choose from: best is one that strikes an island or two, goes far, is soon over, and need not be turned right round to show its number */
 function rehearse(r){const f=flight(r.low,r.set),m=f.ok?1+(f.hits>0&&f.hits<5)+(f.far>4&&f.film.length<560)+(FACE[f.face]!==7-r.n):0;r.tries++;if(m>r.mark){r.mark=m;r.best=f}}
@@ -65,11 +71,11 @@ function tuck(r,dt){const d=dice[0],t0=performance.now();r.down=Math.min(1,r.dow
   if(r.down<1)return;const {best,n}=r;
   if(!best.ok){/* it has never happened, but a throw must always end */best.rest=berthDie(d.position.x,d.position.z);best.face=upper(best.film[best.film.length-1][1])[0];best.last=1}
   /* how long it is in the air before it first strikes anything */const hit=best.film.findIndex(q=>q[2]>0);
-  G.die=best.rest;Object.assign(r,best,{air:clamp(hit,50,100),turn:new T3.Quaternion().setFromUnitVectors(V(...AX[FACE.indexOf(n)]),V(...AX[best.face]))})}
+  G.die=best.rest;Object.assign(r,best,{dunk:plunge(best),air:clamp(hit,50,100),turn:new T3.Quaternion().setFromUnitVectors(V(...AX[FACE.indexOf(n)]),V(...AX[best.face]))})}
 const twist=new T3.Quaternion();
 function physics(dt){const r=rolling,d=dice[0];if(!r.film)return tuck(r,dt);const end=r.film.length-1;r.k=Math.min(end,r.k+dt*r.rate*120);const a=Math.floor(r.k),b=Math.min(end,a+1),m=r.k-a;
   d.position.lerpVectors(r.film[a][0],r.film[b][0],m);d.quaternion.copy(r.film[a][1]).slerp(r.film[b][1],m);
   /* the side that was rolled is turned to the top while it is spinning through the air */
   {const z=clamp(r.k/r.air,0,1);d.quaternion.multiply(twist.identity().slerp(r.turn,z*z*(3-2*z)))}
-  for(;r.seen<=a;r.seen++){const [q,,v,L]=r.film[r.seen];if(r.seen===2||r.seen===r.wet){splash(q,.300,{by:bob});play('drop')}if(!v)continue;if(L)bump(L,v);else{play('knock',v);if(q.y<HALF*2.200&&v>5)splash(q,.180,{by:bob})}}
+  for(;r.seen<=a;r.seen++){const [q,,v,L]=r.film[r.seen];if(r.seen===2||r.seen===r.dunk.k){const down=r.seen!==2;if(down)bob.dunk={...r.dunk,t:clock};splash(q,down?.180+.600*r.dunk.deep:.300,{by:bob});play('drop')}if(!v)continue;if(L)bump(L,v);else{play('knock',v);if(q.y<HALF*2.200&&v>5)splash(q,.180,{by:bob})}}
   if(r.done&&(r.k>=r.firm||r.k>=end)){const f=r.done;r.done=null;f([r.n])}if(r.k>=end){if(r.last)seat();rolling=poise=null}}
