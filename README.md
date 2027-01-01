@@ -91,7 +91,8 @@ Some strict office or school networks block direct links.
 | `screen.js` | Fitting the board to the screen, each frame, the guide |
 | `touch.js` | Taps and buttons, choosing paint and dice, leaving and resuming |
 | `drydock.js` | The dry dock at the shipyard: afloat in the harbour, with stilts under the ship, a crane and its swinging lamp, and the camera that goes round it all |
-| `shipyard.js` | The shipyard in the menu: flags, stickers, spending stars |
+| `dressing.js` | The flags and stickers as drawings, and how each kind of ship wears them |
+| `shipyard.js` | The shipyard in the menu: trying things on, spending stars |
 | `parchment.js` | The old paper look of the map screen |
 | `charts.js` | Choosing a map, setting up a new game |
 | `saves.js` | The three saves on the first screen: opening, starting, deleting |

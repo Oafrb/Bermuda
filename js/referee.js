@@ -442,7 +442,7 @@ class Room {
       if (at >= 0) r.paint[at] = r.paint[m.p]; r.paint[m.p] = m.c; this.keep(); return this.tellLobby();
     }
     /* and say what flag and sticker their own ships wear */
-    if (r.phase === 'lobby' && m.t === 'wear') { if (whole(m.n, 48) && r.wear[seat] !== m.n) { r.wear[seat] = m.n; this.keep(); this.tellLobby(); } return; }
+    if (r.phase === 'lobby' && m.t === 'wear') { /* seven times the flag and the sticker, or for the newer ones a hundred, ten times the flag and the sticker: see js/game/dressing.js */ if ((whole(m.n, 48) || whole(m.n, 199) && m.n >= 100 && (m.n >= 170 || m.n % 10 > 6)) && r.wear[seat] !== m.n) { r.wear[seat] = m.n; this.keep(); this.tellLobby(); } return; }
     if (r.phase === 'lobby') return this.lobby(seat, m);
     if (r.phase === 'over') { if (m.t === 'again' && seat === 0) this.start(); else if (m.t === 'regroup' && seat === 0) this.regroup(); return; }
     /* a move counts only from the player being asked, for the question being asked, once */
