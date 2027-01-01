@@ -52,14 +52,14 @@ const PAINTS = 20; /* how many colours there are to choose from, as in js/game/s
 const TURNS = M.turns || 50; /* a game is over when everyone has had this many turns */
 /* the chance cards: a sum of money, or a buyer who pays double for the next load of one cargo, or an anchor that holds one ship in one storm. Someone far behind is a little likelier to draw the ones with money in them */
 const LUCK = [-2, -1, -3, 2, 'boom', 'anchor'], KIND = 1.3;
-/* how a computer player thinks at each level. slip: how often it moves without looking; noise: how roughly it judges; hunt: how hard it goes for the people at the table, with its ship and with the storm, while it leaves the other bots alone; extra: how many steps further than it rolled its ships sail; full: whether they fill up at one call */
-const LEVELS = [{ slip: .4, noise: 5, hunt: 0, extra: 0, full: 0 }, { slip: 0, noise: .9, hunt: 0, extra: 0, full: 0 }, { slip: 0, noise: .1, hunt: 1, extra: 1, full: 1 }];
+/* how a computer player thinks at each level. slip: how often it moves without looking; noise: how roughly it judges; hunt: how hard it goes for the people at the table, with its ship and with the storm, while it leaves the other bots alone; full: whether they fill up at one call */
+const LEVELS = [{ slip: .4, noise: 5, hunt: 0, full: 0 }, { slip: 0, noise: .9, hunt: 0, full: 0 }, { slip: 0, noise: .1, hunt: 1, full: 1 }];
 const edge = (G, b) => LEVELS[G.seats[b.p] === 'bot' ? G.level : 1];
 /* how hard a bot with the price of a better ship leans towards a yard, for each step nearer */
 const LEAN = 1;
 const PAY = { oil: PRICE.oil / 2.5, banana: PRICE.banana / 2.5, coffee: PRICE.coffee / 2.5, sugar: PRICE.sugar / 2.5 };
 const worth = b => b.hold.reduce((t, k) => t + PAY[k], 0), dear = b => [...b.hold].sort((x, y) => PAY[y] - PAY[x]), finest = b => dear(b)[0], drop = (b, k) => b.hold.splice(b.hold.indexOf(k), 1);
-const cap = b => b.tank ? ROOM * 2 : b.sub || b.war ? ROOM + 1 : ROOM, /* how many it loads at one call, and how many it can seize from another ship */ take = (b, G) => b.tank || b.sub || b.war ? cap(b) : b.fast || M.fill || edge(G, b).full ? ROOM : 1, seize = b => b.tank || b.sub || b.war ? cap(b) : M.fill ? ROOM : 1, /* a speedster sails further than it rolled, a heavy tanker less far, but always a step */ pace = (b, n, G) => Math.max(1, n + edge(G, b).extra + (b.fast ? SPURT : 0) - (b.tank ? DRAG : 0)), plain = b => !b.tank && !b.fast && !b.sub && !b.war, /* a submarine spends every other go of its owner's under water, where nothing at all can touch it: deep is set while it does. Robbers, pirates, sharks and guns can do nothing to a battleship either */ tough = b => !!(b.deep || b.war), haul = (b, n) => dear(b).slice(0, Math.max(0, n));
+const cap = b => b.tank ? ROOM * 2 : b.sub || b.war ? ROOM + 1 : ROOM, /* how many it loads at one call, and how many it can seize from another ship */ take = (b, G) => b.tank || b.sub || b.war ? cap(b) : b.fast || M.fill || edge(G, b).full ? ROOM : 1, seize = b => b.tank || b.sub || b.war ? cap(b) : M.fill ? ROOM : 1, /* a speedster sails further than it rolled, a heavy tanker less far, but always a step */ pace = (b, n) => Math.max(1, n + (b.fast ? SPURT : 0) - (b.tank ? DRAG : 0)), plain = b => !b.tank && !b.fast && !b.sub && !b.war, /* a submarine spends every other go of its owner's under water, where nothing at all can touch it: deep is set while it does. Robbers, pirates, sharks and guns can do nothing to a battleship either */ tough = b => !!(b.deep || b.war), haul = (b, n) => dear(b).slice(0, Math.max(0, n));
 /* the shipyard's tree, in the order its ships are unlocked, with the answer that asks for each. The bots know as many as the map says; the people, whatever stars they have, know them all, so that nobody starts ahead */
 const TIER = M.tier || 0, TREE = [['tank', 0], ['fast', 1], ['sub', 4], ['war', 5]], known = (G, p) => G.seats[p] === 'bot' ? TIER : M.lesson ? 2 : TREE.length;
 /* what the yard can still do to a ship: anything known to a plain one, and at some yards the other of the first two jobs as well */
@@ -185,9 +185,9 @@ class Go {
     const G = this.G; this.over = false;
     for (const b of this.fleet(G.turn)) delete b.fresh;
     /* no roll could move a thing: nobody is asked to roll, and a nought goes on the tape */
-    const mine = this.fleet(G.turn).filter(b => !b.gone), stuck = !mine.some(b => [1, 2, 3, 4, 5, 6].some(n => this.routes(b, pace(b, n, G)).length));
+    const mine = this.fleet(G.turn).filter(b => !b.gone), stuck = !mine.some(b => [1, 2, 3, 4, 5, 6].some(n => this.routes(b, pace(b, n)).length));
     if (!stuck && this.pos >= this.tape.length && G.seats[G.turn] !== 'bot') yield { k: 'roll', p: G.turn };
-    const die = this.mark('die', () => { if (stuck) return { n: 0, opts: [] }; const n = this.R.rnd(6) + 1; return { n, opts: this.fleet(G.turn).filter(b => !b.gone).flatMap(b => this.routes(b, pace(b, n, G))) }; });
+    const die = this.mark('die', () => { if (stuck) return { n: 0, opts: [] }; const n = this.R.rnd(6) + 1; return { n, opts: this.fleet(G.turn).filter(b => !b.gone).flatMap(b => this.routes(b, pace(b, n))) }; });
     if (!die.opts.length) return this.pass();
     const o = die.opts[(yield* this.ask('sail', { opts: die.opts })).o], b = G.boats[o.b], shot = this.quarry(o);
     b.port = null;
