@@ -129,6 +129,12 @@ test('the police catch a ship on their step or one ahead of them, and not one be
 test('the fixed numbers are the same', () => {
   for (const map of MAPS) { const page = open(map); for (const k of ['CATCH', 'APART', 'FAN', 'GOAL', 'ROOM', 'SPURT', 'LEAN', 'TIER', 'DRAG', 'FEE', 'LOST', 'AWOL', 'RANSOM', 'SUNK', 'PRICE', 'PAY', 'POLICE', 'BEAT', 'TICKET', 'BOAT', 'MOST', 'SHARK', 'SCENT', 'FLEE', 'HEADINGS', 'TURNS', 'KIND', 'LEVELS']) assert.equal(page.inside(`JSON.stringify(${k})`), page.referee(`JSON.stringify(${k})`), `${k} on ${map}`); }
 });
+test('only a speedster sails further than it rolled, at every level of bot', () => {
+  for (const map of MAPS) { const page = open(map); for (const level of [0, 1, 2]) for (const seat of ['cpu', 'you']) {
+    const far = JSON.parse(page.inside(`G=fresh();G.level=${level};G.seats=G.seats.map(()=>'${seat}');JSON.stringify([1,2,3,4,5,6].map(n=>G.boats.map(b=>[{},{fast:true},{tank:true},{sub:true},{war:true}].map(k=>{const s={...b,...k};return[legs(s,n),Math.max(0,...routes(s,legs(s,n)).map(o=>o.path.length))]}))))`));
+    far.forEach((ships, i) => ships.forEach(kinds => kinds.forEach(([may, went], k) => { const n = i + 1; assert.equal(may, k === 1 ? n + 2 : k === 2 ? Math.max(1, n - 2) : n, `${map}, level ${level}, ${seat}, a roll of ${n}`); assert.ok(went <= may, `${map}: ${went} steps from a roll of ${n}`); })));
+  } }
+});
 test('a storm keeps a ship for one go where players start with one ship, and for five elsewhere', () => {
   for (const map of MAPS) { const page = open(map); assert.equal(page.inside('LOST'), ['mayhem', 'lesson'].includes(map) ? 1 : 5, map); assert.equal(page.inside('AWOL'), 5, map); }
 });
