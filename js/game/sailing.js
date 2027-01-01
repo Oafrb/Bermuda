@@ -15,8 +15,11 @@ $('#charts').addEventListener('close',()=>{if(!$('#charts').open)goAshore()});ad
 /* which way the player wants to go, as seen on the screen, and how hard: nought to one */
 function wish(){if(document.querySelector('dialog[open]:not(#charts)'))return[0,0];let x=0,y=0;for(const k of KEYS){x+=COMPASS[k][0];y+=COMPASS[k][1]}let l=Math.hypot(x,y);if(l)return[x/l,y/l];if(TILLER.id===null)return[0,0];
   /* a finger is pulled away from where it was put down; the mouse is simply followed */const from=TILLER.mouse?afloatAt(HELM.x,0,HELM.z):{x:TILLER.x0,y:TILLER.y0};x=TILLER.x-from.x;y=TILLER.y-from.y;l=Math.hypot(x,y);const k=TILLER.mouse?clamp((l-24)/90,0,1):clamp((l-7)/(THROW-7),0,1);return k?[x/l*k,y/l*k]:[0,0]}
-/* everything a ship can run into: the islands, their jetties, ships at anchor and rocks */
-let SHOALS=null;const shoals=()=>SHOALS??=[...ISLES.flatMap(q=>[[q.x,q.z,HULL0],[q.x,q.z+COAST+.600,1.300],...(q.block||[]).map(([x,z,r])=>[q.x+x,q.z+z,r+.500])]),...ROCKS.map(([x,z,k])=>[x,z,k*1.300+.700])];
+/* what a ship is kept off by as a whole: the islands, their jetties and ships at anchor */
+let SHOALS=null;const shoals=()=>SHOALS??=[...ISLES.flatMap(q=>[[q.x,q.z,HULL0],[q.x,q.z+COAST+.600,1.300],...(q.block||[]).map(([x,z,r])=>[q.x+x,q.z+z,r+.500])])];
+/* a rock is met by the hull itself, which is three rounds in a row from stern to bow. So a ship can pass as close as it looks, a blow on the bow turns it aside, and it slides along a rock that it only brushes */
+const RIBS=[.620,0,-.620],BEAM=.360;
+function graze([x,z,k]){const H=HELM;for(const o of RIBS){const c=Math.cos(H.r),n=Math.sin(H.r),a=H.x+c*o-x,b=H.z-n*o-z,d=Math.hypot(a,b)||.001,deep=k+BEAM-d;if(deep<=0)continue;const u=a/d,v=b/d,twist=-o*(u*n+v*c),hit=-(H.vx*u+H.vz*v);H.x+=u*deep;H.z+=v*deep;H.r+=twist*deep*.800;if(hit<=0)continue;H.vx+=u*hit*1.200;H.vz+=v*hit*1.200;H.turn+=twist*hit*.500;if(hit>2.500&&!(H.bump>H.t)){H.bump=H.t+.700;play('thump',hit*1.500)}}}
 function underHand(dt){const H=HELM,[wx,wy]=wish(),k=Math.hypot(wx,wy);H.t+=dt;
   /* it turns towards where it is asked to go, and gathers way as it comes round */
   let pull=0,turn=0;if(k){const d=turnTo2(H.r,Math.atan2(-wy,wx));turn=clamp(d*5,-3.400,3.400)*(.350+.650*k);pull=k*(.300+.700*Math.max(0,Math.cos(d)));if(!H.moved){H.moved=true;document.body.classList.add('underway');play('chug',.500)}}
@@ -24,6 +27,7 @@ function underHand(dt){const H=HELM,[wx,wy]=wish(),k=Math.hypot(wx,wy);H.t+=dt;
   /* past the edge a current brings it back */const out=outside(H.x,H.z);if(out>0){const c=clamp(out/2.500,0,1)*KNOTS*1.250;if(H.x<BOUNDS.x0)H.vx+=c*dt*3;if(H.x>BOUNDS.x1)H.vx-=c*dt*3;if(H.z<BOUNDS.z0)H.vz+=c*dt*3;if(H.z>BOUNDS.z1)H.vz-=c*dt*3}
   H.x=clamp(H.x+H.vx*dt,BOUNDS.x0-5,BOUNDS.x1+5);H.z=clamp(H.z+H.vz*dt,BOUNDS.z0-5,BOUNDS.z1+5);
   for(const [x,z,r] of shoals()){const a=H.x-x,b=H.z-z,d=Math.hypot(a,b)||.001;if(d>=r)continue;const u=a/d,v=b/d,hit=-(H.vx*u+H.vz*v);H.x=x+u*r;H.z=z+v*r;if(hit>0){H.vx+=u*hit*1.250;H.vz+=v*hit*1.250;if(hit>3.500&&!(H.bump>H.t)){H.bump=H.t+.700;play('thump',hit*1.500)}}}
+  for(const l of STONES)if(Math.abs(l[0][0]-H.x)<4&&Math.abs(l[0][1]-H.z)<4)for(const q of l)graze(q);
   const go=Math.hypot(H.vx,H.vz)/KNOTS;
   /* the nearest island, if it is near enough to land on */let near=-1,best=CALL;for(const q of ISLES){const d=Math.hypot(H.x-q.x,H.z-q.z);if(d<best+(q.n===H.near?.700:0)){best=d;near=q.n}}if(near!==H.near){const first=H.near===-1;H.near=near;landCard(near);if(near>=0&&first&&H.moved)play('settle',1)}
   /* wash: two lines of foam from the quarters that spread and shrink away, and spray at the bow */
