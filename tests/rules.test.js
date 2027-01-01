@@ -301,6 +301,9 @@ test('every map has an island of its own on the ocean, and a ship can sail up to
   /* from off each jetty, steer for the shore: the ship is at that island, and never on it */
   page.inside('embark(0);let push=[0,0];wish=()=>push;window.sail=(n,x,z,sx,sy,t)=>{const q=ISLES[n];HELM.x=q.x+x;HELM.z=q.z+z;HELM.vx=HELM.vz=0;push=[sx,sy];let close=99,met=-1;while((t-=.03)>0){underHand(.03);if(HELM.near>=0&&met<0)met=HELM.near;close=Math.min(close,Math.hypot(HELM.x-q.x,HELM.z-q.z))}return[met,close]}');
   for (const [n, q] of isles.entries()) { const [met, close] = page.sail(n, 0, 12, 0, -1, 6); assert.equal(met, n, q.id); assert.ok(close > page.inside('HULL0') - .1, q.id + ' is solid'); }
+  /* a boulder stops a ship that sails into it, no part of the hull ever lies on it, and a ship that passes just clear is not touched */
+  page.inside('window.pass=(i,off)=>{const [x,z,k]=STONES[i][0];HELM.x=x-5;HELM.z=z+off*(k+BEAM);HELM.r=HELM.vx=HELM.vz=HELM.turn=0;const was=wish;wish=()=>[1,0];let least=99,bent=0;for(let t=0;t<3&&HELM.x<x+2;t+=.03){underHand(.03);bent=Math.max(bent,Math.abs(HELM.z-z-off*(k+BEAM)));for(const o of RIBS)for(const q of STONES[i])least=Math.min(least,Math.hypot(HELM.x+Math.cos(HELM.r)*o-q[0],HELM.z-Math.sin(HELM.r)*o-q[1])-q[2]-BEAM)}wish=was;return[least,bent]}');
+  for (let i = 0; i < page.inside('STONES.length'); i += 2) { const [hit] = page.pass(i, .3), [, bent] = page.pass(i, -1.05); assert.ok(hit > -.2, `boulder ${i} is solid: ${hit}`); assert.ok(bent < .01, `boulder ${i} reaches no further than it looks: ${bent}`); }
   /* and however long it sails one way, it stays on the ocean */
   for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { page.sail(0, 9, 9, x, y, 60); assert.ok(page.inside('outside(HELM.x,HELM.z)') <= 5, 'the edge holds'); }
 });
