@@ -1,7 +1,11 @@
 const $=s=>document.querySelector(s),KEY='bermuda-8',PI=Math.PI,rnd=n=>Math.floor(Math.random()*n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 /* three saves on one phone. Each has its own stars, maps won, things bought, colours and game under way; the first keeps the plain names, from when there was only one. Everything else is shared by all three */
-const SAVES=3,OWN=[KEY,'bermuda-stars','bermuda-won','bermuda-bought','bermuda-outfit','bermuda-paints','bermuda-begun'];let slot=1;const nameOf=k=>slot>1&&OWN.includes(k)?k+'-save-'+slot:k;
+const SAVES=3,OWN=[KEY,'bermuda-stars','bermuda-won','bermuda-bought','bermuda-outfit','bermuda-paints','bermuda-begun'];let slot=1;
+/* for trying things out, to be taken out before the game is sold (look for TRYING): the code STARS999, typed where a friend's code goes, turns on 999 stars, and typed again turns them off. Meanwhile the three saves are copies, so the real ones stay as they were */
+const TRYING=(()=>{try{return localStorage.getItem('bermuda-trying')==='1'}catch(e){return false}})();
+const nameOf=(k,t=TRYING)=>OWN.includes(k)?k+(slot>1?'-save-'+slot:'')+(t?'-trying':''):k;
 const read=k=>{try{return JSON.parse(localStorage.getItem(nameOf(k)))}catch(e){return null}},write=(k,v)=>{try{if(v===null)localStorage.removeItem(nameOf(k));else localStorage.setItem(nameOf(k),JSON.stringify(v))}catch(e){}};
+function tryOut(){const was=slot;try{for(slot=1;slot<=SAVES;slot++)for(const k of OWN){const v=TRYING?null:localStorage.getItem(nameOf(k,false));if(v===null)localStorage.removeItem(nameOf(k,true));else localStorage.setItem(nameOf(k,true),v)}if(TRYING)localStorage.removeItem('bermuda-trying');else localStorage.setItem('bermuda-trying','1')}catch(e){}slot=was;location.reload()}
 {const n=read('bermuda-slot');if(Number.isInteger(n)&&n>0&&n<=SAVES)slot=n}
 /* the colours a ship can be: a name, the paint, and its price in stars if it has to be bought. New ones go on the end, because saved games and js/referee.js know them by number */
 const PAINTS=[['Red','#d81e0c'],['Yellow','#ffb700'],['White','#ffffff'],['Black','#1a202b'],['Green','#138a2c'],['Purple','#7527c4'],['Orange','#fb6204'],['Pink','#fb4f97'],['Navy','#1c3f94',1],['Turquoise','#19c2b4',1],['Lime','#a4d911',1],['Maroon','#7b1230',1],['Silver','#a7b4bf',1],['Lilac','#b79af2',1]],/* the flag and sticker worn by the ship of each colour: see shipyard.js */WEAR={};
