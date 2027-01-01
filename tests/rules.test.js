@@ -294,6 +294,12 @@ test('three saves keep apart, and the first is the one from when there was only 
   page.inside('wipe(1)'); assert.deepEqual(all(), [[false, 0, 0], [true, 1, 2], [false, 0, 0]]);
   page.inside('turnSlot(2)'); assert.equal(see('!!going()'), true);
 });
+test('the ship on the ocean is the last one chosen in the shipyard that is unlocked', () => {
+  const store = { 'bermuda-stars': '{"bermuda":3}' }, page = open('bermuda');
+  Object.assign(page.localStorage, { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } });
+  const pick = i => page.inside(`yard={tab:'k',try:-1,p:0};{const was=drawYard;drawYard=()=>{};ware(${i});drawYard=was}yard=null;skiffKind()`);
+  assert.equal(page.inside('skiffKind()'), ''); assert.equal(pick(0), 't', 'three stars open the tanker'); assert.equal(pick(3), 't', 'a locked ship is only looked at'); page.inside('docked=0'); assert.equal(pick(0), '', 'tapped again, it is the plain ship');
+});
 test('every map has an island of its own on the ocean, and a ship can sail up to it', () => {
   const page = open('bermuda'), see = code => JSON.parse(page.inside(`JSON.stringify(${code})`)), isles = see('ISLES.map(q=>({id:q.id,x:q.x,z:q.z}))');
   assert.deepEqual(isles.map(q => q.id), [...MAPS].filter(id => id !== 'lesson')); assert.deepEqual(see('ISLES.filter(q=>!PLACES[q.id]||!LANDMARKS[q.id]).map(q=>q.id)'), [], 'a place and a landmark each');
@@ -301,6 +307,12 @@ test('every map has an island of its own on the ocean, and a ship can sail up to
   /* from off each jetty, steer for the shore: the ship is at that island, and never on it */
   page.inside('embark(0);let push=[0,0];wish=()=>push;window.sail=(n,x,z,sx,sy,t)=>{const q=ISLES[n];HELM.x=q.x+x;HELM.z=q.z+z;HELM.vx=HELM.vz=0;push=[sx,sy];let close=99,met=-1;while((t-=.03)>0){underHand(.03);if(HELM.near>=0&&met<0)met=HELM.near;close=Math.min(close,Math.hypot(HELM.x-q.x,HELM.z-q.z))}return[met,close]}');
   for (const [n, q] of isles.entries()) { const [met, close] = page.sail(n, 0, 12, 0, -1, 6); assert.equal(met, n, q.id); assert.ok(close > page.inside('HULL0') - .1, q.id + ' is solid'); }
+  /* the shipyard lies in the middle of them all, and is sailed up to in the same way */
+  { const yard = see('{x:HAVEN.x,z:HAVEN.z,n:HAVEN.n}'), far = isles.map(q => Math.hypot(q.x - yard.x, q.z - yard.z)); assert.ok(Math.min(...far) > page.inside('callOf(HAVEN)+CALL'), 'clear of every other island'); for (const k of ['x', 'z']) assert.ok(isles.some(q => q[k] > yard[k] + 15) && isles.some(q => q[k] < yard[k] - 15), 'islands on every side of it');
+    page.inside('wish=()=>[0,-1];HELM.x=HAVEN.x;HELM.z=HAVEN.z+15;HELM.vx=HELM.vz=0;for(let t=0;t<6;t+=.03)underHand(.03)'); assert.equal(page.inside('HELM.near'), yard.n); }
+  /* a boulder stops a ship that sails into it, no part of the hull ever lies on it, and a ship that passes just clear is not touched */
+  page.inside('window.pass=(i,off)=>{const [x,z,k]=STONES[i][0];HELM.x=x-5;HELM.z=z+off*(k+BEAM);HELM.r=HELM.vx=HELM.vz=HELM.turn=0;const was=wish;wish=()=>[1,0];let least=99,bent=0;for(let t=0;t<3&&HELM.x<x+2;t+=.03){underHand(.03);bent=Math.max(bent,Math.abs(HELM.z-z-off*(k+BEAM)));for(const o of RIBS)for(const q of STONES[i])least=Math.min(least,Math.hypot(HELM.x+Math.cos(HELM.r)*o-q[0],HELM.z-Math.sin(HELM.r)*o-q[1])-q[2]-BEAM)}wish=was;return[least,bent]}');
+  for (let i = 0; i < page.inside('STONES.length'); i += 2) { const [hit] = page.pass(i, .3), [, bent] = page.pass(i, -1.05); assert.ok(hit > -.2, `boulder ${i} is solid: ${hit}`); assert.ok(bent < .01, `boulder ${i} reaches no further than it looks: ${bent}`); }
   /* and however long it sails one way, it stays on the ocean */
   for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { page.sail(0, 9, 9, x, y, 60); assert.ok(page.inside('outside(HELM.x,HELM.z)') <= 5, 'the edge holds'); }
 });
