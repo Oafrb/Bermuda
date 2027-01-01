@@ -3,8 +3,8 @@ async function ram(b,foe){const grab=haul(foe,Math.min(seize(b),cap(b)-b.hold.le
   for(const k of grab){(m.cargo.children[foe.hold.indexOf(k)]||m.cargo).getWorldPosition(from);drop(foe,k);stow(foe);await aboard(b,k,from,m.rotation.y);await wait(grab.length>2?60:grab.length>1?120:320)}
   if(foe.hold.length){foe.hold=[];stow(foe);splash(m.position,.350,{by:m});play('drop')}
   moor(foe);const a=m.position.clone(),q=pose(foe),r0=m.rotation.y;let d=(q.r-r0)%(2*PI);if(d<0)d+=2*PI;play('back');splash(a,.700,{by:m});let shed=0;await tween(900,t=>{const e=ease(t),u=Math.sin(t*PI),k=.120*Math.sin(Math.min(1,t*5)*PI);m.position.set(a.x+(q.x-a.x)*e,a.y+(q.y-a.y)*e+u*2.600,a.z+(q.z-a.z)*e);m.rotation.set(0,r0+(d+2*PI)*e,u*.250);m.scale.set(BS*(1-k*.500),BS*(1+k),BS*(1-k*.500));/* it streams water as it goes */if(t-shed>.050&&t<.700){shed=t;drip(m.position)}});put(foe,q);berthed(foe,.550);play('bell');await restock(foe);await wait(220)}
-/* a battleship fires on the first ship it passes at sea that is not its own: it loses its cargo, and goes back to port to load afresh */
-async function broadside(b,foe){const m=models[b.id],f=models[foe.id],p=f.position.clone(),r=f.rotation.y;shout(who(foe.p)==='You'?'Fired on!':`Fire on ${who(foe.p)}!`);await volley(m,f,p,r);foe.hold=[];stow(foe);chips();await sendHome(foe);shout('')}
+/* a battleship fires on the first ship it passes at sea that is not its own, from the last step of its way, before it berths: that ship loses its cargo, and goes back to port to load afresh */
+async function broadside(b,foe){shout(who(foe.p)==='You'?'Fired on!':`Fire on ${who(foe.p)}!`);const mend=await salvo(b,foe);foe.hold=[];stow(foe);chips();await sendHome(foe,true);mend();shout('')}
 async function earn(b,n,at,rung){G.cash[b.p]+=n;await wait(150);const coins=rung?1:clamp(Math.ceil(n/4),1,4);if(!rung)play('cash',coins);if(at)pop(at,'+$'+n);chips();await wait(240+coins*110);return G.cash[b.p]>=GOAL}
 /* chance cards: what happens when the pirates catch a laden ship in their waters */
 let answer=null;
@@ -31,7 +31,7 @@ async function sail(o){phase='busy';if(G.learnt&&mine())noted(o);if(mine())tell(
     await run(b,leg,{ms:(mine()?400:340)*gait(b).pace,pounce:done&&foe?models[foe.id]:null,port:done&&o.port!=null,on:i=>{b.prev=b.at;b.at=leg[i];(b.log??=[]).push(b.at);flat(haloG,lights,STEP[b.at],.036).scale.setScalar(.880);play('pop',hops);if(i<leg.length-1)noise(b,2,hops);const [map,w,h]=digit(++hops);count.material.map=map;count.material.needsUpdate=true;count.w=w;count.h=h;count.visible=true}});
     if(done&&foe)await crunch(b,foe);if(b.hold.length&&!tough(b)&&lairs().includes(b.at)){count.visible=false;if(await raid(b)){clearTrail();return win(b.p)}}from=to+1}
   if(o.port==null&&!foe)await wait(200);count.visible=false;
-  if(o.port!=null){b.port=o.port;b.slot=o.slot;b.last=o.port;b.prev=-1;b.log=[];hail(b);await glide(b,pose(b),mine()?1450:1200);play('bell');await shutIn(b);clearTrail();if(prize)await broadside(b,prize);if(await trade(b))return win(b.p)}
+  if(o.port!=null){b.port=o.port;b.slot=o.slot;b.last=o.port;b.prev=-1;b.log=[];if(prize)await broadside(b,prize);hail(b);await glide(b,pose(b),mine()?1450:1200);play('bell');await shutIn(b);clearTrail();if(await trade(b))return win(b.p)}
   else{if(prize)await broadside(b,prize);if(foe)await ram(b,foe)}
   if(b.port==null&&!b.deep&&watched(b.at))await nick(b);
   clearTrail();
