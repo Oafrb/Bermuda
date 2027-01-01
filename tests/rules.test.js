@@ -25,9 +25,9 @@ const R = { rnd: n => Math.floor(luck.draw() * n), coin: () => luck.draw() };
 
 /* one page with one map. The solo board is as long as the screen allows, 1.12 to 1.5; the referee's is always 1.2. How tall a phone 1000 wide is for each: */
 const tall = long => 104 + 1000 * (long * 24.5 + 1.35) / 19.45;
-function blank(map, high = tall(1.2)) {
+function blank(map, high = tall(1.2), kept) {
   /* with every star won, so that the people on this phone can buy all that friends can */
-  const store = { 'bermuda-map': map, 'bermuda-stars': JSON.stringify(Object.fromEntries(['bermuda', 'banana', 'slick', 'mayhem', 'volcano', 'triple', 'pirates', 'night', 'shark'].map(k => [k, 3]))) }, page = vm.createContext({
+  const store = { 'bermuda-map': map, 'bermuda-stars': JSON.stringify(Object.fromEntries(['bermuda', 'banana', 'slick', 'mayhem', 'volcano', 'triple', 'pirates', 'night', 'shark'].map(k => [k, 3]))), ...kept }, page = vm.createContext({
     THREE: nothing(), document: nothing(), navigator: {}, location: { hash: '', protocol: 'file:', search: '', pathname: '/' }, innerWidth: 1000, innerHeight: high, devicePixelRatio: 1,
     localStorage: { getItem: k => store[k] ?? null, setItem() { }, removeItem() { } }, sessionStorage: { getItem: () => null, setItem() { }, removeItem() { } }, matchMedia: () => ({ matches: false }), getComputedStyle: () => ({}),
     crypto, structuredClone, performance, TextEncoder, TextDecoder, console, setTimeout() { }, clearTimeout() { }, setInterval() { }, clearInterval() { }, requestAnimationFrame() { }, addEventListener() { },
@@ -36,8 +36,8 @@ function blank(map, high = tall(1.2)) {
   page.window = page; vm.runInContext('Math.random = luck.draw', page);
   return page;
 }
-function open(map, high) {
-  const page = blank(map, high);
+function open(map, high, kept) {
+  const page = blank(map, high, kept);
   /* one line let into each file as it is read, so that the test can see and steer what is inside */
   const load = (name, after, add) => { const code = file(name); assert.equal(code.split(after).length, 2, `${name} should have exactly one "${after}"`); vm.runInContext(code.replace(after, () => after + add), page, { filename: name }); };
   load('js/maps.js', "'use strict';", ''); load('js/referee.js', "'use strict';", 'window.referee=code=>eval(code);');
@@ -138,6 +138,17 @@ test('the shipyard costs what the maps can earn, and both sides know as many col
   assert.equal(page.inside('PAINTS.length'), page.referee('PAINTS')); assert.ok(all.f.length <= 10 && all.s.length <= 10, 'an outfit has room for nine flags and nine stickers');
   const dyes = JSON.parse(page.inside('JSON.stringify(DYES)')); for (const [name, , art, long] of [...all.f.slice(1), ...all.s.slice(1)]) for (const [dye, path, line] of [...art, ...long ? long[2] : []]) assert.ok(dyes[dye] && /^M[-\d.\sa-zA-Z]+$/.test(path) && !/NaN|undefined/.test(path) && (line === undefined || line > 0), name);
   const looks = JSON.parse(page.inside('JSON.stringify(FLAGS.map((_,f)=>STICKERS.map((_,s)=>{const n=lookOf(f,s);return[n,flagOf(n),stickerOf(n)]})))')); looks.forEach((l, f) => l.forEach(([n, a, b], s) => { assert.deepEqual([a, b], [f, s]); if (f < 7 && s < 7) assert.equal(n, f * 7 + s, 'outfits saved when there were six of each'); }));
+});
+test('the code for trying things out gives 999 stars to copies of the saves, and leaves the real ones alone', () => {
+  const store = { 'bermuda-stars': '{"bermuda":3}', 'bermuda-won-save-2': '["volcano"]', 'bermuda-slot': '2' }, was = { ...store };
+  /* the page as it loads with what the phone keeps, and then writes to it */
+  const load = () => { const page = open('bermuda', undefined, store); Object.assign(page.localStorage, { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } }); page.location.reload = () => { }; return page; };
+  const see = (page, code) => JSON.parse(page.inside(`JSON.stringify(${code})`));
+  let page = load(); assert.deepEqual(see(page, '[slot,starSum()]'), [2, 1]); page.inside('tryOut()');
+  page = load(); assert.deepEqual(see(page, '[slot,starSum(),purse(),wins()]'), [2, 999, 999, ['volcano']]);
+  page.inside("write('bermuda-bought',['c'+PAINTS.findIndex(q=>q[2]===1)]);award('night',3);wipe(1)"); assert.equal(see(page, 'purse()'), 998);
+  for (const k in was) assert.equal(store[k], was[k], k);
+  page.inside('tryOut()'); assert.deepEqual(store, was); assert.deepEqual(see(load(), '[slot,starSum()]'), [2, 1]);
 });
 test('stars unlock the ships one after another, bots know what the map says, and friends know them all', async () => {
   const page = open('mayhem'), store = {}, see = code => JSON.parse(page.inside(`JSON.stringify(${code})`)); page.inside(STEADY);
