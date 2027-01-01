@@ -1,6 +1,6 @@
 /* the pirates come down on a ship: all its cargo, or a ransom if it has none, or they sink it */
 const ball=new T3.SphereGeometry(.150,8,6);
-/* three cannonballs from one ship at another, which lies at p and faces r */
+/* three cannonballs from the pirates at a ship, which lies at p and faces r */
 async function volley(from,m,p,r){for(let i=0;i<3;i++){const s=new T3.Mesh(ball,new T3.MeshBasicMaterial({color:0x15181f})),a=V(from.position.x,.700,from.position.z),c=V(p.x+(i-1)*.350,.250,p.z+(i%2?.200:-.150));launch(s);play('cannon');await tween(300,t=>s.position.set(a.x+(c.x-a.x)*t,a.y+(c.y-a.y)*t+Math.sin(t*PI)*.900,a.z+(c.z-a.z)*t));land1(s);s.material.dispose();splash(c,.300,{by:m});play('cannon',1);await tween(170,t=>m.rotation.set(.300*Math.sin(t*PI)*(i%2?-1:1),r,.080*i))}}
 async function plunder(){for(const b of G.boats)if(!b.gone&&!tough(b)&&b.port==null&&lairs().includes(b.at)){const m=models[b.id],corsair=raider(b.at),you=who(b.p)==='You',from=V(0,0,0);play('raid');shout('Pirates!');await wait(300);await board1(corsair,b);m.cargo.getWorldPosition(from);
   if(b.hold.length){const all=b.hold.slice();shout(you?'They take your cargo':`They take ${who(b.p)}’s cargo`);play('robbed');for(const k of all){drop(b,k);stow(b);await carry(k,from)}b.hold=[];stow(b);chips();await unboard();await wait(400)}
@@ -17,7 +17,7 @@ async function erupt(){if(G.aim.length){fire.wild=1;play('erupt');await tween(70
     tween(1500,t=>fire.wild=1-t)}
   let at;if(net)at=(await net.next('rocks')).at;else if(!G.aim.length&&Math.random()<.250)at=[];else{const set=new Set(),out=G.boats.filter(b=>!b.gone&&b.port==null&&!PORTAT.has(b.at)),sea=STEP.map((_,i)=>i).filter(i=>!PORTAT.has(i));for(let k=0;k<2&&out.length;k++)set.add(out[rnd(out.length)].at);while(set.size<5)set.add(sea[rnd(sea.length)]);at=[...set]}
   G.aim=at;embers();if(at.length){play('rumble');await wait(700)}}
-/* a ship thrown clean across the water, back to port. burnt: a rock hit it, so it trails smoke, and goes on smoking at the quay */
+/* a ship thrown clean across the water, back to port. burnt: a rock or a shell hit it, so it trails smoke, and goes on smoking at the quay */
 async function sendHome(b,burnt){const m=models[b.id];moor(b);const a=m.position.clone(),q=pose(b),r0=m.rotation.y;play('back');await tween(900,t=>{if(burnt)ablaze(m,1-t*.6);const e=ease(t),u=Math.sin(t*PI);m.position.set(a.x+(q.x-a.x)*e,a.y+(q.y-a.y)*e+u*2.600,a.z+(q.z-a.z)*e);m.rotation.set(0,r0+(q.r-r0+2*PI)*e,u*.250)});put(b,q);berthed(b,.550);if(burnt)tween(2200,t=>ablaze(m,.35*(1-t),1));play('bell');await restock(b);await wait(160)}
 /* the police: once everyone has had a go each boat sails BEAT steps along the lanes, and its spotlight shows which. It takes either way at a parting, keeps out of the storms, and never makes for a step another of them has picked */
 let beams=()=>{const ends=new Set();return G.cops.map(c=>{if(c.gone)return[];const to=[];let at=c.at;while(to.length<BEAT){const ways=NEXT[at].filter(x=>!shut(x));if(!ways.length)break;at=ways.length>1?ways[rnd(ways.length)]:ways[0];to.push(at)}while(to.length&&ends.has(to[to.length-1]))to.pop();ends.add(to.length?to[to.length-1]:c.at);return to})};

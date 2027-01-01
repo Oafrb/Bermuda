@@ -79,6 +79,7 @@ Some strict office or school networks block direct links.
 | `choosing.js` | Where a ship can go, picking one, the pictures on the cards |
 | `plank.js` | The pirates' boarding plank, and the cargo they carry off over it |
 | `rocks.js` | The rocks the volcano throws: their shape, fire and smoke, and how they land |
+| `guns.js` | The battleship's guns: the turret, flash and smoke, and the holes they leave |
 | `events.js` | Pirate raids, eruptions, police rounds, monsoon, chance cards |
 | `ending.js` | The end of a game: the count of cargo sold, places, stars |
 | `trade.js` | Buying, selling, forklifts, the shipyard |
