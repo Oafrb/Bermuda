@@ -10,28 +10,53 @@ const OCEAN=new T3.Scene(),OTIME={value:0},/* how wide an island is as it is bui
 const shoreAt=(q,a)=>COAST0*(1+.060*Math.sin(a*3+q.seed)+.040*Math.sin(a*5+q.seed*2)),
   /* rocks that stand in the sea: [x, z, how big]. They keep clear of the islands, and of the straight way from each to the next */
   ROCKS=(()=>{const l=[];for(let i=0;i<400&&l.length<46;i++){const x=BOUNDS.x0+4+(BOUNDS.x1-BOUNDS.x0-8)*grit(i,3),z=BOUNDS.z0+4+(BOUNDS.z1-BOUNDS.z0-8)*grit(7,i),off=ISLES.slice(1).every((b,k)=>{const a=ISLES[k],u=b.x-a.x,v=b.z+6-a.z-6,t=clamp(((x-a.x)*u+(z-a.z-6)*v)/(u*u+v*v),0,1);return Math.hypot(x-a.x-u*t,z-a.z-6-v*t)>3.500});if(off&&ISLES.every(q=>Math.hypot(q.x-x,q.z-z)>10)&&l.every(q=>Math.hypot(q[0]-x,q[1]-z)>6))l.push([x,z,.4+.500*grit(i,i+5)])}return l})();
-/* the sea: pale and green round each island, one patch of water to each dot of the picture, and ten steps a second like the sea on the board */
-const ocean0=()=>new T3.Mesh(new T3.PlaneGeometry(150,170),new T3.ShaderMaterial({uniforms:{t:OTIME,P:DOT,I:{value:ISLES.map(q=>new T3.Vector4(q.x,q.z,q.seed,WATERS[q.id]||0))}},vertexShader:'varying vec2 v;void main(){vec4 q=modelMatrix*vec4(position,1.);v=q.xz;gl_Position=projectionMatrix*viewMatrix*q;}',fragmentShader:`precision highp float;varying vec2 v;uniform float t;uniform vec2 P;uniform vec4 I[${ISLES.length}];
-  float h(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.y);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+/* what every kind of water out here is made with: random numbers, smooth noise, a 4x4 dither, and a net of bright lines like sunlight on a sea bed */
+const SEANOISE=`float h(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.y);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
   float d2(vec2 a){a=floor(a);return fract(a.x*.5+a.y*a.y*.75);}
+  float net(vec2 p,float s){vec2 i=floor(p),f=fract(p);float a=9.,b=9.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 o=vec2(x,y),k=i+o;vec2 r=o+.5+.38*sin(s+6.28*vec2(h(k),h(k+17.3)))-f;float d=dot(r,r);if(d<a){b=a;a=d;}else b=min(b,d);}return sqrt(b)-sqrt(a);}`;
+/* the sea: swells that roll down the chart and break, shallows with sunlight playing in them, and surf that runs in on every beach. One patch of water to each dot of the picture, and ten steps a second like the sea on the board */
+const ocean0=()=>new T3.Mesh(new T3.PlaneGeometry(150,170),new T3.ShaderMaterial({uniforms:{t:OTIME,P:DOT,I:{value:ISLES.map(q=>new T3.Vector4(q.x,q.z,q.seed,WATERS[q.id]||0))}},vertexShader:'varying vec2 v;void main(){vec4 q=modelMatrix*vec4(position,1.);v=q.xz;gl_Position=projectionMatrix*viewMatrix*q;}',fragmentShader:`precision highp float;varying vec2 v;uniform float t;uniform vec2 P;uniform vec4 I[${ISLES.length}];
+  ${SEANOISE}
+  /* five blues, from the deep to the lit back of a swell */
+  vec3 blue(float k){return k<1.?vec3(.055,.375,.655):k<2.?vec3(.075,.435,.715):k<3.?vec3(.100,.500,.770):k<4.?vec3(.150,.570,.820):vec3(.250,.660,.870);}
   void main(){vec2 cell=floor(v/P),q=(cell+.5)*P;float s=floor(t*10.)*.1,di=d2(mod(cell,4.)*.5)*.25+d2(mod(cell,4.))+.03;
     /* the island nearest to here */vec4 w=I[0];float d=1e9;for(int i=0;i<${ISLES.length};i++){vec2 r=q-I[i].xy;float l=dot(r,r);if(l<d){d=l;w=I[i];}}d=sqrt(d);
-    float a=atan(q.y-w.y,q.x-w.x),e=d/(${COAST.toFixed(3)}*(1.+.06*sin(a*3.+w.z)+.04*sin(a*5.+w.z*2.))),wob=.10*(n(q*1.1+s*.25)-.5),kind=w.w;
-    float pool=n(q*vec2(.13,.20)+vec2(s*.03,0.))*.65+n(q*vec2(.37,.52)-s*.04)*.35;
-    vec3 c=mix(vec3(.10,.50,.77),vec3(.08,.43,.71),step(di,smoothstep(.42,.60,pool)));
+    vec2 way=(q-w.xy)/max(d,.01);float a=atan(way.y,way.x),e=d/(${COAST.toFixed(3)}*(1.+.06*sin(a*3.+w.z)+.04*sin(a*5.+w.z*2.))),wob=.10*(n(q*1.1+s*.25)-.5),kind=w.w;
+    /* a swell: a long back that catches the light, a white lip where it breaks, and shade in front. They come in lengths, which swell up and die away, and lie down before an island */
+    vec2 D=vec2(.33,.944);float side=dot(q,vec2(.944,-.33)),u=dot(q,D)*.50+1.5*n(q*vec2(.17,.13)+3.)+.34*n(q*.55+vec2(0.,s*.10))-s*.30,row=floor(u),f=u-row,
+      amp=smoothstep(.50,.82,n(vec2(side*.30+row*5.3,row*3.1+s*.09)))*smoothstep(1.9,2.9,e),pool=n(q*vec2(.10,.15)+vec2(s*.03,0.))*.65+n(q*vec2(.33,.46)-s*.04)*.35;
+    float lit=3.05-2.3*smoothstep(.34,.68,pool)+amp*(1.55*smoothstep(.12,.62,f)*step(f,.62)-1.15*step(.62,f)*(1.-smoothstep(.66,.98,f)));
+    vec3 c=blue(clamp(lit+(di-.5)*.75,0.,4.9));
+    /* the lip, thickest in the middle of its length and torn at the ends, and the lace it leaves behind it */
+    float torn=n(vec2(side*2.3+row*9.,s*.55+row)),thick=P.y*.5*(1.+2.2*smoothstep(.45,.95,amp)),back=.62-f;
+    if(amp>.26+.40*torn){if(back>0.&&back<thick)c=vec3(.93,.99,1.);else if(back>thick+P.y*.6&&back<.34*amp&&net(q*vec2(1.3,2.4)+vec2(0.,-s*.25),s*.9)<.15*(1.-back/(.34*amp)))c=mix(c,vec3(.70,.90,.96),.75);}
+    /* now and then the sun winks on the water */
+    {vec2 k=floor(cell/18.),o=abs(cell-k*18.-3.-floor(vec2(h(k+5.1),h(k+9.7))*12.));float r=h(k),b=fract(s*.17+r*9.);if(r>.45&&b<.14&&e>2.2){float z=b>.04&&b<.10?2.:1.;if(o.x+o.y<.5||min(o.x,o.y)<.5&&max(o.x,o.y)<z-.5+step(1.5,z)*.5)c=mix(c,vec3(1.),.85);}}
+    /* the shallows, one shade to a step, with the net of sunlight in them */
+    float glow=net(q*1.35+vec2(s*.10,-s*.06),s*1.1),web=step(glow,.085);
     c=mix(c,vec3(.14,.60,.80),step(di,smoothstep(3.1,2.5,e+wob*3.)));c=mix(c,vec3(.25,.75,.82),step(e+wob*1.6,1.95));c=mix(c,vec3(.45,.87,.84),step(e+wob,1.50));c=mix(c,vec3(.72,.95,.85),step(e+wob*.8,1.20));
-    /* crests: short pale lines that come and go, each with a line of shade under it */
-    float y=q.y*.95+.60*sin(q.x*.62+s*.35)+.28*sin(q.x*1.5-s*.5)-s*.34,row=floor(y),f=fract(y),on=step(.77,n(vec2(q.x*.42+row*7.3,row*3.1+s*.12)))*step(1.9,e);
-    c=mix(c,vec3(.90,.99,1.),step(abs(f-.5),P.y*.95)*on);c=mix(c,c*.90,step(abs(f-.5-P.y*1.9),P.y*.95)*on);
+    c=mix(c,c+vec3(.13,.11,.07),web*step(di,smoothstep(2.7,1.9,e))*step(1.16,e));
     /* oil lying on the water, with a sheen on it */
-    if(kind>.5&&kind<1.5){float o=n(q*.42+9.)*.8+n(q*1.3+3.)*.2,r=e+(o-.5)*1.3;if(r<2.05&&e>1.16){float g=fract(o*2.2+s*.02);c=g<.035?vec3(.72,.34,.62):g<.070?vec3(.28,.60,.62):g<.105?vec3(.32,.32,.70):vec3(.085,.085,.16);c=mix(vec3(.13,.16,.28),c,step(.10,2.05-r));}}
+    bool oil=false;if(kind>.5&&kind<1.5){float o=n(q*.42+9.+s*.015)*.8+n(q*1.3+3.-s*.03)*.2,r=e+(o-.5)*1.3;if(r<2.05&&e>1.16){oil=true;float g=fract(o*2.2+s*.03);c=g<.035?vec3(.72,.34,.62):g<.070?vec3(.28,.60,.62):g<.105?vec3(.32,.32,.70):vec3(.085,.085,.16);c=mix(vec3(.13,.16,.28),c,step(.10,2.05-r));}}
     /* the night that hangs over one of them, and the gloom of the storms */
     if(kind>1.5){float k=step(di,smoothstep(${(CALL/COAST+.55).toFixed(2)},1.9,e+wob*2.));c=mix(c,kind<2.5?c*vec3(.30,.38,.66):c*vec3(.58,.68,.82),k);}
-    /* foam: one line that breathes on the beach, and a torn one further out */
-    float lap=1.045+.025*sin(s*1.1);c=mix(c,vec3(1.),step(e+wob*.5,lap)+step(abs(e+wob-1.30-.04*sin(s*.8+1.)),P.y*.40)*step(.42,n(vec2(a*6.,s*.2))));
+    /* surf: three waves at different points on their way in. Each rises out at sea as a few dashes, joins up, and runs up the beach. The last of it washes to and fro on the sand */
+    for(int i=0;i<3;i++){float g=s*.085+float(i)/3.+.10*sin(a*2.+w.z),k=fract(g),on=1.02+.72*(1.-k)*(1.-k*.25),x=e+wob*.9-on;
+      float gap=n(way*3.6+vec2(float(i)*7.+floor(g)*3.7,s*.06)),join=smoothstep(.02,.75,k);if(gap<.16+.62*join*(oil?.6:1.)){if(x>0.&&x<P.y*(.36+.30*k))c=vec3(.97,1.,1.);else if(x>0.&&x<.16*k&&di<.42*(1.-x/(.16*k)))c=mix(c,vec3(1.),.55);}}
+    float lap=1.040+.040*sin(s*.9+a*2.)+.015*sin(s*1.7-a*3.);c=mix(c,vec3(1.),step(e+wob*.5,lap));
     /* beyond the last of the chart, banks of mist */
     vec2 o=max(vec2(${BOUNDS.x0.toFixed(1)},${BOUNDS.z0.toFixed(1)})-v,v-vec2(${BOUNDS.x1.toFixed(1)},${BOUNDS.z1.toFixed(1)}));float m=max(o.x,o.y)+6.*(n(v*.16+vec2(t*.05,0.))-.5)+2.5*(n(v*.55-t*.06)-.5);c=mix(c,vec3(.80,.93,.96),step(di,smoothstep(.5,5.,m))*.75);c=mix(c,vec3(.94,.98,.99),step(4.2,m));
     gl_FragColor=vec4(c,1.);}`}));
+/* the stones each rock is made of, as they are drawn and as a ship runs into them: [x, z, how far out it reaches at the water] */
+const STONES=ROCKS.map(([x,z,k],i)=>[[0,0,1],[.800,.300,.600]].slice(0,1+i%2).map(([a,b,c])=>[x+a*k,z+b*k,k*c]));
+/* the water round the rocks: a pale shelf under it, a ring of foam that swells and sinks, and rings that run out from it */
+const surf0=()=>{const pos=[],one=[],two=[];for(const l of STONES){const [a,b=a]=l,R=a[2]*1.6+1.1;for(const [u,w] of [[-1,-1],[-1,1],[1,1],[-1,-1],[1,1],[1,-1]]){pos.push(a[0]+u*R,.008,a[1]+w*R);one.push(...a);two.push(...b)}}const g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute(pos,3));g.setAttribute('one',new T3.Float32BufferAttribute(one,3));g.setAttribute('two',new T3.Float32BufferAttribute(two,3));
+  const m=new T3.Mesh(g,new T3.ShaderMaterial({uniforms:{t:OTIME,P:DOT},vertexShader:'attribute vec3 one,two;varying vec3 A,B;varying vec2 v;void main(){A=one;B=two;v=position.xz;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',fragmentShader:`precision highp float;varying vec3 A,B;varying vec2 v;uniform float t;uniform vec2 P;
+  ${SEANOISE}
+  void main(){vec2 cell=floor(v/P),q=(cell+.5)*P;float s=floor(t*10.)*.1,di=d2(mod(cell,4.)*.5)*.25+d2(mod(cell,4.))+.03,e=min(distance(q,A.xy)-A.z,distance(q,B.xy)-B.z)+.16*(n(q*2.3+s*.30)-.5),k0=A.x*1.7+A.y;
+    vec2 way=normalize(q-A.xy);vec4 c=vec4(0.);if(di<smoothstep(.85,.25,e))c=vec4(.20,.66,.83,1.);if(e<.34)c=vec4(.38,.81,.86,1.);
+    for(int i=0;i<2;i++){float g=s*.22+float(i)*.5+fract(k0),k=fract(g),x=e-.12-.75*k;if(abs(x)<P.y*.62&&n(way*2.6+vec2(floor(g)*5.3+k0,float(i)*3.))>.28+.50*k)c=vec4(.90,.99,1.,1.);}
+    if(e<.13+.07*sin(s*1.6+k0+2.*n(way*2.+s*.2)))c=vec4(1.);if(c.a<.5)discard;gl_FragColor=c;}`}));m.frustumCulled=false;return m};
 /* the ground of an island: a beach, and a rise in the middle. hill is how high, heart where the green begins */
 const KINDS={bermuda:{},banana:{hill:.450,heart:.740},slick:{sand:['#d9c08a'],grass:['#a89a68'],hill:.250},mayhem:{hill:.300},volcano:{sand:['#8b7f7c'],grass:['#6a9a4a'],hill:.300,heart:.780},triple:{sand:['#d3c9a4'],grass:['#6fa868']},pirates:{sand:['#efd79a'],grass:['#8f9c62'],hill:.350},night:{sand:['#8f97bd'],grass:['#40698a'],hill:.500},shark:{hill:.180,heart:.450}},
   rise=(q,x,z)=>{const k=KINDS[q.id]||{},f=Math.hypot(x,z)/shoreAt(q,Math.atan2(z,x));return f>.99?-.300:.320*Math.min(1,(1-f)*3.200)+(k.hill??.550)*Math.max(0,1-(f/.720)**2)**1.200};
@@ -102,8 +127,8 @@ let CHARTED=null;function chartOcean(){if(CHARTED)return CHARTED;const on=[],tre
     (LANDMARKS[q.id]||LANDMARKS.bermuda)(kit);q.tall*=ISLE;
     /* the jetty */const pier=new T3.Group(),p={put(o,x,y,z){o.position.set(x,y,z);pier.add(o);return o}};quay(p,1.100,2.400,0,0);pier.position.set(0,-.060,COAST0+.650);fixed.add(pier);
     const o=new T3.Group();o.add(shoal(q),bake(fixed),moving);o.scale.setScalar(ISLE);o.position.set(q.x,0,q.z);OCEAN.add(o);q.model=o}
-  /* rocks, with a collar of foam round each */
-  {const r=new T3.Group(),ring=new T3.Group(),foam=new T3.MeshBasicMaterial({color:0xffffff});for(const [i,[x,z,k]] of ROCKS.entries()){for(const [a,b,c] of [[0,0,1],[.800,.300,.600]].slice(0,1+i%2)){const m=lined(new T3.DodecahedronGeometry(k*c,0),lam(i%3?0x8a8f98:0x9b8f86),1.080,1.080,1.080);m.position.set(x+a*k,k*c*.250,z+b*k);m.rotation.set(i,i*2,i*3);m.scale.set(1.150,.900,1);r.add(m);const f=new T3.Mesh(new T3.CircleGeometry(k*c*1.320,14),foam);f.rotation.x=-PI/2;f.position.set(x+a*k,.012,z+b*k);ring.add(f)}}OCEAN.add(bake(r),bake(ring))}
+  /* the rocks, and the water round them */
+  {const r=new T3.Group();STONES.forEach((l,i)=>{for(const [x,z,k] of l){const m=lined(new T3.DodecahedronGeometry(k,0),lam(i%3?0x8a8f98:0x9b8f86),1.080,1.080,1.080);m.position.set(x,k*.250,z);m.rotation.set(i,i*2,i*3);r.add(m)}});OCEAN.add(bake(r),surf0())}
   return CHARTED={sun,sea0,on}}
 /* the way from each island to the next: dashes on the water, gold as far as it has been won */
 const COURSE=new T3.Group(),WON=new T3.MeshBasicMaterial({color:0xffc52e}),AHEAD=new T3.MeshBasicMaterial({color:0xd7f1f7});OCEAN.add(COURSE);
