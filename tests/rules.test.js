@@ -31,7 +31,7 @@ function blank(map, high = tall(1.2)) {
     THREE: nothing(), document: nothing(), navigator: {}, location: { hash: '', protocol: 'file:', search: '', pathname: '/' }, innerWidth: 1000, innerHeight: high, devicePixelRatio: 1,
     localStorage: { getItem: k => store[k] ?? null, setItem() { }, removeItem() { } }, sessionStorage: { getItem: () => null, setItem() { }, removeItem() { } }, matchMedia: () => ({ matches: false }), getComputedStyle: () => ({}),
     crypto, structuredClone, performance, TextEncoder, TextDecoder, console, setTimeout() { }, clearTimeout() { }, setInterval() { }, clearInterval() { }, requestAnimationFrame() { }, addEventListener() { },
-    Image: nothing(), FontFace: class { load() { return new Promise(() => { }); } }, ResizeObserver: nothing(), luck,
+    Image: nothing(), Path2D: nothing(), FontFace: class { load() { return new Promise(() => { }); } }, ResizeObserver: nothing(), luck,
   });
   page.window = page; vm.runInContext('Math.random = luck.draw', page);
   return page;
@@ -135,8 +135,9 @@ test('a storm keeps a ship for one go where players start with one ship, and for
 test('those games had everything in them', () => { for (const k of ['die', 'sail', 'aim', 'wind', 'luck', 'raid', 'offer', 'mood', 'yard', 'rocks', 'beam', 'caught', 'caught beside the police', 'police lost', 'new ship', 'sub', 'war', 'under water', 'fired on', 'held by an anchor', 'sold for double', 'out of turns', 'a deadly bot', 'shark', 'sunk by the shark']) assert.ok(seen[k], 'nothing of this kind happened: ' + k); });
 test('the shipyard costs what the maps can earn, and both sides know as many colours', () => {
   const page = open('bermuda'), all = JSON.parse(page.inside('JSON.stringify(WARES)')); assert.equal(Object.values(all).flat().reduce((t, w) => t + w[1], 0), 3 * MAPS.filter(m => m !== 'lesson').length);
-  assert.equal(page.inside('PAINTS.length'), page.referee('PAINTS')); assert.deepEqual([all.f.length, all.s.length], [7, 7], 'an outfit is written as seven times the flag and the sticker');
-  for (const kind of ['FLAGS', 'STICKERS']) for (const [name, , rows] of JSON.parse(page.inside(`JSON.stringify(${kind})`)).slice(1)) assert.ok(rows.length === (kind === 'FLAGS' ? 8 : 9) && rows.every(l => l.length === (kind === 'FLAGS' ? 12 : 9) && /^[.rwkybtogpl]+$/.test(l)), name);
+  assert.equal(page.inside('PAINTS.length'), page.referee('PAINTS')); assert.ok(all.f.length <= 10 && all.s.length <= 10, 'an outfit has room for nine flags and nine stickers');
+  const dyes = JSON.parse(page.inside('JSON.stringify(DYES)')); for (const [name, , art, long] of [...all.f.slice(1), ...all.s.slice(1)]) for (const [dye, path, line] of [...art, ...long ? long[2] : []]) assert.ok(dyes[dye] && /^M[-\d.\sa-zA-Z]+$/.test(path) && !/NaN|undefined/.test(path) && (line === undefined || line > 0), name);
+  const looks = JSON.parse(page.inside('JSON.stringify(FLAGS.map((_,f)=>STICKERS.map((_,s)=>{const n=lookOf(f,s);return[n,flagOf(n),stickerOf(n)]})))')); looks.forEach((l, f) => l.forEach(([n, a, b], s) => { assert.deepEqual([a, b], [f, s]); if (f < 7 && s < 7) assert.equal(n, f * 7 + s, 'outfits saved when there were six of each'); }));
 });
 test('stars unlock the ships one after another, bots know what the map says, and friends know them all', async () => {
   const page = open('mayhem'), store = {}, see = code => JSON.parse(page.inside(`JSON.stringify(${code})`)); page.inside(STEADY);
@@ -168,7 +169,7 @@ test('after a game the host can take everyone back to the waiting room', async (
   room.hear(host, '{"t":"start"}'); room.hear(host, '{"t":"regroup"}'); assert.equal(room.r.phase, 'play', 'not in the middle of a game');
   room.r.phase = 'over'; room.go = null; room.hear(guest, '{"t":"regroup"}'); assert.equal(room.r.phase, 'over', 'only the host');
   room.hear(host, '{"t":"regroup"}'); assert.equal(last(guest).phase, 'lobby'); assert.deepEqual([...last(guest).who], ['human', 'human', 'open', 'open']);
-  room.hear(guest, '{"t":"wear","n":10}'); assert.equal(last(host).wear[1], 10); room.hear(host, '{"t":"start"}'); assert.equal(room.r.phase, 'play');
+  room.hear(guest, '{"t":"wear","n":10}'); assert.equal(last(host).wear[1], 10); const page = open('bermuda'); for (let n = -1; n < 205; n++) { room.lines.get(guest).n = 10; room.r.wear[1] = -9; room.hear(guest, `{"t":"wear","n":${n}}`); assert.equal(room.r.wear[1] === n, page.inside(`isLook(${n})`), 'outfit ' + n); } room.hear(host, '{"t":"start"}'); assert.equal(room.r.phase, 'play');
 });
 test('the tutorial shows everything in turn, and is soon won, whatever is bought at the yard', async () => {
   const page = open('lesson'), solo = page.inside; page.inside(STEADY);

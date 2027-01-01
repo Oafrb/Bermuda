@@ -1,39 +1,11 @@
 /* ---------- the shipyard: your own ship, to turn round and look at, and the paint, flags and stickers that stars buy ---------- */
-/* flags, twelve dots by eight, and stickers, nine by nine, each with its price in stars. Together with the paints that are sold, everything costs 27: three stars from each of the nine maps */
-const DYES={r:0xd8321c,w:0xfff6dc,k:0x1b2330,y:0xffc62e,b:0x2f6fd8,t:0x138a8a,o:0xf0661c,g:0x7f93a3,p:0xfb4f97,l:0x9fd0e4};
-const FLAGS=[['No flag',0],
-  ['Stripes',1,['rrrrrrrrrrrr','rrrrrrrrrrrr','wwwwwwwwwwww','wwwwwwwwwwww','rrrrrrrrrrrr','rrrrrrrrrrrr','wwwwwwwwwwww','wwwwwwwwwwww']],
-  ['Chequers',1,['kkkwwwkkkwww','kkkwwwkkkwww','wwwkkkwwwkkk','wwwkkkwwwkkk','kkkwwwkkkwww','kkkwwwkkkwww','wwwkkkwwwkkk','wwwkkkwwwkkk']],
-  ['Sunrise',1,['oooooyyooooo','oyoooyyoooyo','ooyooooooyoo','oooowwwwoooo','yyowwwwwwoyy','ooowwwwwwooo','bbbbbbbbbbbb','bbbbbbbbbbbb']],
-  ['Storm',2,['bbbbwwwwbbbb','bbbwbbbbwbbb','bbwbbwwbbwbb','bbwbwbbwbwbb','bbwbwbwwbwbb','bbbwbbbbbwbb','bbbbwwwwwbbb','bbbbbbbbbbbb']],
-  ['Shark',2,['tttttttttttt','tttttwtttttt','ttttwwtttttt','tttwwwtttttt','ttwwwwtttttt','twwwwwwttttt','lltllltllltl','tlltlltltllt']],
-  ['Skull',2,['kkkkwwwwkkkk','kkkwwwwwwkkk','kkkwkwwkwkkk','kkkwwwwwwkkk','kkkkwkkwkkkk','kwkkkwwkkkwk','kkwwkkkkwwkk','kwkkwwwwkkwk']]];
-const STICKERS=[['No sticker',0],
-  ['Heart',1,['.........','.pp...pp.','pppp.pppp','pwwpppppp','pwppppppp','.ppppppp.','..ppppp..','...ppp...','....p....']],
-  ['Star',1,['....y....','....y....','...yyy...','yyyywyyyy','.yywyyyy.','..yyyyy..','..yyyyy..','.yyy.yyy.','.y.....y.']],
-  ['Lightning',2,['....yyyy.','...yyyy..','..yyyy...','.yyyyyyy.','....yyy..','...yyy...','..yyy....','..yy.....','..y......']],
-  ['Banana',2,['......k..','......yy.','.....yyy.','.....yyyy','....yyyyy','...yyyyy.','kyyyyyyy.','.yyyyyy..','...yy....']],
-  ['Eye',3,['.........','..wwwww..','.wwbbbww.','wwbbkbbww','wwbkkkbww','wwbbkbbww','.wwbbbww.','..wwwww..','.........']],
-  ['Jaws',3,['wwwwwwwww','w.w.w.w.w','kkkkkkkkk','krrrrrrrk','krrrrrrrk','krrrrrrrk','kkkkkkkkk','w.w.w.w.w','wwwwwwwww']]];
-const PIGMENT=Object.fromEntries(Object.entries(DYES).map(([k,v])=>[k,'#'+v.toString(16).padStart(6,'0')]));
-/* a picture built out of thin blocks, one for each run of a colour, so that it bakes into the ship like everything else */
-function tiles(rows,d,deep,make){const o=new T3.Group(),w=rows[0].length,h=rows.length;rows.forEach((l,y)=>{for(let x=0;x<w;){const c=l[x];let n=1;while(l[x+n]===c)n++;if(c!=='.'){const q=mesh(new T3.BoxGeometry(n*d,d,deep),make(DYES[c]),false);q.position.set((x+n/2-w/2)*d,(h/2-y-.5)*d,0);o.add(q)}x+=n}});return o}
-/* where each kind of ship wears them. The flagstaff at the stern: x, and the deck it stands on. The sticker on both sides: x, how far up, how far out, and how the side leans. And once more on a board over the foredeck, to be seen from above: x and y */
-const PEGS={'':[-.900,.300,-.060,.158,.262,.300,.655,.420],t:[-.950,.290,-.060,.153,.306,.330,.700,.410],f:[-.830,.290,-.060,.120,.232,.360,.640,.345],s:[-.900,.200,.180,.100,.262,0,.700,.385],w:[-1.030,.290,-.060,.160,.332,.340,.420,.385]},bright=c=>new T3.MeshBasicMaterial({color:c}),/* with a line of ink round it, so that it shows on a hull of its own colour */inked=rows=>{const o=new T3.Group(),w=rows[0].length,b=tiles(rows,.029,.004,bright);rows.forEach((l,y)=>{for(let x=0;x<w;){let n=0;while(l[x+n]&&l[x+n]!=='.')n++;if(n){const q=mesh(new T3.BoxGeometry(n*.029+.022,.051,.006),bright(0x24150c),false);q.position.set((x+n/2-w/2)*.029,(rows.length/2-y-.5)*.029,-.006);o.add(q)}x+=n+1}});o.add(b);return o};
-/* on the board everything is seen from above, so there the flag lies over on its side */
-function dressUp(o,k,look,upright){const [fx,fy,sx,sy,sz,lean,dx,dy]=PEGS[k],f=FLAGS[Math.floor(look/7)],s=STICKERS[look%7];
-  if(f&&f[2]){const pole=mesh(new T3.CylinderGeometry(.016,.020,.900,6),lam(0xe9dcc0),false),knob=mesh(new T3.SphereGeometry(.032,6,5),lam(0xffd238),false),cloth=new T3.Group(),back=mesh(new T3.BoxGeometry(12*.046+.034,8*.046+.034,.008),lam(0x141c28),false);pole.position.set(fx,fy+.420,0);knob.position.set(fx,fy+.890,0);cloth.add(back,tiles(f[2],.046,.018,lam));cloth.position.set(fx-.290,fy+(upright?.670:.780),0);/* it lifts a little at the free end, as cloth does in the wind */cloth.rotation.set(upright?0:-1.050,0,-.070);o.add(pole,knob,cloth)}
-  if(s&&s[2]){for(const z of [-1,1]){const q=inked(s[2]);q.position.set(sx,sy,z*(sz+.016));q.rotation.order='YXZ';q.rotation.set(lean,z<0?PI:0,0);o.add(q)}
-    const q=new T3.Group(),b=mesh(new T3.BoxGeometry(.290,.290,.030),lam(0x141c28),false);b.position.z=-.022;q.add(b,tiles(s[2],.029,.012,bright));q.rotation.set(-PI/2,0,-PI/2,'YXZ');q.position.set(dx,dy,0);o.add(q)}
-  return o}
-
 /* ---------- what has been earned, bought and put on ---------- */
 /* the first shelf, k, is the tree of ships: they are opened by all the stars won, and cost none of them */
 const WARES={c:PAINTS.map(([name,,cost=0])=>[name,cost]),f:FLAGS,s:STICKERS};
 const bought=()=>{const b=read('bermuda-bought');return Array.isArray(b)?[...new Set(b)].filter(id=>typeof id==='string'&&WARES[id[0]]&&WARES[id[0]][id.slice(1)]&&WARES[id[0]][id.slice(1)][1]>0):[]},paidFor=(kind,i)=>!WARES[kind][i][1]||bought().includes(kind+i),owns=(kind,i)=>together()||paidFor(kind,i);
 const purse=()=>Math.max(0,starSum()-bought().reduce((t,id)=>t+WARES[id[0]][id.slice(1)][1],0));
-/* a flag and a sticker are one number: seven times the flag, and the sticker. This is what the save's own ship wears; only what is paid for counts */
-const isLook=n=>Number.isInteger(n)&&n>=0&&n<=48,soloLook=()=>{const n=read('bermuda-outfit');if(!isLook(n))return 0;const f=Math.floor(n/7),s=n%7;return(paidFor('f',f)?f*7:0)+(paidFor('s',s)?s:0)};
+/* this is what the save's own ship wears; only what is paid for counts */
+const soloLook=()=>{const n=read('bermuda-outfit');if(!isLook(n))return 0;const f=flagOf(n),s=stickerOf(n);return lookOf(paidFor('f',f)?f:0,paidFor('s',s)?s:0)};
 /* how ships are dressed when people play together, whichever save is open: the four colours, and what each seat wears. Until something is changed it is as in the save. With friends, this phone's own ship is the first */
 const crewLook=()=>{const t=read('bermuda-together')||{},own=read('bermuda-paints');return{paints:hues(t.paints)?t.paints:hues(own)?own:[0,1,2,3],wear:[0,1,2,3].map(p=>isLook(t.wear?.[p])?t.wear[p]:p?0:soloLook())}};
 /* which seat is this phone's own, and which one the shipyard is dressing */
@@ -43,7 +15,7 @@ const keepPaints=h=>together()?write('bermuda-together',{...crewLook(),paints:h}
 /* h with colour k moved to seat p, and the seat that had it given p's */
 const swapped=(h,p,k)=>{h=[...h];const q=h.indexOf(k);if(q>=0)h[q]=h[p];h[p]=k;return h};
 /* who wears what, by the colour of the ship. With friends the referee says, colours too; on one phone, every person at the table */
-function flags(){for(const k in WEAR)delete WEAR[k];if(net)(net.wear||[]).forEach((n,p)=>{if(n>0&&n<49)WEAR[TINT[p]]=n});else if(G){dye(together()?crewLook().paints:read('bermuda-paints'));G.seats.forEach((k,p)=>{const n=k==='you'?outfit(p):0;if(n)WEAR[TINT[p]]=n})}}
+function flags(){for(const k in WEAR)delete WEAR[k];if(net)(net.wear||[]).forEach((n,p)=>{if(n&&isLook(n))WEAR[TINT[p]]=n});else if(G){dye(together()?crewLook().paints:read('bermuda-paints'));G.seats.forEach((k,p)=>{const n=k==='you'?outfit(p):0;if(n)WEAR[TINT[p]]=n})}}
 
 /* ---------- the room ---------- */
 let yard=null;$('#charts').addEventListener('close',()=>{if(yard)shutYard()});const YSCENE=new T3.Scene();{/* the sun is part of the dock; this only softens the side that is in the shade */const l=new T3.DirectionalLight(0xfff0cf,.20);l.position.set(-2,4,8);YSCENE.add(l,new T3.HemisphereLight(0xdcecff,0xc9b684,.72))}
@@ -51,7 +23,7 @@ let yard=null;$('#charts').addEventListener('close',()=>{if(yard)shutYard()});co
 function tabs(on){const d=document.createElement('div');d.id='tabs';roomily(()=>{for(const [k,t] of [['map','Map'],['yard','Shipyard']]){const b=document.createElement('button'),lit=k===on,small=innerHeight<420,q=type(t,small?14:17,lit?PALE:INK),w=q.width+24,h=small?27:32,c=fine(w+2,h+3),g=c.getContext('2d');lie(g,strip(w,h,lit?'red':'plain'),0,0);g.drawImage(q,12,(h-3)/2-q.height/2);b.dataset.tab=k;b.setAttribute('aria-pressed',lit);b.setAttribute('aria-label',t);b.append(fit(c));d.append(b)}});return d}
 function tabTo(k){play('tap');if(k==='yard'){if(!yard)yardRoom()}else if(yard){shutYard();chartKey='';chartRoom()}}
 const shutYard=()=>{yard=null;chartKey=''};
-const worn=kind=>kind==='k'?-1:kind==='c'?net?.wish??HUE[mySeat()]:kind==='f'?Math.floor(outfit()/7):outfit()%7;
+const worn=kind=>kind==='k'?-1:kind==='c'?net?.wish??HUE[mySeat()]:kind==='f'?flagOf(outfit()):stickerOf(outfit());
 function yardRoom(){yard={p:berth0(),tab:'k',try:-1,yaw:-.500,up:.300,zoom:1,t:0,held:new Map(),still:CALM,dirty:true};drawYard();if(!$('#charts').open)$('#charts').showModal()}
 function drawYard(){roomily(()=>{const u=grain(),wide=innerWidth>innerHeight,big=ROOMY>1,W=Math.floor(Math.min(innerWidth-8-EDGE.l-EDGE.r,big?1000:9999)/u),H=Math.floor(Math.min(innerHeight-8-EDGE.t-EDGE.b,big?(wide?680:980):9999)/u),low=H<300,c=fine(W+2,H+3),g=c.getContext('2d'),box=document.createElement('div'),head=low?36:48,foot=low?36:46,Y=yard,kind=Y.tab,list=WARES[kind]||[];
   lie(g,panel(W,H),0,0);const mid=(q,x,y)=>g.drawImage(q,x-q.width/2,y-q.height/2),press=(x,y,w,h,label,data)=>{const b=document.createElement('button');Object.assign(b.dataset,data);b.setAttribute('aria-label',label);Object.assign(b.style,{left:(x+w/2)*u+'px',top:(y+h/2)*u+'px',width:w*u+'px',height:h*u+'px'});box.append(b);return b},key=(t,x,y,w,h,tone,data,label=t,most=low?13:15)=>{lie(g,strip(w,h,tone),x,y);{let z=most,ink=tone==='red'||tone==='blue'?PALE:INK,q=type(t,z,ink);while(q.width>w-6&&z>8)q=type(t,--z,ink);mid(q,x+w/2,y+(h-3)/2)};press(x,y,w,h,label,data)};
@@ -62,10 +34,10 @@ function drawYard(){roomily(()=>{const u=grain(),wide=innerWidth>innerHeight,big
   /* the shelves */
   const names=[['k','Ships'],['c','Colours'],['f','Flags'],['s','Stickers']],tw=Math.floor((shopW-9)/4);/* all four in one size */let sz=low?13:15;while(sz>8&&names.some(([,t])=>type(t,sz,INK).width>tw-6))sz--;names.forEach(([k,t],i)=>key(t,shopX+i*(tw+3),top,tw,26,k===kind?'blue':'plain',{shelf:k},t,sz));
   if(kind==='k')treeOf(g,shopX,top+32,shopW,low,press,mid);else{
-  const shown=list.map((_,i)=>i),cols=Math.ceil(shown.length/2),cell=Math.min(66,Math.floor(shopW/cols)),left=shopX+Math.floor((shopW-cell*cols)/2),ch=44,on=worn(kind);
+  const shown=list.map((_,i)=>i),cols=Math.ceil(shown.length/2),cell=Math.min(66,Math.floor(shopW/cols)),left=shopX+Math.floor((shopW-cell*cols)/2),ch=low?44:52,on=worn(kind);
   shown.forEach(i=>{const [name,cost]=list[i],/* a colour that a friend has is theirs */theirs=kind==='c'&&!!net&&on!==i&&net.taken(i),x=left+(i%cols)*cell,y=top+32+Math.floor(i/cols)*(ch+2),w=cell-3,own=owns(kind,i),q=fine(w+3,ch+4);choice(q.getContext('2d'),w,ch,on===i?RUST:Y.try===i?BLUE:'');g.globalAlpha=theirs?.320:1;g.drawImage(q,x,y);
     const cx=x+w/2,cy=y+(own?ch/2-1.500:16);if(kind==='c'){const r=Math.min(10,Math.floor(w/2)-4);g.fillStyle=INK;for(let j=-r-1;j<=r+1;j++){const h=Math.round(Math.sqrt((r+1)**2-j*j));g.fillRect(Math.round(cx)-h,Math.round(cy)+j,h*2,1)}g.fillStyle=PAINTS[i][1];for(let j=-r;j<=r;j++){const h=Math.round(Math.sqrt(r*r-j*j));g.fillRect(Math.round(cx)-h,Math.round(cy)+j,h*2,1)}g.fillStyle='#ffffff99';g.fillRect(Math.round(cx)-5,Math.round(cy)-5,3,2)}
-    else if(list[i][2])dab(g,list[i][2],Math.round(cx),Math.round(cy),kind==='f'&&w>=40?2:kind==='s'?2:1,kind==='f');else mid(type('None',12,INK),cx,cy);
+    else if(list[i][2])swatch(g,kind,i,cx,cy,Math.min((own?28:low?20:26)-(kind==='f'?2:0),kind==='f'?(w-10)*.680:w-6));else mid(type('None',12,INK),cx,cy);
     if(!own){const thin=w<40,t=type(''+cost,thin?11:13,INK),k=thin?.750:1,l=cx-(t.width+13*k)/2;g.drawImage(t,l,y+ch-12-t.height/2);pip(g,l+t.width+6.500*k,y+ch-12.500,k,true)}
     g.globalAlpha=1;press(x,y,w,ch,name+(theirs?', taken':own?on===i?', on your ship':'':`, ${cost} star${cost>1?'s':''}`),{ware:i}).disabled=theirs});
   /* what the chosen thing is, and the way to buy it */
@@ -88,8 +60,8 @@ function treeOf(g,x0,y0,w,low,press,mid){const sum=together()?Infinity:starSum()
   /* the words, on as many lines as they need */
   const t=TREE[yard.try],next=TREE[have],more=n=>`${n-sum} more star${n-sum>1?'s':''}`,say=t?[...yard.try<have?[]:[`${KIT[t.k]}: ${more(t.stars)} needed`],t.say]:[next?`${more(next.stars)} for the ${KIT[next.k].toLowerCase()}`:'Every ship is unlocked','Buy unlocked ships at a shipyard on the map.'],z0=low?11:12;let y=y0+2*ch+row+(low?9:12);
   for(const s of say){/* a little smaller, if that saves a second line */const z=[z0,z0-1,z0-2].find(q=>type(s,q,INK).width<=w)||z0;let row='';for(const word of s.split(' ')){const tryIt=row?row+' '+word:word;if(row&&type(tryIt,z,INK).width>w){mid(type(row,z,INK),x0+w/2,y);y+=z+1;row=word}else row=tryIt}mid(type(row,z,INK),x0+w/2,y);y+=z+2}}
-/* a small picture out of dots, with an ink edge */
-function dab(g,rows,x,y,k,solid){const w=rows[0].length,h=rows.length,X=x-Math.round(w*k/2),Y=y-Math.round(h*k/2);g.fillStyle=INK;rows.forEach((l,j)=>[...l].forEach((c,i)=>{if(c!=='.')g.fillRect(X+i*k-1,Y+j*k-1,k+2,k+2)}));rows.forEach((l,j)=>[...l].forEach((c,i)=>{if(c!=='.'){g.fillStyle=PIGMENT[c];g.fillRect(X+i*k,Y+j*k,k,k)}}))}
+/* a flag or a sticker for a button, this many dots high, cut as finely as the lettering */
+function swatch(g,kind,i,x,y,h){const [name,,art]=WARES[kind][i],k=h*FINE/(kind==='f'?34:38);let c;if(kind==='f')c=keepIn(PRINTS,['f'+name,k].join(),()=>{const q=sheet(Math.round(50*k),Math.round(34*k)),p=q.getContext('2d');p.fillStyle=INK;p.fillRect(0,0,q.width,q.height);p.translate(k,k);stencil(p,art,k);return q});else c=cutOut(name,32,32,art,k);const w=c.width/FINE;h=c.height/FINE;g.drawImage(c,x-w/2,y-h/2,w,h)}
 /* a finger or the mouse takes the camera round the ship, two fingers or the wheel bring it closer */
 const nearer=k=>{yard.zoom=clamp(yard.zoom*k,.750,2.600);yard.dirty=true};
 function handle(c){const gap=()=>{const [a,b]=[...yard.held.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])};
@@ -101,11 +73,11 @@ function handle(c){const gap=()=>{const [a,b]=[...yard.held.values()];return Mat
 const SILHOUETTES=new Map(),shaded=m=>{let q=SILHOUETTES.get(m);if(!q){SILHOUETTES.set(m,q=m.clone());q.onBeforeCompile=k=>{k.fragmentShader=k.fragmentShader.replace('#include <tonemapping_fragment>','gl_FragColor.rgb=vec3(.045,.065,.105)+vec3(.030,.036,.045)*step(.30,dot(gl_FragColor.rgb,vec3(.30,.59,.11)));\n#include <tonemapping_fragment>')};q.customProgramCacheKey=()=>'shaded'}return q};
 /* called every frame: draws the ship again whenever it has moved */
 function launchpad(dt){const Y=yard;if(!Y||!Y.cv||!$('#charts').open)return;if(!Y.still){Y.yaw+=dt*.220;Y.dirty=true}/* the lamp goes on swinging, but for that alone fewer pictures will do */Y.t+=dt;Y.wait=(Y.wait||0)-dt;if(Y.wait>0||!Y.dirty&&(CALM||Y.wait>-.030))return;Y.dirty=false;Y.wait=.028;
-  const pick=k=>Y.tab===k&&Y.try>=0?Y.try:worn(k),locked=!together()&&Y.tab==='k'&&Y.try>=0&&starSum()<TREE[Y.try].stars,tint=PAINTS[pick('c')][1],m=makeBoat(tint,0,Y.tab==='k'&&Y.try>=0?TREE[Y.try].k:'',pick('f')*7+pick('s'),1),W=Y.cv.width,H=Y.cv.height,span=Math.max(3.400,2.800*W/H)/Y.zoom,D=dock();m.position.set(.120,DOCKUP,0);/* the thick dark edge that the board needs looks clumsy this close */m.traverse(q=>{if(q.material?.side===T3.BackSide)q.visible=false;else if(locked&&q.isMesh)q.material=shaded(q.material)});gaze(Y.t,Y.yaw,Y.up);D.place.add(m);YSCENE.add(D.place,D.pool,D.far);
+  const pick=k=>Y.tab===k&&Y.try>=0?Y.try:worn(k),locked=!together()&&Y.tab==='k'&&Y.try>=0&&starSum()<TREE[Y.try].stars,tint=PAINTS[pick('c')][1],m=makeBoat(tint,0,Y.tab==='k'&&Y.try>=0?TREE[Y.try].k:'',lookOf(pick('f'),pick('s')),1),W=Y.cv.width,H=Y.cv.height,span=Math.max(3.400,2.800*W/H)/Y.zoom,D=dock();m.position.set(.120,DOCKUP,0);/* the thick dark edge that the board needs looks clumsy this close */m.traverse(q=>{if(q.material?.side===T3.BackSide)q.visible=false;else if(locked&&q.isMesh)q.material=shaded(q.material)});gaze(Y.t,Y.yaw,Y.up);D.place.add(m);YSCENE.add(D.place,D.pool,D.far);
   if(Y.rt&&(Y.rt.width!==W||Y.rt.height!==H)){Y.rt.dispose();Y.rt=null}Y.rt??=new T3.WebGLRenderTarget(W,H,{minFilter:T3.NearestFilter,magFilter:T3.NearestFilter});const im=develop(YSCENE,Y.rt,W,H,span,Y.up,GAZEY,FAINT);D.place.remove(m);Y.cv.getContext('2d').putImageData(im,0,0)}
 function shelf(k){yard.tab=k;yard.try=-1;yard.focus=`[data-shelf=${k}]`;play('tap');drawYard()}
 /* put on what is owned; anything else is only tried on, until it is bought */
 function ware(i){const k=yard.tab;yard.focus=`[data-ware="${i}"]`;if(k==='k'){yard.try=yard.try===i?-1:i;yard.dirty=true;play('tap')}else if(owns(k,i)){wearIt(k,i);play('seat',1)}else{yard.try=yard.try===i?-1:i;play('tap')}drawYard()}
-function wearIt(k,i){yard.try=-1;const p=mySeat();if(k==='c'){if(net){keepPaints(swapped(crewLook().paints,0,i));net.wish=i}else keepPaints(swapped(HUE,p,i))}else{const n=outfit();keepLook(p,k==='f'?i*7+n%7:Math.floor(n/7)*7+i)}if(net)net.dress();else seats()}
+function wearIt(k,i){yard.try=-1;const p=mySeat();if(k==='c'){if(net){keepPaints(swapped(crewLook().paints,0,i));net.wish=i}else keepPaints(swapped(HUE,p,i))}else{const n=outfit();keepLook(p,k==='f'?lookOf(i,stickerOf(n)):lookOf(flagOf(n),i))}if(net)net.dress();else seats()}
 function dressSeat(p){yard.p=p;yard.try=-1;yard.focus=`[data-berth="${p}"]`;play('seat',1);drawYard()}
 function buy(i){const k=yard.tab,cost=WARES[k][i][1];if(owns(k,i)||purse()<cost)return play('miss');write('bermuda-bought',[...bought(),k+i]);if(!owns(k,i))return play('miss');wearIt(k,i);yard.focus=`[data-ware="${i}"]`;play('chaching',cost);drawYard()}
