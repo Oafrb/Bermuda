@@ -261,6 +261,13 @@ test('the page loads every file of the solo game, and everything it asks for is 
   for (const name of [...asked, ...icons, ...inside, ...pictures, ...sheet]) assert.ok(fs.existsSync(path.join(__dirname, '..', name)), name);
 });
 /* On the page each file is a script of its own, so nothing that runs while it loads may call on a file further down */
+/* a saved game plays without a signal only if everything it needs is kept: what the page names, and the rest, which sw.js lists or finds by the stamp */
+test('the copy kept on a home screen has every file the game asks for', () => {
+  const sw = file('sw.js'), named = vm.runInNewContext(/named = (page => .*);/.exec(sw)[1])(file('index.html')), also = vm.runInNewContext(/ALSO = (\[.*\]);/.exec(sw)[1]), kept = new Set([...named, ...also].map(name => name.split('?')[0]));
+  for (const name of [...SOLO, 'js/maps.js', 'js/art.js', 'css/game.css', 'manifest.webmanifest', ...fs.readdirSync(path.join(__dirname, '..', 'js/lib')).filter(n => n !== 'peerjs.min.js').map(n => 'js/lib/' + n), ...fs.readdirSync(path.join(__dirname, '..', 'audio')).map(n => 'audio/' + n), ...fs.readdirSync(path.join(__dirname, '..', 'images')).map(n => 'images/' + n), ...fs.readdirSync(path.join(__dirname, '..', 'fonts')).filter(n => n.endsWith('.woff2')).map(n => 'fonts/' + n)]) assert.ok(kept.has(name), name);
+  for (const name of also) assert.ok(fs.existsSync(path.join(__dirname, '..', name)), name);
+  assert.ok(new RegExp(/STAMP='\(.*?\)'/.exec(sw)[0]).test(file('js/game/online.js')), 'the stamp of referee.js is where sw.js looks for it');
+});
 test('the files of the solo game load one after another on every map', () => {
   for (const map of MAPS) { const page = blank(map); for (const name of ['js/maps.js', ...SOLO]) vm.runInContext(file(name), page, { filename: name }); }
 });
