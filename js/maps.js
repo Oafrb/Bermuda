@@ -12,7 +12,7 @@
 (() => {
 'use strict';
 const MAPS = [
-{ id: 'bermuda', name: 'Bermuda', say: 'Where it all begins', goal: 20, fee: 5, storms: 1, buoy: [-7, 10.6],
+{ id: 'bermuda', name: 'Bermuda', say: 'Where it all begins', goal: 40, fee: 5, storms: 1, buoy: [-7, 10.6],
   ports: [[4.2, -9.1, 0, -1, 'oil', 5], [-3.9, 5.65, 0, 1, 'banana', 5], [5.2, -3.3, -1, 0, 'coffee', 5], [-2.7, -1.5, -1, 0, 'market'], [3.55, 2.9, 1, 0, 'yard']],
   cross: { J1: [-6.95, .65], J5: [1.3, .35], J3: [.1, 8.95], F: [.95, -6.5] },
   head: { P0: [1, 0], P1: [1, .12], P2: [0, -1], P3: [0, 1], P4: [0, 1], J1: [0, 1], J3: [0, -1], J5: [0, -1], F: [-1, 0] },
@@ -27,7 +27,7 @@ const MAPS = [
   bay: { x: -3.3, z: -10.6, rx: 4.4, rz: 3.15 }, pirates: 1,
   fleet: [['', 0], ['', 1], ['', 2]] },
 
-{ id: 'banana', name: 'Banana Paradise', say: 'Bananas, one shop, no storm', goal: 10, tier: 1, fee: 3, stride: 2.3, storms: 0, buoy: [-7, -12.4],
+{ id: 'banana', name: 'Banana Paradise', say: 'Bananas, one shop, no storm', goal: 30, tier: 1, fee: 3, stride: 2.3, storms: 0, buoy: [-7, -12.4],
   ports: [[1.9, -8.5, 0, -1, 'banana', 10], [-3.5, 4.5, -1, 0, 'banana', 10], [3.55, 5.7, 1, 0, 'banana', 10], [.1, -1.1, 1, 0, 'market'], [-3.5, -8.1, -1, 0, 'yard']],
   cross: { A: [7.2, -7.7], M: [4.5, -4.7], B: [-7.15, -2.4], J: [-.6, 10.5] },
   head: { P0: [1, 0], P1: [0, -1], P2: [0, 1], P3: [0, 1], P4: [0, -1], A: [0, 1], M: [0, 1], B: [0, -1], J: [-1, 0] },
@@ -37,7 +37,7 @@ const MAPS = [
     ['P2', 'J', [[7.1, 8.6], [5, 10.8], [2.2, 11.1]]], ['J', 'P1', [[-4.4, 10.5], [-6.9, 8.4]], { 2: 'c' }], ['P1', 'B', []], ['B', 'P4', []], ['P4', 'P0', [[-6.5, -11], [-3.6, -12.6]], { 2: 'c' }]],
   fleet: [['', 0], ['', 1], ['', 2]] },
 
-{ id: 'slick', name: 'Oil Slick Lagoon', say: 'Two oil docks, one way through the slick', goal: 65, tier: 1, both: 1, storms: 1, buoy: [6.9, 10.8],
+{ id: 'slick', name: 'Oil Slick Lagoon', say: 'Two oil docks, one way through the slick', goal: 80, tier: 1, both: 1, storms: 1, buoy: [6.9, 10.8],
   ports: [[0, 6.2, 0, 1, 'oil', 20, 4], [0, -8.1, 0, -1, 'oil', 20, 4], [2, -3, 0, 1, 'market', 0, 4], [-2.3, -3, 0, 1, 'yard']],
   cross: { R: [7, -.95], L: [-7, -.95] },
   head: { P0: [1, 0], P1: [1, 0], P2: [-1, 0], P3: [-1, 0], R: [-1, 0], L: [-1, 0] },
@@ -48,7 +48,7 @@ const MAPS = [
   slick: { x: 0, z: -1.6, rx: 5.6, rz: 3.2 },
   fleet: [['t', 0], ['t', 1]] },
 
-{ id: 'mayhem', name: 'One Boat Mayhem', say: 'One boat each. Two shipyards', goal: 50, tier: 2, storms: 1, buoy: [7.3, -12.7], fee: 5,
+{ id: 'mayhem', name: 'One Boat Mayhem', say: 'One boat each. Two shipyards', goal: 60, tier: 2, storms: 1, buoy: [7.3, -12.7], fee: 5,
   ports: [[3.4, -8.7, 1, 0, 'oil', 7], [3.55, 6.7, 1, 0, 'oil', 7], [3.2, -.7, 1, 0, 'coffee', 7], [-3.4, .4, -1, 0, 'market'], [-3.6, -7.9, -1, 0, 'yard'], [-3.2, 7.5, -1, 0, 'yard']],
   cross: { LF: [-7.2, -3.3], RM: [7.1, -4.3], RF: [7.1, 2.8], LM: [-7.2, 4] },
   head: { P0: [0, 1], P1: [0, 1], P2: [0, 1], P3: [0, -1], P4: [0, -1], P5: [0, -1], LF: [0, -1], RM: [0, 1], RF: [0, 1], LM: [0, -1] },
@@ -58,7 +58,7 @@ const MAPS = [
     ['P1', 'P5', [[7, 9.4], [4.8, 11.1], [0, 11.2], [-4.2, 11.1], [-6.5, 9.9]], { 3: 'c', 6: 's' }], ['P5', 'LM', []], ['LM', 'P3', []]],
   fleet: [['', 0]], spread: [0, 1, 0, 1] },
 
-{ id: 'volcano', name: 'Volcano Port', say: 'Glowing steps? Rocks are coming', goal: 25, stride: 2.4, tier: 2, fee: 5, storms: 1, buoy: [6.8, -12.2],
+{ id: 'volcano', name: 'Volcano Port', say: 'Glowing steps? Rocks are coming', goal: 40, stride: 2.4, tier: 2, fee: 5, storms: 1, buoy: [6.8, -12.2],
   ports: [[-3.7, -8.3, 0, -1, 'oil', 5], [2.4, -1.3, 0, -1, 'market'], [-3.5, -.8, -1, 0, 'coffee', 5], [-3.3, 6.2, 0, 1, 'market'], [3.7, 6.5, 0, 1, 'banana', 5], [3.8, -8.0, 0, -1, 'yard']],
   cross: { T: [.1, -12.25], RM: [7.3, -3.6], RF: [7.2, 1.4], LM: [-7.3, 2.9] },
   head: { P0: [1, 0], P1: [1, 0], P2: [0, -1], P3: [-1, 0], P4: [-1, 0], P5: [1, 0], T: [1, 0], RM: [0, 1], RF: [0, 1], LM: [0, -1] },
@@ -69,7 +69,7 @@ const MAPS = [
   volcano: { x: 2.4, z: 1.6, r: 2.4, port: 1 },
   fleet: [['', 0], ['', 2], ['', 4]] },
 
-{ id: 'triple', name: 'Triple Storm Trouble', say: 'The monsoon never ends', goal: 25, tier: 2, fee: 5, storms: 3, buoy: [-3.4, -10.9],
+{ id: 'triple', name: 'Triple Storm Trouble', say: 'The monsoon never ends', goal: 40, tier: 2, fee: 5, storms: 3, buoy: [-3.4, -10.9],
   ports: [[3.4, -8.4, 1, 0, 'oil', 5], [-3.6, -7.8, -1, 0, 'market'], [.1, -.2, 0, 1, 'banana', 5], [-3.4, 7.4, -1, 0, 'coffee', 5], [3.6, 7, 1, 0, 'market'], [.1, 7.2, 0, 1, 'yard']],
   cross: { RF: [7.2, 2.9], RM: [7.2, -3.3], LF: [-7.2, -2.7], LM: [-7.2, 3.5] },
   head: { P0: [0, -1], P1: [0, 1], P2: [-1, 0], P3: [0, 1], P4: [0, -1], P5: [1, 0], RF: [0, -1], RM: [0, -1], LF: [0, 1], LM: [0, 1] },
@@ -79,7 +79,7 @@ const MAPS = [
     ['P3', 'P5', [[-7, 9.9], [-4.6, 11.1]], { 3: 's' }], ['P5', 'P4', [[4.6, 11.1], [7.1, 9.7]], { 2: 'c' }], ['P4', 'RF', []]],
   fleet: [['', 0], ['', 3]] },
 
-{ id: 'pirates', name: 'Super Pirate Channel', say: 'Four pirate ships on patrol', goal: 20, tier: 3, fee: 5, storms: 0, buoy: [-5, -11.6],
+{ id: 'pirates', name: 'Super Pirate Channel', say: 'Four pirate ships on patrol', goal: 40, tier: 3, fee: 5, storms: 0, buoy: [-5, -11.6],
   ports: [[-3.6, -9.5, -1, 0, 'oil', 5], [-3.5, -3.5, -1, 0, 'market'], [-3.6, 2.6, -1, 0, 'banana', 5], [-3.5, 8, -1, 0, 'yard'], [3.55, -8.8, 1, 0, 'market'], [3.5, -2, 1, 0, 'oil', 5], [3.6, 6.4, 1, 0, 'coffee', 5]],
   cross: { TM: [0, -12.5], C1: [-.05, -.9], C2: [.05, 2.3], B: [0, 9.9], LM: [-7.2, -.5], RM: [7.2, 1.9] },
   head: { P0: [0, -1], P1: [0, -1], P2: [0, -1], P3: [0, -1], P4: [0, -1], P5: [0, -1], P6: [0, -1], TM: [0, 1], C1: [0, 1], C2: [0, 1], B: [0, 1], LM: [0, -1], RM: [0, -1] },
@@ -90,7 +90,7 @@ const MAPS = [
   pirates: 4, round: 'TM C1 C2 B P3 P2 LM P1 P0 TM C1 C2 B P6 RM P5 P4 TM C1 LM P1 P0 TM C1 C2 RM P5 P4 TM',
   fleet: [['', 5], ['', 0], ['', 2]] },
 
-{ id: 'night', stride: 2.4, name: 'Midnight Sugar Run', say: 'Stay out of the police spotlights', goal: 150, tier: 4, storms: 1, buoy: [-7, 11], night: 1, police: 3, beat: 1, fill: 1, fee: 10, boat: 10,
+{ id: 'night', stride: 2.4, name: 'Midnight Sugar Run', say: 'Stay out of the police spotlights', goal: 220, tier: 4, storms: 1, buoy: [-7, 11], night: 1, police: 3, beat: 1, fill: 1, fee: 10, boat: 10,
   ports: [[-3.6, 6.4, 1, 0, 'sugar', 40, 4], [3.5, -8.8, 1, 0, 'market'], [-3.6, -8.6, -1, 0, 'sugar', 40, 4], [-3.4, -.4, -1, 0, 'market'], [3.5, 3.6, 1, 0, 'yard', 0, 4]],
   cross: { B: [0, 10.9], C1: [0, -2.4], C2: [.05, -5.3], T: [0, -12.6], LM: [-7.2, -4.5], RM: [7.2, -3.8] },
   head: { P0: [0, -1], P1: [0, 1], P2: [0, 1], P3: [0, 1], P4: [0, 1], B: [0, -1], C1: [0, -1], C2: [0, -1], T: [0, -1], LM: [0, 1], RM: [0, 1] },
@@ -100,7 +100,7 @@ const MAPS = [
     ['P3', 'B', [[-7.45, 3.6], [-7.3, 7.6], [-3.8, 11.2]], { 3: 's' }, { in: [.75, -.66] }], ['P4', 'B', [[7.4, 7.6], [6.7, 9.9], [3.6, 11.3]], {}, { in: [-.75, -.66] }]],
   fleet: [['', 0], ['', 2]] },
 
-{ id: 'shark', name: 'Shark Shore', say: 'Two great whites. Watch for the fins', goal: 15, tier: 4, storms: 1, buoy: [0, 7.6], shark: 2, fee: 5,
+{ id: 'shark', name: 'Shark Shore', say: 'Two great whites. Watch for the fins', goal: 40, tier: 4, storms: 1, buoy: [0, 7.6], shark: 2, fee: 5,
   ports: [[-3.5, -8.6, -1, 0, 'coffee', 25, 4], [3.5, 6.6, 1, 0, 'coffee', 25, 4], [3.5, -8.6, 1, 0, 'market'], [-3.5, 6.6, -1, 0, 'market'], [.1, -.7, 0, -1, 'yard']],
   cross: { RF: [7.2, -4], RM: [7.2, 2.2], LF: [-7.2, 1.9], LM: [-7.2, -3.6] },
   head: { P0: [0, -1], P1: [0, 1], P2: [0, 1], P3: [0, -1], P4: [-1, 0], RF: [0, 1], RM: [0, 1], LF: [0, -1], LM: [0, -1] },
