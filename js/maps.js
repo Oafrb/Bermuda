@@ -48,7 +48,7 @@ const MAPS = [
   slick: { x: 0, z: -1.6, rx: 5.6, rz: 3.2 },
   fleet: [['t', 0], ['t', 1]] },
 
-{ id: 'mayhem', name: 'One Boat Mayhem', say: 'One boat each. Two shipyards', goal: 40, tier: 2, storms: 1, buoy: [7.3, -12.7], fee: 5, both: 1,
+{ id: 'mayhem', name: 'One Boat Mayhem', say: 'One boat each. Two shipyards', goal: 40, tier: 2, storms: 1, buoy: [7.3, -12.7], fee: 5,
   ports: [[3.4, -8.7, 1, 0, 'oil', 7], [3.55, 6.7, 1, 0, 'oil', 7], [3.2, -.7, 1, 0, 'coffee', 7], [-3.4, .4, -1, 0, 'market'], [-3.6, -7.9, -1, 0, 'yard'], [-3.2, 7.5, -1, 0, 'yard']],
   cross: { LF: [-7.2, -3.3], RM: [7.1, -4.3], RF: [7.1, 2.8], LM: [-7.2, 4] },
   head: { P0: [0, 1], P1: [0, 1], P2: [0, 1], P3: [0, -1], P4: [0, -1], P5: [0, -1], LF: [0, -1], RM: [0, 1], RF: [0, 1], LM: [0, -1] },
