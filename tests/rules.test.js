@@ -158,6 +158,11 @@ test('stars unlock the ships one after another, bots know what the map says, and
   assert.deepEqual([...page.referee("jobs({p:0},{seats:['human','bot']})")], [0, 1, 4, 5]); assert.deepEqual([...page.referee("jobs({p:1},{seats:['human','bot']})")], [0, 1]);
   assert.deepEqual([...MAPS.map(m => open(m).CHART.tier || 0)], [0, 1, 1, 2, 2, 2, 3, 4, 4, 0], 'no fewer from one map to the next');
 });
+test('the ship chosen in the shipyard stays there while it is painted and dressed', () => {
+  const page = open('bermuda'), see = code => JSON.parse(page.inside(`JSON.stringify(${code})`)); page.inside('drawYard=()=>{};G=fresh();yardRoom();ware(1)'); assert.deepEqual(see('[docked,yard.try]'), [1, 1]);
+  for (const k of ['c', 'f', 's']) { page.inside(`shelf('${k}');ware(2)`); assert.equal(page.inside('docked'), 1, k); } page.inside("shelf('k')"); assert.equal(page.inside('yard.try'), 1);
+  page.inside('shutYard();yardRoom()'); assert.equal(page.inside('yard.try'), 1, 'and when it is opened again'); page.inside('ware(1)'); assert.deepEqual(see('[docked,yard.try]'), [-1, -1], 'a second tap puts the plain ship back');
+});
 test('a win says which ships it has unlocked', async () => {
   const page = open('bermuda'), store = { 'bermuda-stars': '{"banana":1}', 'bermuda-won': '["banana"]' }; page.inside(STEADY.replace(/;win=async.*?ended=true}/, ''));
   Object.assign(page.localStorage, { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } });
