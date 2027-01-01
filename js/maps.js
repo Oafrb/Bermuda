@@ -7,13 +7,14 @@
    volcano: where it stands, or with a port, how far it is behind that port, which is built onto it.
    tier: how many ships of the shipyard's tree the bots can buy there, more on the later maps.
    stride: how far apart the steps are, if not 2.
+   fill: a ship loads two at one call instead of one.
    turns: how many each player has, if not 50. lesson: the tutorial.
-   On a night chart: police is how many patrol boats there are and beat how many steps each sails a round; with fill a ship fills up at one call; boat is the price of a new ship at a yard, and fee the price of an upgrade. */
+   On a night chart: police is how many patrol boats there are and beat how many steps each sails a round; boat is the price of a new ship at a yard, and fee the price of an upgrade. */
 (() => {
 'use strict';
 const MAPS = [
 { id: 'bermuda', name: 'Bermuda', say: 'Where it all begins', goal: 40, fee: 5, storms: 1, buoy: [-7, 10.6],
-  ports: [[4.2, -9.1, 0, -1, 'oil', 5], [-3.9, 5.65, 0, 1, 'banana', 5], [5.2, -3.3, -1, 0, 'coffee', 5], [-2.7, -1.5, -1, 0, 'market'], [3.55, 2.9, 1, 0, 'yard']],
+  ports: [[4.2, -9.1, 0, -1, 'oil', 15], [-3.9, 5.65, 0, 1, 'banana', 15], [5.2, -3.3, -1, 0, 'oil', 15], [-2.7, -1.5, -1, 0, 'market'], [3.55, 2.9, 1, 0, 'yard']],
   cross: { J1: [-6.95, .65], J5: [1.3, .35], J3: [.1, 8.95], F: [.95, -6.5] },
   head: { P0: [1, 0], P1: [1, .12], P2: [0, -1], P3: [0, 1], P4: [0, 1], J1: [0, 1], J3: [0, -1], J5: [0, -1], F: [-1, 0] },
   fork: { J1: [0, 1], J5: [1, -1], F: [-1, 0] },
@@ -28,7 +29,7 @@ const MAPS = [
   fleet: [['', 0], ['', 1], ['', 2]] },
 
 { id: 'banana', name: 'Banana Paradise', say: 'Bananas, one shop, no storm', goal: 30, tier: 1, fee: 3, stride: 2.3, storms: 0, buoy: [-7, -12.4],
-  ports: [[1.9, -8.5, 0, -1, 'banana', 10], [-3.5, 4.5, -1, 0, 'banana', 10], [3.55, 5.7, 1, 0, 'banana', 10], [.1, -1.1, 1, 0, 'market'], [-3.5, -8.1, -1, 0, 'yard']],
+  ports: [[1.9, -8.5, 0, -1, 'banana', 15], [-3.5, 4.5, -1, 0, 'oil', 15], [3.55, 5.7, 1, 0, 'banana', 15], [.1, -1.1, 1, 0, 'market'], [-3.5, -8.1, -1, 0, 'yard']],
   cross: { A: [7.2, -7.7], M: [4.5, -4.7], B: [-7.15, -2.4], J: [-.6, 10.5] },
   head: { P0: [1, 0], P1: [0, -1], P2: [0, 1], P3: [0, 1], P4: [0, -1], A: [0, 1], M: [0, 1], B: [0, -1], J: [-1, 0] },
   fork: { A: [-1, 1], B: [1, -1] },
@@ -58,8 +59,8 @@ const MAPS = [
     ['P1', 'P5', [[7, 9.4], [4.8, 11.1], [0, 11.2], [-4.2, 11.1], [-6.5, 9.9]], { 3: 'c', 6: 's' }], ['P5', 'LM', []], ['LM', 'P3', []]],
   fleet: [['', 0]], spread: [0, 1, 0, 1] },
 
-{ id: 'volcano', name: 'Volcano Port', say: 'Glowing steps? Rocks are coming', goal: 40, stride: 2.4, tier: 2, fee: 5, storms: 1, buoy: [6.8, -12.2],
-  ports: [[-3.7, -8.3, 0, -1, 'oil', 5], [2.4, -1.3, 0, -1, 'market'], [-3.5, -.8, -1, 0, 'coffee', 5], [-3.3, 6.2, 0, 1, 'market'], [3.7, 6.5, 0, 1, 'banana', 5], [3.8, -8.0, 0, -1, 'yard']],
+{ id: 'volcano', name: 'Volcano Port', say: 'Glowing steps? Rocks are coming', goal: 40, stride: 2.4, tier: 2, fee: 5, fill: 1, storms: 1, buoy: [6.8, -12.2],
+  ports: [[-3.7, -8.3, 0, -1, 'oil', 15], [2.4, -1.3, 0, -1, 'market'], [-3.5, -.8, -1, 0, 'coffee', 15], [-3.3, 6.2, 0, 1, 'market'], [3.7, 6.5, 0, 1, 'banana', 15], [3.8, -8.0, 0, -1, 'yard']],
   cross: { T: [.1, -12.25], RM: [7.3, -3.6], RF: [7.2, 1.4], LM: [-7.3, 2.9] },
   head: { P0: [1, 0], P1: [1, 0], P2: [0, -1], P3: [-1, 0], P4: [-1, 0], P5: [1, 0], T: [1, 0], RM: [0, 1], RF: [0, 1], LM: [0, -1] },
   fork: { T: [1, 1], RF: [-1, 1] },
@@ -69,8 +70,8 @@ const MAPS = [
   volcano: { x: 2.4, z: 1.6, r: 2.4, port: 1 },
   fleet: [['', 0], ['', 2], ['', 4]] },
 
-{ id: 'triple', name: 'Triple Storm Trouble', say: 'The monsoon never ends', goal: 40, tier: 2, fee: 5, storms: 3, buoy: [-3.4, -10.9],
-  ports: [[3.4, -8.4, 1, 0, 'oil', 5], [-3.6, -7.8, -1, 0, 'market'], [.1, -.2, 0, 1, 'banana', 5], [-3.4, 7.4, -1, 0, 'coffee', 5], [3.6, 7, 1, 0, 'market'], [.1, 7.2, 0, 1, 'yard']],
+{ id: 'triple', name: 'Triple Storm Trouble', say: 'The monsoon never ends', goal: 40, tier: 2, fee: 5, fill: 1, storms: 3, buoy: [-3.4, -10.9],
+  ports: [[3.4, -8.4, 1, 0, 'oil', 15], [-3.6, -7.8, -1, 0, 'market'], [.1, -.2, 0, 1, 'banana', 15], [-3.4, 7.4, -1, 0, 'coffee', 15], [3.6, 7, 1, 0, 'market'], [.1, 7.2, 0, 1, 'yard']],
   cross: { RF: [7.2, 2.9], RM: [7.2, -3.3], LF: [-7.2, -2.7], LM: [-7.2, 3.5] },
   head: { P0: [0, -1], P1: [0, 1], P2: [-1, 0], P3: [0, 1], P4: [0, -1], P5: [1, 0], RF: [0, -1], RM: [0, -1], LF: [0, 1], LM: [0, 1] },
   fork: { RF: [-1, -1], LF: [1, 1] },
@@ -80,7 +81,7 @@ const MAPS = [
   fleet: [['', 0], ['', 3]] },
 
 { id: 'pirates', name: 'Super Pirate Channel', say: 'Four pirate ships on patrol', goal: 40, tier: 3, fee: 5, storms: 0, buoy: [-5, -11.6],
-  ports: [[-3.6, -9.5, -1, 0, 'oil', 5], [-3.5, -3.5, -1, 0, 'market'], [-3.6, 2.6, -1, 0, 'banana', 5], [-3.5, 8, -1, 0, 'yard'], [3.55, -8.8, 1, 0, 'market'], [3.5, -2, 1, 0, 'oil', 5], [3.6, 6.4, 1, 0, 'coffee', 5]],
+  ports: [[-3.6, -9.5, -1, 0, 'oil', 15], [-3.5, -3.5, -1, 0, 'market'], [-3.6, 2.6, -1, 0, 'oil', 15], [-3.5, 8, -1, 0, 'yard'], [3.55, -8.8, 1, 0, 'market'], [3.5, -2, 1, 0, 'oil', 15], [3.6, 6.4, 1, 0, 'oil', 15]],
   cross: { TM: [0, -12.5], C1: [-.05, -.9], C2: [.05, 2.3], B: [0, 9.9], LM: [-7.2, -.5], RM: [7.2, 1.9] },
   head: { P0: [0, -1], P1: [0, -1], P2: [0, -1], P3: [0, -1], P4: [0, -1], P5: [0, -1], P6: [0, -1], TM: [0, 1], C1: [0, 1], C2: [0, 1], B: [0, 1], LM: [0, -1], RM: [0, -1] },
   fork: { C1: [-1, 1], C2: [1, 1], B: [0, 1] },
@@ -101,7 +102,7 @@ const MAPS = [
   fleet: [['', 0], ['', 2]] },
 
 { id: 'shark', name: 'Shark Shore', say: 'Two great whites. Watch for the fins', goal: 40, tier: 4, storms: 1, buoy: [0, 7.6], shark: 2, fee: 5,
-  ports: [[-3.5, -8.6, -1, 0, 'coffee', 25, 4], [3.5, 6.6, 1, 0, 'coffee', 25, 4], [3.5, -8.6, 1, 0, 'market'], [-3.5, 6.6, -1, 0, 'market'], [.1, -.7, 0, -1, 'yard']],
+  ports: [[-3.5, -8.6, -1, 0, 'oil', 25, 4], [3.5, 6.6, 1, 0, 'coffee', 25, 4], [3.5, -8.6, 1, 0, 'market'], [-3.5, 6.6, -1, 0, 'market'], [.1, -.7, 0, -1, 'yard']],
   cross: { RF: [7.2, -4], RM: [7.2, 2.2], LF: [-7.2, 1.9], LM: [-7.2, -3.6] },
   head: { P0: [0, -1], P1: [0, 1], P2: [0, 1], P3: [0, -1], P4: [-1, 0], RF: [0, 1], RM: [0, 1], LF: [0, -1], LM: [0, -1] },
   fork: { RF: [-1, 1], LF: [1, -1] },
