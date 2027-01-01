@@ -40,7 +40,7 @@ function finale1(p,{fresh,got=0,news,opens=[]}={}){let ROW=53,low=false,last=[0,
   (async()=>{const beat=Math.min(330,Math.max(110,4200/Math.max(1,most)));await rest(600);
     for(let n=1;n<=most&&!hurry;n++){if(!live())return;paint(n,0,9,3);play('pop',Math.min(9,n-1));play('clink');await rest(beat*.4);if(!live())return;paint(n,0,9);await rest(beat*.6)}
     /* cards, fines, pirates and ships bought make up the rest */
-    if(!live())return;if(!hurry&&crew.some(q=>G.sold[q].reduce((t,s)=>t+s[1],0)!==G.cash[q])){title('Less costs, plus cards');await rest(700);if(!live())return;paint(most,1,9);play('fee');await rest(900)}
+    if(!live())return;if(!hurry&&crew.some(q=>G.sold[q].reduce((t,s)=>t+s[1],0)!==G.cash[q])){await rest(700);if(!live())return;paint(most,1,9);play('fee');await rest(900)}
     for(let n=crew.length;n>=1&&!hurry;n--){if(!live())return;if(!crew.some(q=>place(q)===n))continue;paint(most,1,n);play('seat',n===1?0:1);await rest(n===2?700:480)}
     if(live())after()})()}
 /* the coins: thrown up from behind the card in three handfuls, turning as they go; some bounce off the top of it */
