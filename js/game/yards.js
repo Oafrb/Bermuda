@@ -43,13 +43,18 @@ function yardPose(y,t){const [z,x,h]=cranePose(t),pull=(cranePose(Math.max(0,t-.
     if(host===y.o){p.position.set(from[0],.036,from[1]);p.scale.setScalar(Math.max(.001,ease(clamp((t-.100*i)/.400,0,1))))}else if(host===y.sling)p.position.set(0,-down-tall,0);else p.position.set(to[0],to[1],0)})}
 /* a yard standing still, for the picture on its card: the wheelhouse is on its way */
 function works(){const y=yardSet(0xffffff);yardPose(y,ROUND2.lift[1]+1.100);return y.o}
-/* a green arrow pointing up, in chunky pixels, for the board and for a ship just finished */
-const RAISE=['...k...','..kkk..','.kkkkk.','kkkkkkk','..kkk..','..kkk..','..kkk..','..kkk..'],GREENUP='#7be04a';
-const yardSign=()=>{const W=1.420,H=.940,c=document.createElement('canvas');c.width=W*50;c.height=H*50;const g=c.getContext('2d');for(let i=0;i<4;i++){g.fillStyle=['#b77f48','#a9713b','#c08a52','#ad7741'][i];g.fillRect(0,i*H*12.500,c.width,H*12.500);g.fillStyle='#5a3413';g.fillRect(0,i*H*12.500-1,c.width,2)}
-  g.fillStyle='#3a2210';for(const x of [4,c.width-7])for(let i=0;i<4;i++)g.fillRect(x,i*H*12.500+4,3,3);
-  const draw=(rows,u,x0,f)=>{for(const [a,q] of [[2,'#24150c'],[0,f]]){g.fillStyle=q;rows.forEach((l,y)=>[...l].forEach((p,x)=>{if(p==='k')g.fillRect(Math.round(x0+(x-l.length/2)*u)-a,Math.round(c.height/2+(y-rows.length/2)*u)-a,u+a*2,u+a*2)}))}};draw(HAMMER,3,c.width*.265,'#ffffff');draw(RAISE,4,c.width*.735,GREENUP);
-  const t=new T3.CanvasTexture(c);t.magFilter=T3.NearestFilter;const wood=lam(0x7a4c25),o=new T3.Group(),lean=new T3.Group(),b=lined(new T3.BoxGeometry(W,H,.070),[wood,wood,wood,wood,new T3.MeshLambertMaterial({map:t}),wood],1+.120/W,1+.120/H,1.500);lean.add(b);lean.rotation.x=-1.020;lean.position.y=.620;o.add(lean);
-  for(const x of [-W*.360,W*.360]){const q=lined(new T3.CylinderGeometry(.045,.050,.620,6),wood,1.700,1.050,1.700);q.position.set(x,.300,-.120);o.add(q)}return o};
+/* the board on the island: a ship and a green arrow, cut out of wood and painted, on planks in a yellow frame. It is drawn on a slope that leans back to face the camera: x to the right, y up, z towards whoever looks */
+const signFace=()=>{const o=new T3.Group(),poly=pts=>{const s=new T3.Shape();pts.forEach(([x,y],i)=>s[i?'lineTo':'moveTo'](x,y));s.closePath();return s},
+    /* a flat piece with a navy edge of the same width all the way round */
+    cut=(pts,c,x,y,z,d,e=.045)=>{const s=poly(pts),put=q=>{q.position.set(x,y,z);o.add(q)};put(mesh(new T3.ExtrudeGeometry(s,{depth:d,bevelEnabled:false}),lam(c)));if(e)put(new T3.Mesh(new T3.ExtrudeGeometry(s,{depth:d*.550,bevelEnabled:true,bevelThickness:.004,bevelSize:e,bevelSegments:1}),new T3.MeshBasicMaterial({color:NAVY})))},
+    box=(w,h,c,x,y,z,d,e)=>cut([[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]],c,x,y,z,d,e);
+  for(const x of [-.500,.500])box(.110,.500,0x7a4c25,x,-.700,-.060,.060);
+  /* planks with a dark gap between them, and a little grain */
+  box(1.500,1.020,0x5a3413,0,0,0,.060);[0xb77f48,0xad7741,0xc08a52,0xa9713b].forEach((c,i)=>{const y=-.383+i*.255;box(1.500,.225,c,0,y,.055,.015,0);for(let k=0;k<4;k++)box(.160+.050*(k%3),.020,shade(c,.820),-.520+k*.340+.060*(i%2),y+[-.060,.040,-.020,.070][(k+i)%4],.066,.006,0)});
+  for(const y of [-.490,.490])box(1.600,.100,0xffc21f,0,y,.030,.060,.040);for(const x of [-.750,.750])box(.100,1.080,0xffc21f,x,0,.032,.060,.040);
+  const k=.920,at=(x,y)=>[-.240+x*k,-.060+y*k];box(.138,.184,0xffc21f,...at(-.120,.300),.075,.040);box(.331,.184,0xfff0cf,...at(-.070,.130),.075,.050);cut([[-.405,.028],[.478,.028],[.313,-.202],[-.313,-.202]],0xd8412f,-.240,-.060,.085,.060);for(const x of [-.150,.010])box(.064,.064,0x24506e,...at(x,.130),.127,.010,0);
+  cut([[0,.344],[.292,.034],[.120,.034],[.120,-.327],[-.120,-.327],[-.120,.034],[-.292,.034]],0x63d832,.440,0,.085,.060);return o},
+  yardSign=()=>mould('yardsign',()=>{const o=new T3.Group(),f=signFace();f.rotation.x=-1.020;f.position.set(0,.680,-.130);o.add(f);return o});
 /* the arrow in the round */
 const raised=()=>{const o=new T3.Group(),u=.085,s=new T3.Shape();[[0,8],[3.500,4.500],[1.500,4.500],[1.500,0],[-1.500,0],[-1.500,4.500],[-3.500,4.500]].forEach(([x,y],i)=>s[i?'lineTo':'moveTo'](x*u,(y-4)*u));const g=new T3.ExtrudeGeometry(s,{depth:.140,bevelEnabled:false});g.translate(0,0,-.070);const a=lined(g,lam(0x63cf34,{emissive:0x1c5a10}),1.220,1.170,1.600);a.rotation.x=-.700;o.add(a);o.visible=false;return o};
 for(const P of PORTS.filter(P=>P.kind==='yard')){const y=yardSet(PAINTS[0][1]),[x,z]=P.spot(.840,0),[sx,sz]=P.spot(-.330,-.250),sign=yardSign(),up=raised(),k=Math.min(1,(P.n*P.gap/2+.085)/1.715);y.o.position.set(x,DECK,z);y.o.rotation.y=P.turn;y.o.scale.setScalar(k);sign.position.set(sx,.080,sz);
