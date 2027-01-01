@@ -1,14 +1,14 @@
 /* weld a group into as few meshes as it can be drawn with. Plain colours go into the vertices, so parts that differ only in colour become one;
    turned and tiled copies of a texture are worked into the uv marks, so they share a single picture. What is left hangs straight off the group */
-let serial=0;function bake(root){root.updateMatrixWorld(true);const inv=root.matrixWorld.clone().invert(),sets=new Map(),v=new T3.Vector2();
+let serial=0;/* finish is the paint of a ship that is more than a plain colour: how much of it each corner has goes into the marks named coat, for glaze() in ships.js */function bake(root,finish){const coats=finish?new Map(COATS.map(k=>[shade(finish,k),k])):0;root.updateMatrixWorld(true);const inv=root.matrixWorld.clone().invert(),sets=new Map(),v=new T3.Vector2();
   root.traverse(o=>{if(!o.isMesh||o.isInstancedMesh)return;const g=(o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()).applyMatrix4(new T3.Matrix4().multiplyMatrices(inv,o.matrixWorld)),P=g.attributes.position,Q=g.attributes.normal,U=g.attributes.uv,parts=Array.isArray(o.material)?g.groups.map(q=>[o.material[q.materialIndex],q.start,q.count]):[[o.material,0,P.count]];
     for(const [m,at,n] of parts){const t=m.map,plain=t&&t.repeat.x===1&&t.repeat.y===1&&!t.rotation,pic=t?plain?t.uuid:(t.image.serial||=++serial):'',key=[m.type,m.side,m.transparent,m.opacity,m.emissive?m.emissive.getHex():'',pic,o.castShadow,o.receiveShadow].join();
-      let k=sets.get(key);if(!k)sets.set(key,k={m,o,plain,p:[],n:[],c:[],u:[]});if(t)t.updateMatrix();
-      for(let i=at;i<at+n;i++){k.p.push(P.getX(i),P.getY(i),P.getZ(i));k.n.push(Q.getX(i),Q.getY(i),Q.getZ(i));k.c.push(m.color.r,m.color.g,m.color.b);if(t){v.set(U.getX(i),U.getY(i)).applyMatrix3(t.matrix);k.u.push(v.x,v.y)}}}g.dispose()});
-  root.children.length=0;for(const k of sets.values()){const g=new T3.BufferGeometry(),put=(n,a,w)=>g.setAttribute(n,new T3.Float32BufferAttribute(a,w));put('position',k.p,3);put('normal',k.n,3);put('color',k.c,3);if(k.u.length)put('uv',k.u,2);
-    const m=k.m.clone();m.color.set(0xffffff);m.vertexColors=true;if(k.m.map&&!k.plain){const t=k.m.map.clone();t.repeat.set(1,1);t.rotation=0;t.needsUpdate=true;m.map=t}const o=new T3.Mesh(g,m);o.castShadow=k.o.castShadow;o.receiveShadow=k.o.receiveShadow;root.add(o)}return root}
+      let k=sets.get(key);if(!k)sets.set(key,k={m,o,plain,p:[],n:[],c:[],u:[],a:[],worn:false});if(t)t.updateMatrix();const coat=coats&&!t&&m.isMeshLambertMaterial&&coats.get(m.color.getHex())||0;if(coat)k.worn=true;
+      for(let i=at;i<at+n;i++){k.p.push(P.getX(i),P.getY(i),P.getZ(i));k.n.push(Q.getX(i),Q.getY(i),Q.getZ(i));k.c.push(m.color.r,m.color.g,m.color.b);k.a.push(coat);if(t){v.set(U.getX(i),U.getY(i)).applyMatrix3(t.matrix);k.u.push(v.x,v.y)}}}g.dispose()});
+  root.children.length=0;for(const k of sets.values()){const g=new T3.BufferGeometry(),put=(n,a,w)=>g.setAttribute(n,new T3.Float32BufferAttribute(a,w));put('position',k.p,3);put('normal',k.n,3);put('color',k.c,3);if(k.u.length)put('uv',k.u,2);if(k.worn)put('coat',k.a,1);
+    const m=k.m.clone();m.color.set(0xffffff);m.vertexColors=true;if(k.worn)glaze(m,finish);if(k.m.map&&!k.plain){const t=k.m.map.clone();t.repeat.set(1,1);t.rotation=0;t.needsUpdate=true;m.map=t}const o=new T3.Mesh(g,m);o.castShadow=k.o.castShadow;o.receiveShadow=k.o.receiveShadow;root.add(o)}return root}
 /* make a model once, then hand out copies that share its shapes and colours */
-const moulds=new Map(),mould=(key,make)=>{if(!moulds.has(key))moulds.set(key,bake(make()));return moulds.get(key).clone()};
+const moulds=new Map(),mould=(key,make,finish)=>{if(!moulds.has(key))moulds.set(key,bake(make(),finish));return moulds.get(key).clone()};
 
 /* small helpers: place shapes and weld them into one */
 const mat=(x,y,z,rx=0,ry=0,rz=0,k=1)=>new T3.Matrix4().compose(V(x,y,z),new T3.Quaternion().setFromEuler(new T3.Euler(rx,ry,rz)),V(k,k,k));

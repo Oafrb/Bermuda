@@ -155,7 +155,7 @@ test('a win says which ships it has unlocked', async () => {
 test('people who play together have everything, and leave the save as it was', async () => {
   const page = open('bermuda'), store = { 'bermuda-paints': '[4,1,2,3]' }, see = code => JSON.parse(page.inside(`JSON.stringify(${code})`)); page.inside(STEADY.replace(/;win=async.*?ended=true}/, ''));
   Object.assign(page.localStorage, { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } });
-  page.inside("drawYard=()=>{};G=fresh();G.seats=['you','cpu','off','off'];G.boats=[{p:0,hold:[]},{p:1,hold:[]}];flags()"); assert.deepEqual(see("[known(0),owns('c',9),owns('f',6),HUE]"), [0, false, false, [4, 1, 2, 3]]);
+  page.inside("drawYard=()=>{};G=fresh();G.seats=['you','cpu','off','off'];G.boats=[{p:0,hold:[]},{p:1,hold:[]}];flags()"); assert.deepEqual(see("[known(0),owns('c',14),owns('f',6),HUE]"), [0, false, false, [4, 1, 2, 3]]);
   page.inside("G.seats=['you','you','cpu','off'];flags()"); assert.deepEqual(see("[known(0),known(1),known(2),owns('c',9),owns('f',6),owns('s',6),HUE]"), [4, 4, 0, true, true, true, [4, 1, 2, 3]]);
   /* the second person's ship: turquoise, with the skull and the jaws. The first keeps its own */
   const save = JSON.stringify(store); page.inside("yard={p:1,tab:'c',try:-1};wearIt('c',9);wearIt('f',6);wearIt('s',6);yard=null"); assert.deepEqual(see('[HUE,WEAR[TINT[1]],WEAR[TINT[0]]??0]'), [[4, 9, 2, 3], 48, 0]);

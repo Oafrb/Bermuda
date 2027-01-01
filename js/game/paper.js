@@ -5,7 +5,7 @@ const deck=()=>{const u=grain(),W=(innerWidth-EDGE.l-EDGE.r-12)/u,H=(innerHeight
   left=H-(side?0:L*.250)-24-30-(two?0:80+40+42+22),pots=two?H>190:left>78;return{C,L,two,side,wide,pots,row:clamp(Math.floor(left/3)-(two&&H<215?10:5),24,36)}};
 /* a pot of the player's own paint: tap it to choose another */
 const POT=['..kkkkkkkkkk..','.kcccccccccck.','kccwccccccccck','kkcccccccccckk','kpkkkkkkkkkkpk','kpppcppcpppppk','kpppccpppcpppk','kqppcpppppppqk','kqpppppppppqqk','.kqqqqqqqqqqk.','..kkkkkkkkkk..'];
-function pot(p){const c=fine(42,28),g=c.getContext('2d'),tone={k:INK,c:TINT[p],w:'#ffffff',p:'#e8f0f4',q:'#b4c7d2'};lie(g,strip(40,24,'plain'),1,0);POT.forEach((l,y)=>[...l].forEach((q,x)=>{if(q!=='.'){g.fillStyle=tone[q];g.fillRect(8+x,5.500+y,1,1)}}));g.fillStyle=INK;g.beginPath();g.moveTo(26,9);g.lineTo(34,9);g.lineTo(30,13.500);g.fill();return fit(c)}
+function pot(p){const c=fine(42,28),g=c.getContext('2d'),tone={k:INK,c:wash(g,TINT[p],10,11),w:'#ffffff',p:'#e8f0f4',q:'#b4c7d2'};lie(g,strip(40,24,'plain'),1,0);POT.forEach((l,y)=>[...l].forEach((q,x)=>{if(q!=='.'){g.fillStyle=tone[q];g.fillRect(8+x,5.500+y,1,1)}}));g.fillStyle=INK;g.beginPath();g.moveTo(26,9);g.lineTo(34,9);g.lineTo(30,13.500);g.fill();return fit(c)}
 /* little signs for the buttons: a triangle to go, two people, and a question mark */
 const SIGNS={go(g,x,y,k){g.beginPath();g.moveTo(x-3.500,y-5);g.lineTo(x+5,y);g.lineTo(x-3.500,y+5);g.closePath();g.fillStyle=g.strokeStyle=k;g.lineWidth=2;g.lineJoin='round';g.fill();g.stroke()},
   pals(g,x,y,k){for(const [a,b,q] of [[5,-1,.850],[-4,0,1]]){g.fillStyle=k;g.beginPath();g.arc(x+a,y+b-4*q,3.600*q,0,7);g.fill();g.beginPath();g.arc(x+a,y+b+7*q,6*q,Math.PI,0);g.fill()}}};
@@ -62,8 +62,8 @@ const SCRAPS=new Map(),INKS=new Map(),keepIn=(map,key,make,most=160)=>{if(!map.h
 function slab(g,x,y,w,h,r,color){r=Math.max(0,Math.min(r,w/2,h/2));g.fillStyle=color;g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();g.fill()}
 /* a tile for a picture or a sum. band paints the head of it, all the whole of it; dark puts it in the shade */
 function tile(w,h,{tint='',band=0,all=0,dark=0}={}){return keepIn(SCRAPS,[w,h,tint,band,all,dark,FINE].join(),()=>{const c=fine(w,h),g=c.getContext('2d'),r=Math.min(7,h/3),face=all?tint:dark?mix(PALE,'#9db7c6',Math.min(.7,dark*3)):PALE;
-  slab(g,0,0,w,h,r,INK);slab(g,1.5,1.5,w-3,h-3,r-1.5,mix(face,INK,.200));slab(g,1.5,1.5,w-3,h-5,r-1.5,face);
-  if(band&&tint){const k=dark?mix(tint,'#6d8494',.35):tint;g.save();g.beginPath();g.rect(0,0,w,band);g.clip();slab(g,1.5,1.5,w-3,h-5,r-1.5,k);g.restore();g.fillStyle=INK;g.fillRect(1.5,band,w-3,1)}
+  slab(g,0,0,w,h,r,INK);slab(g,1.5,1.5,w-3,h-3,r-1.5,mix(face,INK,.200));slab(g,1.5,1.5,w-3,h-5,r-1.5,all?wash(g,tint,1.5,w-3):face);
+  if(band&&tint){const k=wash(g,tint,1.5,w-3,c=>dark?mix(c,'#6d8494',.35):c);g.save();g.beginPath();g.rect(0,0,w,band);g.clip();slab(g,1.5,1.5,w-3,h-5,r-1.5,k);g.restore();g.fillStyle=INK;g.fillRect(1.5,band,w-3,1)}
   return c})}
 /* lettering: one bold round hand for everything */
 const HAND='"Lilita",system-ui,sans-serif',CAP=.350/* half the height of a capital */,LINE=.5+CAP/1.300;
@@ -78,9 +78,9 @@ const DOLLAR=['...k...','.kkkkk.','kk.k.kk','kk.k...','.kkkkk.','...k.kk','kk.k.
 const SQUALL=['.....wwww.....','..wwwwwwwww...','.wwwwwwwwwwww.','wwwwwwwwwwwwww','gggggggggggggg','.ggggyyyyggg..','.b..yyyy..b..b','b..yyyyyy.b.b.','b....yyy.b..b.','.b..yyy..b.b..','...yyy..b.....','...yy.........','...y..........'],TONE={v:'#ffffff',k:INK,w:'#f2ecff',g:'#a99fd0',b:'#7fc0ff',y:'#ffd238'};
 function blocks(g,rows,u){rows.forEach((l,y)=>[...l].forEach((q,x)=>{if(q!=='.'){g.fillStyle=TONE[q];g.fillRect((x-l.length/2)*u,(y-rows.length/2)*u,u*1.040,u*1.040)}}))}
 /* a tiny ship side on, long and low if it is a tanker; a faint one is lost in the storm */
-const LONGS={'':12,t:17,f:15,s:16,w:19};function little(g,x,y,col,k){const w=LONGS[k],q=k==='f'?[[0,6,w,1,col],[2,7,w-5,1,col],[10,5,5,1,col],[3,4,4,2,PALE],[1,2,2,3,col]]:[[0,5,w,1,col],[1,6,w-2,1,col],[2,7,w-4,1,col],[2,2,4,3,PALE],[3,0,2,2,col]];if(k==='t')q.push([8,3,3,2,PALE],[12,3,3,2,PALE]);if(k==='s')q.splice(0,9,[1,5,w-2,3,col],[0,4,1,3,col],[5,2,4,3,PALE],[7,0,1,2,PALE]);if(k==='w')q.push([7,1,3,1,PALE],[7,2,1,3,PALE],[12,3,3,2,col],[15,3,3,1,col]);g.fillStyle=INK;for(const [a,b,c,d] of q)g.fillRect(x+a-1,y+b-1,c+2,d+2);for(const [a,b,c,d,f] of q){g.fillStyle=f;g.fillRect(x+a,y+b,c,d)}return w}
+const LONGS={'':12,t:17,f:15,s:16,w:19};function little(g,x,y,col,k){const w=LONGS[k];col=wash(g,col,x,w);const q=k==='f'?[[0,6,w,1,col],[2,7,w-5,1,col],[10,5,5,1,col],[3,4,4,2,PALE],[1,2,2,3,col]]:[[0,5,w,1,col],[1,6,w-2,1,col],[2,7,w-4,1,col],[2,2,4,3,PALE],[3,0,2,2,col]];if(k==='t')q.push([8,3,3,2,PALE],[12,3,3,2,PALE]);if(k==='s')q.splice(0,9,[1,5,w-2,3,col],[0,4,1,3,col],[5,2,4,3,PALE],[7,0,1,2,PALE]);if(k==='w')q.push([7,1,3,1,PALE],[7,2,1,3,PALE],[12,3,3,2,col],[15,3,3,1,col]);g.fillStyle=INK;for(const [a,b,c,d] of q)g.fillRect(x+a-1,y+b-1,c+2,d+2);for(const [a,b,c,d,f] of q){g.fillStyle=f;g.fillRect(x+a,y+b,c,d)}return w}
 function goods(g,k,x,y){ICON[k].forEach((row,j)=>[...row].forEach((q,i)=>{if(q!=='.'){g.fillStyle=ART[q];g.fillRect(x+i,y+j,1,1)}}))}
-const fit=c=>{c.style.width=c.width*grain()+'px';c.style.height=c.height*grain()+'px';return c},onPaint=p=>[1,2,6,7,9,10,12,13].includes(HUE[p])?INK:PALE;
+const fit=c=>{c.style.width=c.width*grain()+'px';c.style.height=c.height*grain()+'px';return c},onPaint=p=>[1,2,6,7,9,10,12,13,14,15,16,17].includes(HUE[p])?INK:PALE;
 const KEDGE=['...kkk...','...k.k...','...kkk...','.kkkkkkk.','....k....','....k....','k...k...k','kk..k..kk','.kk.k.kk.','..kkkkk..','....k....'],small=k=>cached('small'+k,()=>{const c=sheet(14,14);goods(c.getContext('2d'),k,0,0);return c});
 let stale=false;const chips=()=>{stale=true};
 /* how wide each player's card is, called inside roomily. Narrow ones have no room inside for an anchor or a double price, which hang below them instead */
@@ -100,7 +100,7 @@ function strip1(){const c=$('#top canvas'),u=grain(),s=seated(),n=s.length,f=Mat
 function tell(big,hint){const t=$('#turn'),v=document.createElement('span');v.className='say';v.textContent=big+(hint?'. '+hint:'');t.hidden=!big;t.replaceChildren(v);told=['']}
 let told=[''];function shout(big,hint,p){$('#turn').classList.remove('foot');roomily(()=>shout1(big,hint,p))}
 function shout1(big,hint,p){told=[big,hint,p];const t=$('#turn'),me=p!==undefined;t.hidden=!big;if(!big)return;let z=me?19:15;const ink=me?onPaint(p):INK,most=(innerWidth-8-EDGE.l-EDGE.r)/grain()-36;let a=type(big,z,ink);/* smaller, if that is what it takes to fit across the screen */while(a.width>most&&z>8)a=type(big,--z,ink);const b=hint?type(hint,14,ink):null,dab=!me&&big.startsWith(NAMES[G.turn])?12:0,w=a.width+(b?b.width+4:0)+dab+(me?26:22),h=me?36:29,c=fine(w+2,h+3),g=c.getContext('2d');lie(g,tile(w,h,me?{tint:TINT[p],all:1}:{}),0,0);
-  const y=Math.round((h-a.height)/2)-(me?0:1);if(dab){g.fillStyle=INK;g.fillRect(9,Math.round(h/2)-5,10,9);g.fillStyle=TINT[G.turn];g.fillRect(10,Math.round(h/2)-4,8,7)}g.drawImage(a,(me?13:11)+dab,y);if(b)g.drawImage(b,(me?17:15)+dab+a.width,y+Math.round(a.height*LINE-b.height*LINE));
+  const y=Math.round((h-a.height)/2)-(me?0:1);if(dab){g.fillStyle=INK;g.fillRect(9,Math.round(h/2)-5,10,9);g.fillStyle=wash(g,TINT[G.turn],10,8);g.fillRect(10,Math.round(h/2)-4,8,7)}g.drawImage(a,(me?13:11)+dab,y);if(b)g.drawImage(b,(me?17:15)+dab+a.width,y+Math.round(a.height*LINE-b.height*LINE));
   const v=document.createElement('span');v.className='say';v.textContent=big+(hint?'. '+hint:'');t.replaceChildren(fit(c),v);t.style.animation='none';t.offsetWidth;t.style.animation=''}
 /* ---------- one style for the title, the menus, the guide and the map of maps ---------- */
 /* an island seen from a little above: shallows, a line of foam, sand with some thickness to it, and a green heart */

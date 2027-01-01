@@ -53,9 +53,9 @@ function flight(p0,q0){const p=p0.clone(),q=q0.clone(),v=V(0,0,0),w=V(0,0,0),h=1
   return{film,ok,wet,hits,far,face,rest,firm:Math.max(firm,wet+42)}}
 function throwDice(n){n=n||1+Math.floor(Math.random()*6);return new Promise(done=>{const d=dice[0];d.visible=true;let best=null,mark=-1;for(let i=0;i<14&&mark<3;i++){const f=flight(d.position,d.quaternion),m=f.ok?1+(f.hits>0&&f.hits<5)+(f.far>4&&f.film.length<560):0;if(m>mark){mark=m;best=f}}
   if(!best.ok){/* it has never happened, but a throw must always end */best.rest=berthDie(d.position.x,d.position.z);best.face=upper(best.film[best.film.length-1][1])[0];best.last=1}
-  G.die=best.rest;rolling={...best,k:0,seen:0,n,done,turn:new T3.Quaternion().setFromUnitVectors(V(...AX[FACE.indexOf(n)]),V(...AX[best.face]))}})}
+  G.die=best.rest;/* a bot's throw plays a little quicker than a person's */rolling={...best,rate:isBot(G.turn)?1.700:1.300,k:0,seen:0,n,done,turn:new T3.Quaternion().setFromUnitVectors(V(...AX[FACE.indexOf(n)]),V(...AX[best.face]))}})}
 const twist=new T3.Quaternion();
-function physics(dt){const r=rolling,d=dice[0],end=r.film.length-1;r.k=Math.min(end,r.k+dt*1.300*120);const a=Math.floor(r.k),b=Math.min(end,a+1),m=r.k-a;
+function physics(dt){const r=rolling,d=dice[0],end=r.film.length-1;r.k=Math.min(end,r.k+dt*r.rate*120);const a=Math.floor(r.k),b=Math.min(end,a+1),m=r.k-a;
   d.position.lerpVectors(r.film[a][0],r.film[b][0],m);d.quaternion.copy(r.film[a][1]).slerp(r.film[b][1],m);
   /* the side that was rolled is turned to the top while it is spinning through the air */
   {const z=clamp(r.k/50,0,1);d.quaternion.multiply(twist.identity().slerp(r.turn,z*z*(3-2*z)))}
