@@ -23,7 +23,7 @@ async function raid(b){const corsair=raider(b.at),ev=net&&await net.next('raid')
     else if(net?(await net.next('mood')).take:Math.random()<.340){await deal('Boarded',me?`They take your ${goods} anyway.`:`They take ${name}’s ${goods} anyway.`,['Hand it over'],0,scenic('robbed',b,k));await lose()}
     else await deal('They let it go',me?`You keep your ${goods}.`:`${name} keeps its ${goods}.`,['Sail on'],0,scenic('spared',b,k))}
   await unboard();if(me)tell(whose(b.p),'',b.p);return won}
-function pop(v,t,kind='',dx=0){const q=seen(v),d=document.createElement('div');d.className='pop'+kind;d.append(roomily(()=>fit(rimmed(t,kind?20:25,'#ffc928',INK))));d.style.left=(kind?clamp(q.x+dx,48,innerWidth-48):q.x)+'px';d.style.top=q.y+'px';document.body.append(d);setTimeout(()=>d.remove(),kind?1900:1500)}
+function pop(v,t,kind='',dx=0,dy=0){const q=seen(v),d=document.createElement('div');d.className='pop'+kind;d.append(roomily(()=>fit(rimmed(t,kind?20:25,'#ffc928',INK))));d.style.left=(kind?clamp(q.x+dx,48,innerWidth-48):q.x)+'px';d.style.top=q.y+dy+'px';document.body.append(d);setTimeout(()=>d.remove(),kind?1900:1500)}
 async function sail(o){phase='busy';if(G.learnt&&mine())noted(o);if(mine())tell(whose(G.turn),'',G.turn);clearGhosts();const b=o.b;let hops=0;clearTrail();chart([o],b.p);if(b.tank&&b.port!=null&&PORTS[b.port].kind==='yard')play('foghorn');else noise(b,0,b.p);if(!mine())await wait(260);picked=null;await descend(b);if(b.port==null)noise(b,2,0);
   if(b.port!=null){await letOut(b);b.port=null;b.prev=-1;await glide(b,{...pose(b),r:bearing(o.path[0],b.at)},mine()?1350:1100)}
   /* it only stops on the way if the pirates have it */
