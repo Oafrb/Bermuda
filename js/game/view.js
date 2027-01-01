@@ -31,17 +31,21 @@ const canvas=$('#sea');let gl;try{gl=new T3.WebGLRenderer({canvas,antialias:fals
 gl.autoClear=false;gl.shadowMap.enabled=true;gl.shadowMap.autoUpdate=false;gl.shadowMap.type=T3.PCFShadowMap;gl.setClearColor(0xf5d687);
 const scene=new T3.Scene(),above=new T3.Scene(),cam=new T3.PerspectiveCamera(17,1,1,160);
 const target=new T3.WebGLRenderTarget(8,8,{minFilter:T3.NearestFilter,magFilter:T3.NearestFilter});
-const post=new T3.Scene(),lens=new T3.OrthographicCamera(-1,1,1,-1,0,1),dusk={value:0},bolt={value:0},hour={value:0},SHINE=PORTS.length*2+15+Math.max(1,CREWS)+POLICE,/* for each police searchlight: the lamp, the water it falls on, and how strongly it burns */BEAMS=Math.max(1,POLICE),SPOTS=[...Array(BEAMS*2)].map(()=>V(0,0,0)),BURN=Array(BEAMS).fill(0),LAMPS=[...Array(SHINE)].map(()=>V(0,0,0)),ink=new T3.ShaderMaterial({uniforms:{t:{value:target.texture},night:dusk,flash:bolt,tm:hour,L:{value:LAMPS},B:{value:SPOTS},W:{value:BURN}},depthTest:false,vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
+/* on a night chart, how much lamplight falls on each part of the screen: painted by gleam() in scenery.js, read by the shader below */
+const GLOWS=NIGHT?new T3.WebGLRenderTarget(8,8,{depthBuffer:false}):null;
+const post=new T3.Scene(),lens=new T3.OrthographicCamera(-1,1,1,-1,0,1),dusk={value:0},bolt={value:0},hour={value:0},SHINE=PORTS.length*2+15+Math.max(1,CREWS)+POLICE,/* for each police searchlight: the lamp, the water it falls on, and how strongly it burns */BEAMS=Math.max(1,POLICE),SPOTS=[...Array(BEAMS*2)].map(()=>V(0,0,0)),BURN=Array(BEAMS).fill(0),LAMPS=[...Array(SHINE)].map(()=>V(0,0,0)),ink=new T3.ShaderMaterial({uniforms:{t:{value:target.texture},night:dusk,flash:bolt,tm:hour,L:{value:LAMPS},B:{value:SPOTS},W:{value:BURN},lit:{value:GLOWS&&GLOWS.texture}},depthTest:false,vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',
   /* ordered dither onto few colours, with a little paper grain: an old painted screen */
   fragmentShader:`varying vec2 u;uniform sampler2D t;float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}
   float b2(vec2 a){a=floor(a);return fract(a.x*.5+a.y*a.y*.75);}float b4(vec2 a){return b2(a*.5)*.25+b2(a);}
-  uniform float night,flash,tm;uniform vec3 L[${SHINE}],B[${BEAMS*2}];uniform float W[${BEAMS}];
+  uniform float night,flash,tm;${NIGHT?'uniform sampler2D lit;':''}uniform vec3 L[${SHINE}],B[${BEAMS*2}];uniform float W[${BEAMS}];
   /* one sheet of rain: slanted streaks in columns, each falling at its own pace */
   float rain(vec2 p,float w,float l,float v){p.x+=p.y*.24;float k=floor(p.x/w),r=h(vec2(k,w)),y=p.y/l+tm*v*(.85+.3*r)+r*37.,c=floor(y);return step(.52,h(vec2(k,c)))*step(fract(y),.30+.30*h(vec2(c,k)))*step(mod(floor(p.x),w),.5);}
   float mist(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
   void main(){vec3 c=texture2D(t,u).rgb;vec2 p=gl_FragCoord.xy;float s=0.;
   if(night>.002){float a=0.;for(int i=0;i<${SHINE};i++){vec2 d=(p-L[i].xy)/max(L[i].z,.01);float q=max(0.,1.-dot(d,d));a+=q*q;}a=min(a,1.);
     float g=dot(c,vec3(.3,.59,.11));vec3 k=mix(vec3(g),c,.62)*vec3(.25,.34,.62)+vec3(.0,.012,.045);k+=smoothstep(.66,.92,g)*vec3(.17,.19,.22);k=mix(k,c*vec3(.80,.74,.72),.82*smoothstep(.20,.46,c.r-c.b));${NIGHT?'k*=vec3(.66,.68,.80);':''}k=mix(k,c*vec3(1.04,.88,.66),a*.80);
+    ${NIGHT?`/* the little lamps along the lanes: a soft warm light on whatever is round them */
+    float y=texture2D(lit,u).r;k=mix(k,vec3(1.,.77,.24)*(.42+.80*g),min(1.,y*1.05));`:''}
     ${POLICE?`/* the police searchlights. Each is a straight shaft as wide as the lamp where it starts, faint there and gathering as it goes, with no hard edge, and a bright pool on the water where it lands, drawn out along the beam. Mist drifts through it and it is full of grain */
     for(int j=0;j<${POLICE};j++){vec3 q=B[j*2],e=B[j*2+1];if(W[j]<.01)continue;vec2 v=e.xy-q.xy;float l=max(length(v),1.);v/=l;vec2 d=p-q.xy;float m=dot(d,v)/l,r=dot(d,vec2(-v.y,v.x)),x=r/mix(q.z,e.z,clamp(m,0.,1.4));
       float shaft=(1.-smoothstep(.30,1.05,abs(x)))*smoothstep(-.06,.32,m)*(1.-smoothstep(.92,1.42,m))*.74,a2=length(vec2((m-1.)*l/1.30,r))/e.z,pool=(1.-smoothstep(.15,1.10,a2))*.54+exp(-a2*a2*.95)*.24;
