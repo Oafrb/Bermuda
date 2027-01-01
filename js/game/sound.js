@@ -1,6 +1,6 @@
 /* ---------- sound: every noise is made here from simple waves; only the music is a recording ---------- */
 const LOUD=2.300;let ac=null,out,room,hiss,sea,awake=false;try{sound=localStorage.getItem('bermuda-sound')!=='0'}catch(e){}
-function rig(c){ac=c;out=c.createGain();out.gain.value=sound?LOUD:0;const press=c.createDynamicsCompressor();press.threshold.value=-14;press.ratio.value=5;out.connect(press).connect(c.destination);
+function rig(c){ac=c;c.onstatechange=()=>{if(c===ac&&c.state!=='running'&&!busy&&!document.hidden)listen()};out=c.createGain();out.gain.value=sound?LOUD:0;const press=c.createDynamicsCompressor();press.threshold.value=-14;press.ratio.value=5;out.connect(press).connect(c.destination);
   hiss=c.createBuffer(1,c.sampleRate*2,c.sampleRate);const h=hiss.getChannelData(0);for(let i=0;i<h.length;i++)h[i]=Math.random()*2-1;
   const tail=c.createBuffer(2,c.sampleRate*.9,c.sampleRate);for(const k of [0,1]){const d=tail.getChannelData(k);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length)**3.200}
   room=c.createConvolver();room.buffer=tail;const wet=c.createGain();wet.gain.value=.300;room.connect(wet).connect(out)}
@@ -124,7 +124,8 @@ const SOUNDS={
   clink(){const f=2600+Math.random()*1500;ding(f,0,.050,.35);ding(f*1.480,.012,.030,.25)},
   lose(){[[392,0,.200],[349,.230,.200],[311,.460,.200],[262,.690,.650]].forEach(([f,t,l],i)=>{note(f,t,l,{type:'sawtooth',v:.150,a:.025,cut:1500,wob:i===3?.030:0,rate:5.500})})},
   gull(){const n=2+Math.floor(Math.random()*2),f=1250+Math.random()*350;for(let i=0;i<n;i++){note(f,i*.260,.090,{g:f*1.350,v:.016,type:'triangle',a:.020});note(f*1.350,i*.260+.080,.170,{g:f*.820,v:.020,type:'triangle',a:.010,wob:.020,rate:14})}}};
-function play(name,arg){if(!awake||!sound||speed>4||!ac)return;try{SOUNDS[name](arg)}catch(e){}}
+/* while there is no sound to be had, nothing is put by to burst out all at once later; only what a touch has just asked for waits for the sound to start */
+function play(name,arg){if(!awake||!sound||speed>4||!ac||ac.state!=='running'&&performance.now()-pressed>1500)return;try{SOUNDS[name](arg)}catch(e){}}
 /* browsers allow sound only after a touch, so the first tap starts it; the sea then laps quietly underneath */
 function thunder(at){const k=.700+Math.random()*.500;[[0,1.100,1],[.550,1.700,.700],[1.500,2.900,.550]].forEach(([t,l,v])=>{puff(at+t*k,l,{type:'lowpass',f:420,g:70,q:.300,v:BOOM*v,a:.120,to:sea});puff(at+t*k,l*.800,{f:260,g:120,q:.600,v:BOOM*.600*v,a:.200,to:sea})})}
 const BOOM=.200;let sheets=null;let nextBoom=0;
@@ -135,19 +136,26 @@ function airs(){/* waves near and far, wind that rises and falls, and rain */
 function downpour(on){if(!ac||!sea)return;if(!sheets){sheets=ac.createGain();sheets.gain.value=0;sheets.connect(sea);for(const [type,f,q,v] of [['highpass',2600,.400,.052],['bandpass',900,.700,.060],['lowpass',260,.700,.050]]){const b=ac.createBufferSource(),k=ac.createBiquadFilter(),g=ac.createGain();b.buffer=hiss;b.loop=true;k.type=type;k.frequency.value=f;k.Q.value=q;g.gain.value=v;b.connect(k).connect(g).connect(sheets);b.start(0,Math.random())}}sheets.gain.setTargetAtTime(on?.580:0,ac.currentTime,on?.900:1.200)}
 /* the music: one recording, kept well under everything else. It has its own volume, apart from the other sounds, so either can be off without the other.
    music.mp3 is sixteen bars with the last notes' ringing laid over the first, and half a second of the same loop again at each end, so the turn falls inside the recording and the silence that mp3 adds is never heard */
-const HUM=.200,TURN=.500,ROUND=79.175238;let music=sound,tune=null,tape=null,fetching=false;try{const m=localStorage.getItem('bermuda-music');if(m)music=m!=='0'}catch(e){}
+const HUM=.200,TURN=.500,ROUND=79.175238;let music=sound,tune=null,tape=null,fetching=null,began=0,held=0;try{const m=localStorage.getItem('bermuda-music');if(m)music=m!=='0'}catch(e){}
 function band(){if(!ac||!music||tune)return;
-  if(!tape){if(fetching)return;fetching=true;fetch('audio/music.mp3').then(r=>{if(!r.ok)throw r;return r.arrayBuffer()}).then(b=>new Promise((yes,no)=>ac.decodeAudioData(b,yes,no))).then(t=>{tape=t;band()}).catch(()=>{}).then(()=>{fetching=false});return}
-  const b=ac.createBufferSource();tune=ac.createGain();tune.gain.value=0;b.buffer=tape;b.loop=true;b.loopStart=TURN;b.loopEnd=TURN+Math.round(ROUND*tape.sampleRate)/tape.sampleRate;b.connect(tune).connect(ac.destination);b.start(0,TURN);tune.gain.setTargetAtTime(HUM,ac.currentTime,.600)}
+  if(!tape){if(fetching===ac)return;const c=fetching=ac;fetch('audio/music.mp3').then(r=>{if(!r.ok)throw r;return r.arrayBuffer()}).then(b=>new Promise((yes,no)=>c.decodeAudioData(b,yes,no))).then(t=>{tape=t;band()}).catch(()=>{}).then(()=>{if(fetching===c)fetching=null});return}
+  const b=ac.createBufferSource();tune=ac.createGain();tune.gain.value=0;b.buffer=tape;b.loop=true;b.loopStart=TURN;b.loopEnd=TURN+Math.round(ROUND*tape.sampleRate)/tape.sampleRate;b.connect(tune).connect(ac.destination);b.start(0,TURN+held);began=ac.currentTime-held;tune.gain.setTargetAtTime(HUM,ac.currentTime,.600)}
 function hush(on){music=!on;try{localStorage.setItem('bermuda-music',music?'1':'0')}catch(e){}if(tune)tune.gain.setTargetAtTime(music?HUM:0,ac.currentTime,.080);else band()}
 function rouse(){try{if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;rig(new C())}if(ac.state!=='running')ac.resume().catch(()=>{});awake=true;
-  if(!sea){sea=ac.createGain();sea.gain.value=0;sea.connect(out);airs()}band()}catch(e){}}
-/* phones cut a page's sound when it is left, and sometimes never truly give it back: it stays "interrupted", or says it is running while its clock stands still. So it is checked on every return, and if it is dead it is thrown away and a new one is made at the next touch */
-let dead=false,afresh=()=>{};const nap=ms=>new Promise(r=>setTimeout(r,ms));
-async function listen(){if(!ac||!awake||document.hidden)return;const was=ac;try{if(was.state!=='running')was.resume().catch(()=>{})}catch(e){}await nap(350);if(ac!==was||document.hidden)return;const t=was.currentTime;await nap(250);if(ac===was&&!document.hidden)dead=was.state!=='running'||was.currentTime===t}
-function touched(){if(dead&&ac){dead=false;const old=ac;ac=null;sea=null;sheets=null;tune=null;nextBoom=0;try{old.close().catch(()=>{})}catch(e){}rouse();afresh()}else rouse();if(ac&&ac.state!=='running')setTimeout(listen,60)}
+  if(!sea){sea=ac.createGain();sea.gain.value=0;sea.connect(out);airs();afresh()}band()}catch(e){}}
+/* phones cut a page's sound when it is left, and sometimes never truly give it back: it stays "interrupted", or says it is running while its clock stands still, or runs and is not heard. So it is checked on every return and after every touch, and if it is dead it is thrown away and a new one is made at the next touch.
+   Safari is the one that goes quiet with nothing to show for it, so there a new one is made at the first touch after every return. The music goes on from where it was */
+let dead=false,left=false,afresh=()=>{},pressed=-1e4,ear=0,busy=false;const SAFARI=typeof GestureEvent==='function',nap=ms=>new Promise(r=>setTimeout(r,ms)),wakeUp=c=>{try{if(c.state!=='running')c.resume().catch(()=>{})}catch(e){}};
+async function listen(){if(!ac||!awake||document.hidden)return;const was=ac,k=++ear,gone=()=>k!==ear||ac!==was||document.hidden,still=async()=>{const t=was.currentTime;await nap(250);return was.state!=='running'||was.currentTime===t};busy=true;wakeUp(was);await nap(350);
+  let bad=!gone()&&await still();/* off and on again often brings back a clock that stands still */if(bad&&!gone())dead=true;if(dead&&!gone()&&was.state==='running'){try{was.suspend().catch(()=>{})}catch(e){}await nap(100);if(!gone()){try{was.resume().catch(()=>{})}catch(e){}await nap(350);bad=await still()}}
+  if(k!==ear)return;busy=false;if(!gone())dead=bad;else if(!document.hidden)listen()}
+function touched(){pressed=performance.now();if((dead||left)&&ac){dead=left=false;const old=ac;if(tune)held=Math.max(0,old.currentTime-began)%ROUND;ac=null;sea=null;sheets=null;tune=null;nextBoom=0;old.onstatechange=null;try{old.close().catch(()=>{})}catch(e){}}rouse();setTimeout(()=>busy||listen(),60)}
 for(const k of ['pointerup','touchend','click','keydown'])document.addEventListener(k,touched,true);
-document.addEventListener('visibilitychange',()=>{if(!ac||!awake)return;if(document.hidden)try{ac.suspend().catch(()=>{})}catch(e){}else listen()});for(const k of ['pageshow','focus'])addEventListener(k,()=>listen());
+const leave=()=>{if(!ac||!awake)return;left=SAFARI;try{ac.suspend().catch(()=>{})}catch(e){}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)leave();else listen()});for(const k of ['pageshow','focus'])addEventListener(k,()=>listen());
+/* changing map loads the page again, and with it goes the leave to make a sound. Most browsers give it back at once to a page that had it; an iPhone wants another touch, which boot.js asks for before the game begins */
+try{if(sessionStorage.getItem('bermuda-go'))rouse()}catch(e){}
+const dumb=()=>!!ac&&(sound||music)&&ac.state!=='running';
 const lap=on=>{if(sea)sea.gain.setTargetAtTime(on?1:0,ac.currentTime,.800)};
 const dials=()=>{$('#snd').textContent=sound?'Sound on':'Sound off';$('#mus').textContent=music?'Music on':'Music off'};
 function mute(on){sound=!on;try{localStorage.setItem('bermuda-sound',sound?'1':'0')}catch(e){}if(out)out.gain.setTargetAtTime(sound?LOUD:0,ac.currentTime,.030)}
