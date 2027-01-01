@@ -12,7 +12,7 @@ A game lasts 50 turns each at most; then whoever has most money wins. Winning a 
 
 When people play together, on their own phones or several at one, it is a game apart: every ship can be bought at the yards on the map, and every colour, flag and sticker is free to wear, whatever the stars. What is worn there is kept apart from the saves, and winning adds no stars or maps to them. With friends, **Shipyard** is in the waiting room, beside the invite, and everyone sees how each ship is dressed. After a game the phone that started it can take everyone back there. On one phone it is the usual tab, with a ship to tap for each person.
 
-The map screen is an ocean with an island for each map. Sail your ship to one and press **Play** there. On a phone, drag anywhere on the water; on a computer, use the arrow keys or WASD and Enter, or hold the mouse button down and the ship follows. The golden arrow points to the next map to win. Each save remembers where its ship was left.
+The map screen is an ocean with an island for each map. Sail your ship to one and press **Play** there. On a phone, drag anywhere on the water; on a computer, use the arrow keys or WASD and Enter, or hold the mouse button down and the ship follows. The dashes on the water lead from each map to the next, gold as far as you have won. Each save remembers where its ship was left.
 
 The first screen has three saves. Tap one to open its maps, or tap an empty one to start afresh; the bin beside a save deletes it for good. Each keeps its own stars, maps won, shipyard and game under way, which **Continue** on the map screen goes back to.
 
