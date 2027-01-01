@@ -75,3 +75,5 @@ body:has(#charts[open]) #by{visibility:hidden}#charts{padding:0;width:100vw;max-
 /* the tutorial's panel, moved off what has to be tapped: see aside() in lesson.js */
 #coach.over{bottom:auto;top:calc(8px + var(--strip,88px) + var(--st))}@media(min-aspect-ratio:1/1){#coach.over{top:auto;bottom:calc(10px + var(--sb));right:auto;left:calc(10px + var(--sl) + var(--col,0px))}}
 #win .trio{flex-wrap:wrap}@media(max-width:480px){#win .trio{gap:6px}#win .trio button{font-size:19px;padding-left:4px;padding-right:4px;min-width:0;flex:1 1 auto}}
+/* saved to a home screen. An iPhone opens the game one status bar short of the screen and leaves a plain blue strip at the foot, where nothing can be drawn. A page measured in vh makes it grow to the whole screen. Not in a browser tab, where vh runs on under the toolbars */
+@media (display-mode:standalone),(display-mode:fullscreen){html,body{height:100vh}#charts{height:100vh}}html.saved,html.saved body,html.saved #charts{height:100vh}
