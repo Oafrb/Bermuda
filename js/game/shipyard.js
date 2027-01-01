@@ -24,7 +24,7 @@ function tabs(on){const d=document.createElement('div');d.id='tabs';roomily(()=>
 function tabTo(k){play('tap');if(k==='yard'){if(!yard)yardRoom()}else if(yard){shutYard();chartKey='';chartRoom()}}
 const shutYard=()=>{yard=null;chartKey=''};
 const worn=kind=>kind==='k'?-1:kind==='c'?net?.wish??HUE[mySeat()]:kind==='f'?flagOf(outfit()):stickerOf(outfit());
-function yardRoom(){yard={p:berth0(),tab:'k',try:-1,yaw:-.500,up:.300,zoom:1,t:0,held:new Map(),still:CALM,dirty:true};drawYard();if(!$('#charts').open)$('#charts').showModal()}
+function yardRoom(){goAshore();yard={p:berth0(),tab:'k',try:-1,yaw:-.500,up:.300,zoom:1,t:0,held:new Map(),still:CALM,dirty:true};drawYard();if(!$('#charts').open)$('#charts').showModal()}
 function drawYard(){roomily(()=>{const u=grain(),wide=innerWidth>innerHeight,big=ROOMY>1,W=Math.floor(Math.min(innerWidth-8-EDGE.l-EDGE.r,big?1000:9999)/u),H=Math.floor(Math.min(innerHeight-8-EDGE.t-EDGE.b,big?(wide?680:980):9999)/u),low=H<300,c=fine(W+2,H+3),g=c.getContext('2d'),box=document.createElement('div'),head=low?36:48,foot=low?36:46,Y=yard,kind=Y.tab,list=WARES[kind]||[];
   lie(g,panel(W,H),0,0);const mid=(q,x,y)=>g.drawImage(q,x-q.width/2,y-q.height/2),press=(x,y,w,h,label,data)=>{const b=document.createElement('button');Object.assign(b.dataset,data);b.setAttribute('aria-label',label);Object.assign(b.style,{left:(x+w/2)*u+'px',top:(y+h/2)*u+'px',width:w*u+'px',height:h*u+'px'});box.append(b);return b},key=(t,x,y,w,h,tone,data,label=t,most=low?13:15)=>{lie(g,strip(w,h,tone),x,y);{let z=most,ink=tone==='red'||tone==='blue'?PALE:INK,q=type(t,z,ink);while(q.width>w-6&&z>8)q=type(t,--z,ink);mid(q,x+w/2,y+(h-3)/2)};press(x,y,w,h,label,data)};
   /* where things go: the ship above and the shop below, or side by side */

@@ -75,5 +75,12 @@ body:has(#charts[open]) #by{visibility:hidden}#charts{padding:0;width:100vw;max-
 /* the tutorial's panel, moved off what has to be tapped: see aside() in lesson.js */
 #coach.over{bottom:auto;top:calc(8px + var(--strip,88px) + var(--st))}@media(min-aspect-ratio:1/1){#coach.over{top:auto;bottom:calc(10px + var(--sb));right:auto;left:calc(10px + var(--sl) + var(--col,0px))}}
 #win .trio{flex-wrap:wrap}@media(max-width:480px){#win .trio{gap:6px}#win .trio button{font-size:19px;padding-left:4px;padding-right:4px;min-width:0;flex:1 1 auto}}
+/* the map screen: the ocean is the canvas behind, seen through the dialog, and the first screen steps aside for it */
+body.sailing #cover{visibility:hidden}body.sailing #charts::backdrop{background:none}
+#list>#helm{position:absolute;inset:0;touch-action:none;outline:none}#list>#signs{position:absolute;inset:0;overflow:hidden;pointer-events:none}#signs canvas{position:absolute;left:0;top:0}
+#list #ocean{position:relative;pointer-events:none}#ocean button{pointer-events:auto}#list button.key{display:grid;place-items:center}#list button.key:active,#list #land:active{background:none;transform:translate(-50%,calc(-50% + 2px))}
+#small{position:absolute}#landing{position:absolute;pointer-events:auto}#landing.mid{transform:translateX(-50%)}#landing:empty{display:none}#landing canvas{animation:deal .22s ease-out}#landing button canvas{animation:none}
+#hint{position:absolute;left:50%;transform:translateX(-50%)}body.underway #hint{display:none}
+#isles button{position:absolute;left:50%;top:-200px;width:max-content;min-height:44px;padding:4px 18px;background:#fff;border:3px solid #10243c;font-size:20px;color:#10243c}#isles button:focus-visible{top:84px;z-index:2}
 /* saved to a home screen. An iPhone opens the game one status bar short of the screen and leaves a plain blue strip at the foot, where nothing can be drawn. A page measured in vh makes it grow to the whole screen. Not in a browser tab, where vh runs on under the toolbars */
 @media (display-mode:standalone),(display-mode:fullscreen){html,body{height:100vh}#charts{height:100vh}}html.saved,html.saved body,html.saved #charts{height:100vh}

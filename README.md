@@ -12,6 +12,8 @@ A game lasts 50 turns each at most; then whoever has most money wins. Winning a 
 
 When people play together, on their own phones or several at one, it is a game apart: every ship can be bought at the yards on the map, and every colour, flag and sticker is free to wear, whatever the stars. What is worn there is kept apart from the saves, and winning adds no stars or maps to them. With friends, **Shipyard** is in the waiting room, beside the invite, and everyone sees how each ship is dressed. After a game the phone that started it can take everyone back there. On one phone it is the usual tab, with a ship to tap for each person.
 
+The map screen is an ocean with an island for each map. Sail your ship to one and press **Play** there. On a phone, drag anywhere on the water; on a computer, use the arrow keys or WASD and Enter, or hold the mouse button down and the ship follows. The golden arrow points to the next map to win, and the small chart in the corner shows them all. Each save remembers where its ship was left.
+
 The first screen has three saves. Tap one to open its maps, or tap an empty one to start afresh; the bin beside a save deletes it for good. Each keeps its own stars, maps won, shipyard and game under way, which **Continue** on the map screen goes back to.
 
 Tap the paint pot under a ship on the first screen to change its colour, yours or a bot's.
@@ -54,7 +56,7 @@ Some strict office or school networks block direct links.
 - `js/lib/`: three.js and PeerJS, for 3D drawing and linking phones, both open source (notices in `third-party-licenses/`)
 - `images/`: artwork and icons
 - `audio/music.mp3`: the background music, "Caribbean Beach" by Music_For_Videos from Pixabay (see `third-party-licenses/music.txt`), cut to loop without a gap. If you replace it, change `TURN` and `ROUND` in `js/game/sound.js` to match
-- `fonts/`: Lilita One by Juan Montoreano, and for the names on the map screen a modified IM Fell by Igino Marini, both under the SIL Open Font License (see `fonts/OFL.txt` and `fonts/BermudaFell-OFL.txt`)
+- `fonts/`: Lilita One by Juan Montoreano, under the SIL Open Font License (see `fonts/OFL.txt`)
 - `tests/`: checks that solo and online games follow the same rules, and that every file is where the page expects it
 - `tools/stamp.js`: run it after any change in `js/` or `css/` (see below)
 
@@ -94,8 +96,9 @@ Some strict office or school networks block direct links.
 | `drydock.js` | The dry dock at the shipyard: afloat in the harbour, with stilts under the ship, a crane and its swinging lamp, and the camera that goes round it all |
 | `dressing.js` | The flags and stickers as drawings, and how each kind of ship wears them |
 | `shipyard.js` | The shipyard in the menu: trying things on, spending stars |
-| `parchment.js` | The old paper look of the map screen |
-| `charts.js` | Choosing a map, setting up a new game |
+| `ocean.js` | The ocean between the maps: where each map's island lies, what stands on it, the sea, rocks and the dashes that lead from one to the next |
+| `sailing.js` | The ship on that ocean: steering by finger, keys or mouse, what it bumps into, the camera, the names and the small chart |
+| `charts.js` | What stands over the ocean on the map screen, landing on a map, setting up a new game |
 | `saves.js` | The three saves on the first screen: opening, starting, deleting |
 | `online.js` | Playing with friends |
 | `app.js` | Saved to a phone's home screen: the picture shown while it opens, and setting `sw.js` going |

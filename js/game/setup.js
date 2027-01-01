@@ -1,6 +1,6 @@
 const $=s=>document.querySelector(s),KEY='bermuda-8',PI=Math.PI,rnd=n=>Math.floor(Math.random()*n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-/* three saves on one phone. Each has its own stars, maps won, things bought, colours and game under way; the first keeps the plain names, from when there was only one. Everything else is shared by all three */
-const SAVES=3,OWN=[KEY,'bermuda-stars','bermuda-won','bermuda-bought','bermuda-outfit','bermuda-paints','bermuda-begun'];let slot=1;
+/* three saves on one phone. Each has its own stars, maps won, things bought, colours, game under way and place on the ocean; the first keeps the plain names, from when there was only one. Everything else is shared by all three */
+const SAVES=3,OWN=[KEY,'bermuda-stars','bermuda-won','bermuda-bought','bermuda-outfit','bermuda-paints','bermuda-begun','bermuda-sailed'];let slot=1;
 /* for trying things out, to be taken out before the game is sold (look for TRYING): the code STARS999, typed where a friend's code goes, turns on 999 stars, and typed again turns them off. Meanwhile the three saves are copies, so the real ones stay as they were */
 const TRYING=(()=>{try{return localStorage.getItem('bermuda-trying')==='1'}catch(e){return false}})();
 const nameOf=(k,t=TRYING)=>OWN.includes(k)?k+(slot>1?'-save-'+slot:'')+(t?'-trying':''):k;
